@@ -1862,10 +1862,15 @@ try{ // v3.5 저장(hp35save), 없으면 구 hp21save에서 마이그레이션
 }catch(e){}
 let g,runners=[],particles=[],history=[],reserved=new Set(),spawnTimer=0,lastTs=null,streakPopupAt=0,hintedCol=-1,hintedPartnerCol=-1,hintStatusUntil=0,bannerTimer=null;
 let previewColors=null,previewDirty=false,lastPreviewDraw=0,previewExpiresAt=0,previewHold=false,previewTimer=null,pointerIsDown=false,pointerSeq=0;
+// 멀티터치: 포인터별로 추적한다. 한 손가락을 떼도 다른 손가락의 길게누르기/미리보기가
+// 꺼지지 않고, 옛 타이머가 새 입력을 지우지 않는다 (닷찌/Codex 필수 지적).
+const activePointers=new Map(); // pointerId -> {seq,col,timer}
+let previewOwnerId=null; // 길게누르기 미리보기를 켠 포인터
+const suppressClickCols=new Set(); // 길게누른 열의 뒤따르는 click 출동 방지
 // 미리보기 켜기/끄기는 반드시 이 두 함수로만 한다. 끄기는 (a) 손 떼기 (b) 화면 아무 곳이나 누르기
 // (c) setTimeout 만료(프레임/일시정지와 무관) 중 먼저 오는 것으로 보장한다.
-function showPreview(colors,hold,ms){
-  previewColors=colors;previewHold=!!hold;previewExpiresAt=performance.now()+ms;previewDirty=false;
+function showPreview(colors,hold,ms,ownerId){
+  previewColors=colors;previewHold=!!hold;previewOwnerId=hold?(ownerId??null):null;previewExpiresAt=performance.now()+ms;previewDirty=false;
   if(previewTimer)clearTimeout(previewTimer);
   previewTimer=setTimeout(()=>clearPreview(),ms);
   const b=$("previewBadge");if(b)b.classList.add("on");
@@ -1874,7 +1879,7 @@ function showPreview(colors,hold,ms){
 function clearPreview(){
   const hadHint=hintedCol>=0||hintedPartnerCol>=0;
   if(!previewColors&&!previewHold&&!hadHint)return;
-  previewColors=null;previewHold=false;previewExpiresAt=0;previewDirty=false;
+  previewColors=null;previewHold=false;previewOwnerId=null;previewExpiresAt=0;previewDirty=false;
   if(previewTimer){clearTimeout(previewTimer);previewTimer=null;}
   const b=$("previewBadge");if(b)b.classList.remove("on");
   // 힌트 배지(💡 여기!)도 미리보기와 함께 끈다. 남겨 두면 미리보기가 꺼진
@@ -2734,29 +2739,36 @@ function drawCols(){
     }).join("")+"</div>"
   ).join("");
   document.querySelectorAll(".box[data-col]").forEach(btn=>{
-    let holdTimer=null,held=false;
-    btn.onclick=()=>{if(held){held=false;return;}dispatch(+btn.dataset.col);};
-    btn.onpointerdown=()=>{
-      held=false;
-      const seq=pointerSeq;
-      holdTimer=setTimeout(()=>{
+    btn.onclick=()=>{const c=+btn.dataset.col;
+      if(suppressClickCols.has(c)){suppressClickCols.delete(c);return;}dispatch(c);};
+    btn.onpointerdown=e=>{
+      const pid=e.pointerId??"mouse",seq=++pointerSeq,col=+btn.dataset.col;
+      pointerIsDown=true;
+      const prev=activePointers.get(pid);if(prev&&prev.timer)clearTimeout(prev.timer);
+      const entry={seq,col,timer:null};activePointers.set(pid,entry);
+      entry.timer=setTimeout(()=>{
         // 같은 눌림이 이어질 때만 켠다. 짧게 눌러 출동한 뒤 다른 곳을 누르면
         // pointerIsDown만으로는 옛 타이머가 운반 중에 미리보기를 켜 버린다.
-        if(!pointerIsDown||seq!==pointerSeq)return;
+        const cur=activePointers.get(pid);
+        if(!cur||cur.seq!==seq)return; // 이 손가락이 아직 같은 눌림으로 닿아 있을 때만
         const col0=g.cols[+btn.dataset.col],box0=col0&&col0[0];if(!box0)return;
-        if(!benefitOn("preview")){held=true;SoundFX.play("denied");
+        if(!benefitOn("preview")){suppressClickCols.add(col);setTimeout(()=>suppressClickCols.delete(col),700);SoundFX.play("denied");
           setStatus(`👀 미리보기는 연속 귀환 ${STREAK_TIERS.find(t=>t.key==="preview").at}개부터 열려요 (지금 ${streakBlocks}개)`,true);return;}
-        held=true;
-        const col=col0,box=box0;
+        suppressClickCols.add(col);setTimeout(()=>suppressClickCols.delete(col),700);
+        const box=box0;
         const colors=new Set([box.c]);
         if(box.pair){const p=g.cols.find(c=>c[0]&&c[0].id===box.partner);if(p)colors.add(p[0].c);}
-        showPreview(colors,true,4000);
+        showPreview(colors,true,4000,pid);
         {const cc=accessibleCounts();let rn=0;previewColors.forEach(c=>rn+=cc[c]||0);setStatus(`👀 노란 테두리 = 지금 먹을 수 있는 칸 ${rn}개예요`,true);}
       },220);
     };
-    const endHold=()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null;
-      if(held)clearPreview();};
-    btn.onpointerup=endHold;btn.onpointerleave=endHold;btn.onpointercancel=endHold;
+    const endHold=e=>{const pid=e.pointerId??"mouse",entry=activePointers.get(pid);
+      if(entry&&entry.col===+btn.dataset.col){if(entry.timer)clearTimeout(entry.timer);
+        activePointers.delete(pid);pointerIsDown=activePointers.size>0;}
+      if(previewHold&&previewOwnerId===pid)clearPreview();};
+    btn.onpointerup=endHold;btn.onpointercancel=endHold;
+    // pointerleave는 손가락이 버튼 밖으로 미끄러진 것뿐이라 세션을 끝내지 않는다
+    // (window pointerup/cancel이 해당 포인터만 정리한다).
   });
   if(pulledFrom>=0)linkAnimUntil=performance.now()+460; // 열 당김 애니메이션 동안 연결선이 따라가게
   pulledFrom=-1;
@@ -3026,6 +3038,7 @@ function finishCheck(){
    BGM은 CC0 5곡(아래 TRACKS, Ogg Opus 임베드). 효과음만 합성이다. */
 const SoundFX=(()=>{
   let ctx=null,sfxGain=null,bgmAudio=null,bgmAudioTrackId=null,lastPickupAt=0;
+  let bgmGen=0;const bgmLoadPromises={}; // 곡 전환 경합 방지 세대 + base64 곡 파일 로딩 캐시
   let pageActive=true; // 화면을 벗어나면 false: 스케줄러 정지 + resume 금지 (게임 꺼도 음악 계속 피드백)
   let noiseBuf=null,voices=0,pickupStreak=0,lastStreakAt=0,lastLaunchAt=0,lastIceAt=0,lastRevealAt=0;
   let prefs={bgm:true,sfx:true,sfxStyle:"new",bgmTrack:"banana",bgmShuffle:false};
@@ -3266,11 +3279,11 @@ const SoundFX=(()=>{
      기본은 loop 반복, 랜덤 재생일 때만 loop를 끄고 ended에서 다음 곡으로 넘어간다
      (loop=true면 ended 이벤트가 오지 않는다). */
   const TRACKS=[
-   {id:"banana",title:"🍌 Banana Track",artist:"skrjablin",genre:"펀 재즈",mood:"웃기고 신나는 레벨곡",volume:.55,src:"bgm/banana_track.opus.ogg"},
-   {id:"happy",title:"👏 Happy Clappy Loop",artist:"OwlishMedia",genre:"핸드클랩 팝",mood:"귀엽고 가벼운 루프",volume:.55,src:"bgm/happy_clappy_loop.opus.ogg"},
-   {id:"party",title:"🪩 Party Sector",artist:"Joth",genre:"댄스 일렉트로닉",mood:"신나는 파티 무드",volume:.55,src:"bgm/party_sector.opus.ogg"},
-   {id:"shopping",title:"🛍️ Shopping Time!",artist:"SkyleTheFrench",genre:"8비트 숍 테마",mood:"픽셀 게임 쇼핑 무드",volume:.45,src:"bgm/shopping_time_loop.opus.ogg"},
-   {id:"lasso",title:"🤠 Lasso Lady",artist:"congusbongus",genre:"칩튠 웨스턴",mood:"NES 웨스턴 액션",volume:.55,src:"bgm/lasso_lady.opus.ogg"}
+   {id:"banana",title:"🍌 Banana Track",artist:"skrjablin",genre:"펀 재즈",mood:"웃기고 신나는 레벨곡",volume:.55,src:"bgm/banana_track.js"},
+   {id:"happy",title:"👏 Happy Clappy Loop",artist:"OwlishMedia",genre:"핸드클랩 팝",mood:"귀엽고 가벼운 루프",volume:.55,src:"bgm/happy_clappy_loop.js"},
+   {id:"party",title:"🪩 Party Sector",artist:"Joth",genre:"댄스 일렉트로닉",mood:"신나는 파티 무드",volume:.55,src:"bgm/party_sector.js"},
+   {id:"shopping",title:"🛍️ Shopping Time!",artist:"SkyleTheFrench",genre:"8비트 숍 테마",mood:"픽셀 게임 쇼핑 무드",volume:.45,src:"bgm/shopping_time_loop.js"},
+   {id:"lasso",title:"🤠 Lasso Lady",artist:"congusbongus",genre:"칩튠 웨스턴",mood:"NES 웨스턴 액션",volume:.55,src:"bgm/lasso_lady.js"}
   ];
   const trackById=id=>TRACKS.find(t=>t.id===id)||TRACKS[0];
   function disposeBgmAudio(){
@@ -3278,6 +3291,30 @@ const SoundFX=(()=>{
     try{bgmAudio.onended=null;bgmAudio.onerror=null;bgmAudio.pause();
         bgmAudio.removeAttribute("src");bgmAudio.load();}catch(e){}
     bgmAudio=null;bgmAudioTrackId=null;
+  }
+  // 배포본 곡 파일은 bgm/<곡>.js (window.__BGM_DATA__에 data URI 등록)이다.
+  // GitHub 커넥터가 바이너리를 못 올려 .opus.ogg를 직접 둘 수 없어서다.
+  // (2026-12-24 버그: game.js가 없는 .opus.ogg를 가리켜 404, 랜덤 재생 포함 BGM 무음)
+  function loadBgmData(tr){
+    const key=tr.src.split("/").pop().replace(/\.js$/,"");
+    const store=(typeof window!=="undefined"&&window.__BGM_DATA__)||{};
+    if(store[key])return Promise.resolve(store[key]);
+    if(bgmLoadPromises[key])return bgmLoadPromises[key];
+    bgmLoadPromises[key]=new Promise((resolve,reject)=>{
+      const sc=document.createElement("script");
+      sc.src=tr.src;sc.async=true;
+      sc.onload=()=>{const d=(window.__BGM_DATA__||{})[key];
+        if(d)resolve(d);else{delete bgmLoadPromises[key];reject(new Error("bgm data missing"));}};
+      sc.onerror=()=>{delete bgmLoadPromises[key];reject(new Error("bgm load failed"));};
+      document.head.appendChild(sc);
+    });
+    return bgmLoadPromises[key];
+  }
+  function preloadBgm(){ // 랜덤 재생 전환이 끊기지 않게 나머지 곡을 유휴 시간에 미리 받는다
+    if(!prefs.bgmShuffle)return;
+    const load=()=>TRACKS.forEach(t=>loadBgmData(t).catch(()=>{}));
+    if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:4000});
+    else setTimeout(load,2500);
   }
   function startBgm(){
     if(!pageActive||pageHidden()||!prefs.bgm)return; // 켜둔 설정은 복귀 시 resumeAudio가 살린다
@@ -3287,31 +3324,43 @@ const SoundFX=(()=>{
       bgmAudio.volume=tr.volume;
       bgmAudio.loop=!prefs.bgmShuffle;
       if(bgmAudio.paused){const p=bgmAudio.play();if(p&&p.catch)p.catch(()=>{});}
+      preloadBgm();
       return;
     }
+    const gen=++bgmGen;
     disposeBgmAudio();
     if(typeof Audio==="undefined")return;
-    bgmAudio=new Audio(tr.src); // 선택한 곡만 생성
-    bgmAudioTrackId=tr.id;
-    bgmAudio.loop=true;
-    if(prefs.bgmShuffle)bgmAudio.loop=false; // ended로 다음 곡 전환
-    bgmAudio.volume=tr.volume;
-    bgmAudio.preload="auto";
-    bgmAudio.onended=()=>{ // 랜덤 재생: 다른 곡으로 자동 전환
-      if(!prefs.bgm||!prefs.bgmShuffle||!pageActive||pageHidden())return;
-      const others=TRACKS.filter(t=>t.id!==prefs.bgmTrack);
-      const nx=others[Math.floor(Math.random()*others.length)];
-      playTrack(nx.id);
-      setStatus("🔀 다음 곡: "+nx.title+" — "+nx.artist);
-    };
-    bgmAudio.onerror=()=>{ // 코덱 미지원 등: 효과음은 그대로 나온다고 알린다
-      setStatus("⚠️ 이 브라우저에서는 배경음악 재생이 안 돼요 (효과음은 나와요)");
-    };
-    // 자동재생 정책: 첫 터치/클릭 뒤에만 성공한다. 실패하면 다음 터치(unlock)에서 재시도.
-    const p=bgmAudio.play();
-    if(p&&p.catch)p.catch(()=>{});
+    loadBgmData(tr).then(dataUri=>{
+      // 로딩 중 곡이 바뀌었거나 껐거나 화면을 벗어났으면 재생하지 않는다
+      if(gen!==bgmGen||!prefs.bgm||!pageActive||pageHidden())return;
+      if(trackById(prefs.bgmTrack).id!==tr.id)return;
+      const audio=new Audio(dataUri);
+      bgmAudio=audio;bgmAudioTrackId=tr.id;
+      audio.loop=!prefs.bgmShuffle; // 랜덤 재생일 때만 loop 끄고 ended로 전환
+      audio.volume=tr.volume;
+      audio.preload="auto";
+      audio.onended=()=>{ // 랜덤 재생: 다른 곡으로 자동 전환
+        if(bgmAudio!==audio)return;
+        if(!prefs.bgm||!prefs.bgmShuffle||!pageActive||pageHidden())return;
+        const others=TRACKS.filter(t=>t.id!==prefs.bgmTrack);
+        const nx=others[Math.floor(Math.random()*others.length)];
+        playTrack(nx.id);
+        setStatus("🔀 다음 곡: "+nx.title+" — "+nx.artist);
+      };
+      audio.onerror=()=>{ // 코덱 미지원 등: 효과음은 그대로 나온다고 알린다
+        if(bgmAudio!==audio)return;
+        setStatus("⚠️ 이 브라우저에서는 배경음악 재생이 안 돼요 (효과음은 나와요)");
+      };
+      // 자동재생 정책: 첫 터치/클릭 뒤에만 성공한다. 실패하면 다음 터치(unlock)에서 재시도.
+      const p=audio.play();
+      if(p&&p.catch)p.catch(()=>{});
+      preloadBgm();
+    }).catch(()=>{
+      if(gen!==bgmGen)return;
+      setStatus("⚠️ 배경음악 파일을 불러오지 못했어요 (효과음은 나와요)");
+    });
   }
-  function stopBgm(){if(bgmAudio&&!bgmAudio.paused)bgmAudio.pause();}
+  function stopBgm(){bgmGen++;if(bgmAudio&&!bgmAudio.paused)bgmAudio.pause();} // 로딩 중인 곡 재생도 취소
   // 화면 이탈(숨김/pagehide/blur): BGM을 멈추고 효과음 컨텍스트를 suspend한다.
   function suspendAudio(){
     pageActive=false;stopBgm();
@@ -3373,7 +3422,7 @@ const SoundFX=(()=>{
     const sh=$("bgmShuffleBtn");if(sh)sh.onclick=()=>{
       prefs.bgmShuffle=!prefs.bgmShuffle;
       if(prefs.bgmShuffle&&!prefs.bgm)prefs.bgm=true;
-      savePrefs();refresh();if(prefs.bgm)startBgm();
+      savePrefs();refresh();if(prefs.bgm)startBgm();preloadBgm();
       setStatus(prefs.bgmShuffle?"🔀 랜덤 재생을 켰어요. 곡이 끝나면 다음 곡이 나와요":"🔀 랜덤 재생을 껐어요. 지금 곡이 반복돼요");
     };
     const cb=$("bgmCloseBtn");if(cb)cb.onclick=()=>{if(panel)panel.hidden=true;};
@@ -3622,10 +3671,19 @@ $("tutorialOk").onclick=()=>dismissTutorial(true);
 $("tutorialSkip").onclick=()=>dismissTutorial(false);
 $("helpBtn").onclick=()=>{showTutorial();};
 $("overlay").addEventListener("click",e=>{if(e.target.id==="overlay")closeOverlay();});
-window.addEventListener("pointerdown",()=>{pointerIsDown=true;pointerSeq++;if(previewColors&&!previewHold)clearPreview();},true);
-["pointerup","pointercancel"].forEach(ev=>window.addEventListener(ev,()=>{pointerIsDown=false;pointerSeq++;if(previewColors&&previewHold)clearPreview();},true));
-window.addEventListener("blur",()=>{pointerIsDown=false;clearPreview();});
-document.addEventListener("visibilitychange",()=>{if(document.hidden){pointerIsDown=false;clearPreview();}});
+window.addEventListener("pointerdown",e=>{pointerIsDown=true;
+  const pid=e.pointerId??"mouse";
+  if(!activePointers.has(pid))activePointers.set(pid,{seq:++pointerSeq,col:-1,timer:null});
+  if(previewColors&&!previewHold)clearPreview();},true);
+["pointerup","pointercancel"].forEach(ev=>window.addEventListener(ev,e=>{
+  const pid=e.pointerId??"mouse",entry=activePointers.get(pid);
+  if(entry){if(entry.timer)clearTimeout(entry.timer);activePointers.delete(pid);}
+  pointerIsDown=activePointers.size>0;
+  if(previewColors&&previewHold&&previewOwnerId===pid)clearPreview();},true));
+function resetPointers(){activePointers.forEach(en=>{if(en.timer)clearTimeout(en.timer);});
+  activePointers.clear();pointerIsDown=false;suppressClickCols.clear();clearPreview();}
+window.addEventListener("blur",resetPointers);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)resetPointers();});
 document.querySelectorAll("[data-shortcut]").forEach(b=>{b.onclick=()=>{level=+b.dataset.shortcut;dailyDate=null;paused=false;persist();setup();};});
 function markShortcut(){document.querySelectorAll("[data-shortcut]").forEach(b=>b.classList.toggle("cur",+b.dataset.shortcut===level&&!dailyDate));}
 window.addEventListener("resize",()=>{rectCache=null;resize();drawBoard();drawRibbonLinks();});
