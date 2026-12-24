@@ -1914,38 +1914,42 @@ function clearPreview(){
               (3) 되돌리기·집어내기·섞기 같은 복구 아이템 사용
    혜택은 연속 유지 동안만 켜지고 끊기면 꺼진다.
    테스트 모드(bonusMode=false)에서는 혜택 전부 켜짐. 기본은 보너스 모드. */
-const STREAK_TIERS=[{at:300,key:"guide",label:"👇 추천",icon:"👇"},{at:600,key:"count",label:"가능 개수",icon:"🔢"},{at:900,key:"preview",label:"미리보기",icon:"👀"},{at:1200,key:"black",label:"블랙처리",icon:"⬛"}];
+/* 2026-12-24 재조정: 고정 300/600/900/1200은 가능 개수·미리보기가 너무 늦었다.
+   판 전체 블록 수 비율로 해금해 작은 판에서도 진행도 50% 전에 열린다.
+   추천 7% · 가능 개수 15% · 미리보기 25% · 블랙처리 40% (연속이 안 끊긴 기준). */
+const STREAK_TIERS=[{frac:.07,key:"guide",label:"👇 추천",icon:"👇"},{frac:.15,key:"count",label:"가능 개수",icon:"🔢"},{frac:.25,key:"preview",label:"미리보기",icon:"👀"},{frac:.40,key:"black",label:"블랙처리",icon:"⬛"}];
+function tierAt(t){const total=(typeof g!=="undefined"&&g&&g.total)||1575;return Math.max(20,Math.round(total*t.frac));}
 const GUIDE_COOLDOWN_MS=20000;let guideCooldownUntil=0,unlockTimer=null;
 /* 추천 재장전 (2026-12-24 난이도 3차): 시간 쿨다운만으로는 기다려서 매 결정마다
    👇를 따라갈 수 있어 답안지가 됐다 (그림 인지 정책+추천 대기 모델 완주 74%,
    추천 사용 판당 평균 44회). 추천이 떠 있는 상태에서 출동하면, 연속 귀환이
    그 시점보다 150개 더 쌓여야 다음 추천이 뜬다 — 시간으로는 못 기다린다.
    테스트 모드(전부 켜짐)에는 적용하지 않는다. */
-const GUIDE_REARM_BLOCKS=150;let guideNextStreak=300;
+const GUIDE_REARM_BLOCKS=150;let guideNextStreak=110;
 function guideReady(){return !bonusMode||(benefitOn("guide")&&streakBlocks>=guideNextStreak);}
 let streakBlocks=0,bonusMode=true;
 try{bonusMode=localStorage.getItem("hpDemoBonusMode")!=="test";}catch(e){}
-function benefitOn(key){if(!bonusMode)return true;const t=STREAK_TIERS.find(x=>x.key===key);return !!t&&streakBlocks>=t.at;}
+function benefitOn(key){if(!bonusMode)return true;const t=STREAK_TIERS.find(x=>x.key===key);return !!t&&streakBlocks>=tierAt(t);}
 function drawStreak(){
   const el=$("streakText"),btn=$("bonusModeBtn");if(!el)return;
   if(btn){btn.textContent=bonusMode?"🎁 보너스 모드":"🧪 테스트 전부 켜기";btn.setAttribute("aria-pressed",bonusMode?"false":"true");
     btn.setAttribute("aria-label",bonusMode?"테스트 모드 전부 켜기로 전환":"보너스 모드 단계 해금으로 전환");}
   if(!bonusMode){el.textContent=`🧪 테스트 모드 · 전부 켜짐 · 🔥 연속 귀환 ${streakBlocks}개`;return;}
-  const next=STREAK_TIERS.find(t=>streakBlocks<t.at);
-  const on=STREAK_TIERS.filter(t=>streakBlocks>=t.at).map(t=>t.label);
+  const next=STREAK_TIERS.find(t=>streakBlocks<tierAt(t));
+  const on=STREAK_TIERS.filter(t=>streakBlocks>=tierAt(t)).map(t=>t.label);
   const rearm=benefitOn("guide")&&streakBlocks<guideNextStreak?` · 👇 추천은 연속 ${guideNextStreak}개부터 다시`:"";
-  el.innerHTML=`🔥 연속 귀환 ${streakBlocks}개${on.length?` · <span class="tierOn">${on.join("·")} 켜짐</span>`:""}${next?` · ${next.label}까지 ${next.at-streakBlocks}개`:" · 전부 켜짐 🎉"}${rearm}`;
+  el.innerHTML=`🔥 연속 귀환 ${streakBlocks}개${on.length?` · <span class="tierOn">${on.join("·")} 켜짐</span>`:""}${next?` · ${next.label}까지 ${tierAt(next)-streakBlocks}개`:" · 전부 켜짐 🎉"}${rearm}`;
 }
 function showCombo(){
   const cb=$("combo");if(!cb)return;
   // 구멍 귀환 팝업과 아래 카운터는 같은 숫자(연속 귀환 블록 수)를 보여준다.
-  if(streakBlocks>=2){cb.textContent=`연속 귀환 ${streakBlocks}개`;cb.classList.add("show");}
+  if(streakBlocks>=2){cb.textContent=streakBlocks>=100?`🔥 ${Math.floor(streakBlocks/100)}연쇄 · 연속 귀환 ${streakBlocks}개`:`연속 귀환 ${streakBlocks}개`;cb.classList.add("show");}
   else cb.classList.remove("show");
 }
 function breakStreak(reason){
-  const had=bonusMode?STREAK_TIERS.filter(t=>streakBlocks>=t.at):[];
+  const had=bonusMode?STREAK_TIERS.filter(t=>streakBlocks>=tierAt(t)):[];
   const was=streakBlocks;
-  streakBlocks=0;guideNextStreak=STREAK_TIERS[0].at;drawStreak();showCombo();colsDirty=true;
+  streakBlocks=0;guideNextStreak=tierAt(STREAK_TIERS[0]);drawStreak();showCombo();colsDirty=true;
   if(had.length){banner("💔 연속 끊김");SoundFX.play("stuck");
     setStatus(`💔 연속 귀환이 끊겼어요 (${reason}). ${had.map(t=>t.label).join("·")} 혜택이 꺼졌어요`,true);}
   else if(reason&&was>0)setStatus(`연속 귀환이 끊겼어요 (${reason})`);
@@ -1974,9 +1978,19 @@ function addStreak(n){
   const before=streakBlocks;
   streakBlocks+=n; // 구멍으로 귀환한 블록 수 그대로 적립 (2배속 배율 없음)
   streakPopupAt=performance.now();
-  const opened=bonusMode?STREAK_TIERS.filter(t=>before<t.at&&streakBlocks>=t.at):[];
+  const opened=bonusMode?STREAK_TIERS.filter(t=>before<tierAt(t)&&streakBlocks>=tierAt(t)):[];
   drawStreak();showCombo();
   if(before<guideNextStreak&&streakBlocks>=guideNextStreak)colsDirty=true; // 추천 재장전 도달 시 👇 다시 표시
+  // 콤보 연쇄: 100개 단위마다 연쇄 단계가 오르고 보너스 아이템이 터진다
+  const chainBefore=Math.floor(before/100),chainNow=Math.floor(streakBlocks/100);
+  if(chainNow>chainBefore&&streakBlocks>=100){
+    const gifts=[["hint","💡 힌트"],["pickup","🏠 집어내기"],["shuffle","🔀 섞기"]];
+    const gift=gifts[(chainNow-1)%3];items[gift[0]]++;
+    banner(`🔥 ${chainNow}연쇄! ${gift[1]} +1`);
+    SoundFX.play("unlock",{level:Math.min(4,chainNow)});
+    const bw=$("boardWrap");if(bw){bw.classList.remove("chainShake");void bw.offsetWidth;bw.classList.add("chainShake");}
+    colsDirty=true;
+  }
   if(opened.length){colsDirty=true;showUnlock(opened);
     setStatus(`🎁 연속 귀환 ${streakBlocks}개! ${opened.map(t=>t.label).join("·")} 혜택이 켜졌어요 (연속 유지 동안)`,true);}
 }
@@ -2117,7 +2131,7 @@ function setupNow(){
   $("boardWrap").classList.toggle("fenceTop",g.mode==="bottom");
   resize();
   g.originalBoard=g.board.slice(); // v4.0: 플레이 시작 시 원본 그림 보관 (결과 화면 재사용)
-  playCounted=false;runners=[];slotCd={};particles=[];history=[];reserved=new Set();paused=false;hintedCol=-1;hintedPartnerCol=-1;hintStatusUntil=0;streakBlocks=0;guideNextStreak=STREAK_TIERS[0].at;lastMilestone=0;progressPrevPct=0;rectCache=null;finishState="";
+  playCounted=false;runners=[];slotCd={};particles=[];history=[];reserved=new Set();paused=false;hintedCol=-1;hintedPartnerCol=-1;hintStatusUntil=0;streakBlocks=0;guideNextStreak=tierAt(STREAK_TIERS[0]);lastMilestone=0;progressPrevPct=0;rectCache=null;finishState="";
   items={hint:3,pickup:1,shuffle:1};pickMode=false;pairDone={};footprints=[];obstacleTold=false;
   $("fx").innerHTML="";
   $("fenceLeft").style.display=g.mode==="open"?"none":"block";
@@ -2133,11 +2147,11 @@ function setupNow(){
   $("pauseBtn").textContent="⏸ 일시정지";$("nextBtn").hidden=true;
   setStatus(level===60?"🧊 얼음 블록 등장! 주변 칸을 지우면 얼음이 녹아요"
     :level===70?"❔ ? 블록 등장! 길이 닿으면 색이 공개돼요"
-    :level===80?"🔢 숫자 블록 등장! 주변을 지울 때마다 숫자가 줄고 0이면 열려요"
+    :level===80?"🔒 잠긴 그림 조각 등장! 주변을 지우는 미션을 마치면 열려요"
     :level===90?"🧊❔🔢 세 장애물이 함께 나와요. 여는 순서를 고민해 보세요"
     :g.tier.special==="smallcheek"?"⭐ 특별판: 볼이 작은 햄스터뿐이에요. 옆길(위 길)을 먼저 열지 고민해 보세요"
     :g.tier.special==="ribbon"?"⭐ 특별판: 🎀 짝꿍이 많아요. 두 칸을 미리 비워둘지 고민해 보세요"
-    :level>=80?"❄얼음·?숨은 색·숫자 블록은 주변을 지우면 열려요 · ★는 노란색 기호":level>=70?"❄얼음·?숨은 색 블록은 주변을 지우면 열려요 · ★는 노란색 기호":level>=60?"❄얼음은 주변을 지우면 녹아요 · ★는 노란색 기호":"집을 눌러 햄스터 떼를 보내세요");drawAll();drawStreak();resetFxState();drawMeta();maybeTutorial();if(typeof markShortcut==="function")markShortcut();
+    :level>=80?"❄얼음·🔒잠긴 그림 조각은 주변을 지우는 미션으로 열려요 · ★는 노란색 기호":level>=70?"❄얼음·🔒잠긴 그림 조각은 주변을 지우면 열려요 · ★는 노란색 기호":level>=60?"❄얼음은 주변을 지우면 녹아요 · ★는 노란색 기호":"집을 눌러 햄스터 떼를 보내세요");drawAll();drawStreak();resetFxState();drawMeta();maybeTutorial();if(typeof markShortcut==="function")markShortcut();
 }
 function setStatus(t,force){if(!force&&performance.now()<hintStatusUntil)return;$("status").textContent=t;}
 function banner(t){const b=$("banner");b.textContent=t;b.classList.add("show");clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>b.classList.remove("show"),1400);}
@@ -2437,14 +2451,14 @@ function drawObstacleCell(x,y){
   if(o==="q"){
     ctx.fillStyle="#7c3aed";ctx.beginPath();ctx.roundRect(x*cw+cw*0.05,y*ch+ch*0.05,cw*0.9,ch*0.9,cs*0.24);ctx.fill();
     ctx.fillStyle="#ffffff";ctx.font="900 "+Math.max(8,cs*0.95)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("?",(x+0.5)*cw,(y+0.54)*ch);
+    ctx.fillText("🔒",(x+0.5)*cw,(y+0.54)*ch);
     return true;
   }
   // 숫자 블록
   ctx.fillStyle="#f97316";ctx.beginPath();ctx.roundRect(x*cw+cw*0.05,y*ch+ch*0.05,cw*0.9,ch*0.9,cs*0.24);ctx.fill();
   ctx.fillStyle="rgba(255,255,255,.35)";ctx.beginPath();ctx.arc(x*cw+cw*0.34,y*ch+ch*0.3,cs*0.16,0,7);ctx.fill();
-  ctx.fillStyle="#ffffff";ctx.font="900 "+Math.max(8,cs*0.95)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillText(String(o),(x+0.5)*cw,(y+0.54)*ch);
+  ctx.fillStyle="#ffffff";ctx.font="900 "+Math.max(7,cs*0.72)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText("🔒"+String(o),(x+0.5)*cw,(y+0.54)*ch);
   return true;
 }
 // 장면 표시 레이어: 로직 1칸 = 표시 2x2 서브칸. 먹는 색 판정은 로직 판 그대로.
@@ -2764,7 +2778,7 @@ function drawCols(){
         if(!cur||cur.seq!==seq)return; // 이 손가락이 아직 같은 눌림으로 닿아 있을 때만
         const col0=g.cols[+btn.dataset.col],box0=col0&&col0[0];if(!box0)return;
         if(!benefitOn("preview")){armClickSuppress(col,pid);SoundFX.play("denied");
-          setStatus(`👀 미리보기는 연속 귀환 ${STREAK_TIERS.find(t=>t.key==="preview").at}개부터 열려요 (지금 ${streakBlocks}개)`,true);return;}
+          setStatus(`👀 미리보기는 연속 귀환 ${tierAt(STREAK_TIERS.find(t=>t.key==="preview"))}개부터 열려요 (지금 ${streakBlocks}개)`,true);return;}
         armClickSuppress(col,pid);
         const box=box0;
         const colors=new Set([box.c]);
@@ -2902,7 +2916,7 @@ function dispatch(col){
     pulledFrom=-1;
     [Math.max(col,pcol),Math.min(col,pcol)].forEach(c=>{if(HP2.collapseCol(g,c))pulledFrom=c;});
     hintedCol=-1;hintedPartnerCol=-1;hintStatusUntil=0;pickMode=false;rectCache=null;clearPreview();
-    tutorialGuide=false;dismissTutorial();countPlayOnce();guideCooldownUntil=Date.now()+GUIDE_COOLDOWN_MS;if(guideWasOn&&streakBlocks>=STREAK_TIERS[0].at)guideNextStreak=streakBlocks+GUIDE_REARM_BLOCKS;SoundFX.play("dispatch");setStatus(`🎀 짝꿍 출동! ${NAMES[box.c]} 볼주머니 ${box.cap}개 + ${NAMES[partner.c]} 볼주머니 ${partner.cap}개`);
+    tutorialGuide=false;dismissTutorial();countPlayOnce();guideCooldownUntil=Date.now()+GUIDE_COOLDOWN_MS;if(guideWasOn&&streakBlocks>=tierAt(STREAK_TIERS[0]))guideNextStreak=streakBlocks+GUIDE_REARM_BLOCKS;SoundFX.play("dispatch");setStatus(`🎀 짝꿍 출동! ${NAMES[box.c]} 볼주머니 ${box.cap}개 + ${NAMES[partner.c]} 볼주머니 ${partner.cap}개`);
     drawAll();finishCheck();
     const slotEls=$("slots").children;
     [s1,s2].forEach(s=>{if(slotEls[s])slotEls[s].classList.add("pop");});
@@ -2917,7 +2931,7 @@ function dispatch(col){
   g.slots[slot]={...box,left:box.n,col};
   pulledFrom=HP2.collapseCol(g,col)?col:-1;
   hintedCol=-1;hintedPartnerCol=-1;hintStatusUntil=0;pickMode=false;rectCache=null;clearPreview();
-  tutorialGuide=false;dismissTutorial();countPlayOnce();guideCooldownUntil=Date.now()+GUIDE_COOLDOWN_MS;if(guideWasOn&&streakBlocks>=STREAK_TIERS[0].at)guideNextStreak=streakBlocks+GUIDE_REARM_BLOCKS;SoundFX.play("dispatch",{pan:(col/Math.max(1,g.cols.length-1))*1.2-.6});setStatus(`${NAMES[box.c]} 볼주머니 ${box.cap}개 햄스터 출동! 남은 ${box.n}개`);
+  tutorialGuide=false;dismissTutorial();countPlayOnce();guideCooldownUntil=Date.now()+GUIDE_COOLDOWN_MS;if(guideWasOn&&streakBlocks>=tierAt(STREAK_TIERS[0]))guideNextStreak=streakBlocks+GUIDE_REARM_BLOCKS;SoundFX.play("dispatch",{pan:(col/Math.max(1,g.cols.length-1))*1.2-.6});setStatus(`${NAMES[box.c]} 볼주머니 ${box.cap}개 햄스터 출동! 남은 ${box.n}개`);
   drawAll();finishCheck();
   const slotEls=$("slots").children;if(slotEls[slot])slotEls[slot].classList.add("pop");
   finishCheck(); // 닿지 않는 색으로 대기칸을 채우면 러너 0이어도 바로 막힘 안내
@@ -3701,10 +3715,10 @@ function markShortcut(){document.querySelectorAll("[data-shortcut]").forEach(b=>
 window.addEventListener("resize",()=>{rectCache=null;resize();drawBoard();drawRibbonLinks();});
 if(window.visualViewport)visualViewport.addEventListener("resize",()=>{rectCache=null;resize();drawBoard();drawRibbonLinks();});
 const scw=$("shortcutWrap");if(scw)scw.addEventListener("toggle",()=>{rectCache=null;resize();drawBoard();drawRibbonLinks();});
-$("bonusModeBtn").onclick=()=>{bonusMode=!bonusMode;streakBlocks=0;guideNextStreak=STREAK_TIERS[0].at;showCombo();
+$("bonusModeBtn").onclick=()=>{bonusMode=!bonusMode;streakBlocks=0;guideNextStreak=tierAt(STREAK_TIERS[0]);showCombo();
   try{localStorage.setItem("hpDemoBonusMode",bonusMode?"bonus":"test");}catch(e){}
   clearPreview();drawStreak();drawCols();
-  setStatus(bonusMode?"🎁 보너스 모드: 연속 귀환 300·600·900·1200개로 혜택이 열려요":"🧪 테스트 모드: 추천·가능 개수·미리보기·블랙처리 전부 켜짐",true);};
+  setStatus(bonusMode?"🎁 보너스 모드: 연속 귀환이 쌓이면 추천·가능 개수·미리보기·블랙처리가 차례로 열려요":"🧪 테스트 모드: 추천·가능 개수·미리보기·블랙처리 전부 켜짐",true);};
 window.__hpLevel=()=>level;window.__hpSetup=()=>setup();
 SoundFX.init();resize();
 loadSceneChunk(Math.floor(level/25)*25).then(()=>{
