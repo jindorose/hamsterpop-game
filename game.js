@@ -646,10 +646,10 @@ const HP2 = (() => {
   function obstaclePlan(level){
     const d=level+1;
     if(d<61)return null;
-    if(d<=70)return {ice:d===61?0.008:0.024,q:0,num:0};            // 61 얼음 튜토리얼
-    if(d<=80)return {ice:0.024,q:0.024,num:0};                       // ? 추가
-    if(d<=90)return {ice:0.020,q:0.020,num:0.014};                   // 숫자 추가
-    return {ice:0.028,q:0.026,num:0.016};                            // 91~100 조합
+    if(d<=70)return {ice:d===61?0.008:0.016,q:0,num:0};            // 61 얼음 튜토리얼
+    if(d<=80)return {ice:0.016,q:0.016,num:0};                       // ? 추가
+    if(d<=90)return {ice:0.014,q:0.014,num:0.009};                   // 숫자 추가
+    return {ice:0.018,q:0.016,num:0.010};                            // 91~100 조합
   }
   function placeObstacles(level,board,rand){
     const plan=obstaclePlan(level);
@@ -2420,7 +2420,7 @@ const SHOW_CELL_EDGES=typeof location==="undefined"||!/[?&]edges=0/.test(locatio
 function drawSceneCellEdges(){
   if(!SHOW_CELL_EDGES)return;
   const cw=cellW(),ch=cellH();
-  ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=1;ctx.lineCap="round";
+  ctx.strokeStyle="rgba(255,255,255,.13)";ctx.lineWidth=1;ctx.lineCap="round";
   ctx.beginPath();
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const c=g.board[y*W+x];if(!c)continue;
@@ -2445,16 +2445,16 @@ function drawObstacleCell(x,y){
     ctx.globalAlpha=alpha*0.85;ctx.fillStyle="rgba(30,41,59,.85)";ctx.beginPath();ctx.arc(cx,cy+h*0.08,Math.max(1,m*0.045*scale),0,7);ctx.fill();ctx.restore();};
   if(o==="ice"){
     if(!g.display)drawBlockCell(x,y,g.board[y*W+x],1);
-    tile("rgba(186,230,253,.62)","rgba(224,242,254,.95)");
+    tile("rgba(186,230,253,.34)","rgba(224,242,254,.55)");
     ctx.strokeStyle="rgba(255,255,255,.95)";ctx.lineWidth=Math.max(1,cs*0.07);ctx.lineCap="round";
     const r=m*0.24;ctx.beginPath();
     for(let k=0;k<3;k++){const a=k*Math.PI/3+Math.PI/6;ctx.moveTo(cx-Math.cos(a)*r,cy-Math.sin(a)*r);ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
     ctx.stroke();return true;
   }
-  if(o==="q"){ tile("rgba(100,116,139,.88)","rgba(226,232,240,.9)"); lock(1,0.95); return true; }
+  if(o==="q"){ ctx.fillStyle="rgba(100,116,139,.92)";ctx.beginPath();ctx.roundRect(x*cw+cw*0.14,y*ch+ch*0.14,cw*0.72,ch*0.72,cs*0.18);ctx.fill(); lock(0.8,0.95); return true; }
   // 단계 잠금: 숫자 대신 색이 옅어지고 자물쇠가 작아지며 균열이 늘어남 (5=단단함 → 1=곧 열림)
   const stage=Math.max(1,Math.min(5,o)), t=(stage-1)/4; // 1..0
-  const col=`rgba(${Math.round(154+90*(1-t))},${Math.round(38+160*(1-t))},${Math.round(8+150*(1-t))},${0.95-0.38*(1-t)})`;
+  const col=`rgba(${Math.round(154+90*(1-t))},${Math.round(38+160*(1-t))},${Math.round(8+150*(1-t))},${0.52-0.22*(1-t)})`;
   tile(col,"rgba(255,237,213,.92)");
   const cracks=5-stage; // 풀릴수록 균열 증가
   if(cracks>0){ctx.strokeStyle="rgba(69,26,3,.75)";ctx.lineWidth=Math.max(1.2,cs*0.10);ctx.lineCap="round";ctx.beginPath();
