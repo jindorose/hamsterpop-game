@@ -34,7 +34,7 @@
     <div id="boardWrap"><canvas id="board"></canvas><div id="previewBadge">👀 미리보기 중 — 화면을 누르면 꺼져요</div><div class="fence side" id="fenceLeft"></div><div class="fence side" id="fenceRight"></div><div class="fence top" id="fenceTop"></div></div>
     <div id="modeLabel"></div>
     <details id="shortcutWrap"><summary>🧪 테스트 바로가기 · 1~100 전판 해금 (눌러서 펼치기)</summary><div id="shortcutBar" aria-label="대표 레벨 바로가기"><span class="scLabel">🧪 테스트 바로가기 · 1~100 전판 해금 (레벨 선택에서 전부 가능)</span><button data-shortcut="0">1 기본</button><button data-shortcut="59" class="special">60 🎀짝꿍</button><button data-shortcut="60">61 🌸코스모스밭 기차</button><button data-shortcut="97">98 🏯단청 궁궐</button><button data-shortcut="69" class="special">70 ⭐작은 볼+얼음</button><button data-shortcut="70">71 ❔추가</button><button data-shortcut="79" class="special">80 🎀짝꿍+?</button><button data-shortcut="80">81 🔢추가</button><button data-shortcut="89" class="special">90 ⭐작은 볼+숫자</button><button data-shortcut="90">91 조합</button><button data-shortcut="99" class="special">100 🎀짝꿍 조합</button></div></details>
-    <div id="legend"><span><span class="sw" style="background:#efe6d0"></span>열린 길</span><span>❄ 얼음·? 숨은 색·숫자는 주변을 지우면 열려요</span></div>
+    <div id="legend"><span>❄ 얼음: 주변 지우면 녹음</span><span style="background:#7c3aed;border-radius:4px;padding:0 5px">?</span><span>숨은 색</span><span style="background:#f97316;border-radius:4px;padding:0 5px">3·4·5</span><span>숫자 줄이기</span><span>★ 노란색 기호</span></div>
     <div id="holeRow"><div id="hole"></div></div>
     <div id="fx"></div>
     <div id="combo"></div>
@@ -88,6 +88,7 @@
 <div class="tutStep"><div class="ic">🐹💨</div><b>③ 볼빵빵 귀환</b><span>볼주머니가 가득 차면 구멍으로 돌아와요</span></div>
 <div class="tutStep"><div class="ic">⚠️5️⃣</div><b>④ 대기 5칸 주의</b><span>위 대기칸 5개가 다 차면 막혀요. 닿는 색부터!</span></div>
 </div>
+<div class="tutStep"><div class="ic">❄❔🔢</div><b>⑤ 그림 속 표시</b><span>❄ 얼음은 주변을 지우면 녹고, ?는 숨은 색, 3·4·5 숫자는 주변을 지울 때마다 줄어요. ★ 같은 기호는 색 구분 표시예요</span></div>
 <div class="tutBtns"><button id="tutorialSkip">건너뛰기</button><button id="tutorialOk">▶ 시작하기</button></div>
 <div class="tutSound">🔊 소리는 첫 터치부터 나와요 · 아래 BGM/효과 버튼으로 켜고 끌 수 있어요</div>
 </div></div>

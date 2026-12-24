@@ -2127,7 +2127,7 @@ function setupNow(){
     :level===90?"🧊❔🔢 세 장애물이 함께 나와요. 여는 순서를 고민해 보세요"
     :g.tier.special==="smallcheek"?"⭐ 특별판: 볼이 작은 햄스터뿐이에요. 옆길(위 길)을 먼저 열지 고민해 보세요"
     :g.tier.special==="ribbon"?"⭐ 특별판: 🎀 짝꿍이 많아요. 두 칸을 미리 비워둘지 고민해 보세요"
-    :level>=60?"👇 추천 구멍을 눌러보세요 · 길게 누르면 먹을 영역이 보여요":"집을 눌러 햄스터 떼를 보내세요");drawAll();drawStreak();resetFxState();drawMeta();maybeTutorial();if(typeof markShortcut==="function")markShortcut();
+    :level>=80?"❄얼음·?숨은 색·숫자 블록은 주변을 지우면 열려요 · ★는 노란색 기호":level>=70?"❄얼음·?숨은 색 블록은 주변을 지우면 열려요 · ★는 노란색 기호":level>=60?"❄얼음은 주변을 지우면 녹아요 · ★는 노란색 기호":"집을 눌러 햄스터 떼를 보내세요");drawAll();drawStreak();resetFxState();drawMeta();maybeTutorial();if(typeof markShortcut==="function")markShortcut();
 }
 function setStatus(t,force){if(!force&&performance.now()<hintStatusUntil)return;$("status").textContent=t;}
 function banner(t){const b=$("banner");b.textContent=t;b.classList.add("show");clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>b.classList.remove("show"),1400);}
@@ -2425,13 +2425,13 @@ function drawObstacleCell(x,y){
     return true;
   }
   if(o==="q"){
-    ctx.fillStyle="#8d99ae";ctx.beginPath();ctx.roundRect(x*cw+cw*0.05,y*ch+ch*0.05,cw*0.9,ch*0.9,cs*0.24);ctx.fill();
+    ctx.fillStyle="#7c3aed";ctx.beginPath();ctx.roundRect(x*cw+cw*0.05,y*ch+ch*0.05,cw*0.9,ch*0.9,cs*0.24);ctx.fill();
     ctx.fillStyle="#ffffff";ctx.font="900 "+Math.max(8,cs*0.95)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
     ctx.fillText("?",(x+0.5)*cw,(y+0.54)*ch);
     return true;
   }
   // 숫자 블록
-  ctx.fillStyle="#2b50e0";ctx.beginPath();ctx.roundRect(x*cw+cw*0.05,y*ch+ch*0.05,cw*0.9,ch*0.9,cs*0.24);ctx.fill();
+  ctx.fillStyle="#f97316";ctx.beginPath();ctx.roundRect(x*cw+cw*0.05,y*ch+ch*0.05,cw*0.9,ch*0.9,cs*0.24);ctx.fill();
   ctx.fillStyle="rgba(255,255,255,.35)";ctx.beginPath();ctx.arc(x*cw+cw*0.34,y*ch+ch*0.3,cs*0.16,0,7);ctx.fill();
   ctx.fillStyle="#ffffff";ctx.font="900 "+Math.max(8,cs*0.95)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
   ctx.fillText(String(o),(x+0.5)*cw,(y+0.54)*ch);
