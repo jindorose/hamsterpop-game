@@ -1866,9 +1866,12 @@ let previewColors=null,previewDirty=false,lastPreviewDraw=0,previewExpiresAt=0,p
 // 꺼지지 않고, 옛 타이머가 새 입력을 지우지 않는다 (닷찌/Codex 필수 지적).
 const activePointers=new Map(); // pointerId -> {seq,col,timer}
 let previewOwnerId=null; // 길게누르기 미리보기를 켠 포인터
-const suppressClickCols=new Map(); // col -> 손 뗀 시각(0=아직 누르는 중). 만료는 손 뗀 뒤부터 센다
-function armClickSuppress(col){suppressClickCols.set(col,0);}
-function releaseClickSuppress(col){if(suppressClickCols.has(col))suppressClickCols.set(col,performance.now());}
+const suppressClickCols=new Map(); // "col:pointerId" -> 손 뗀 시각(0=아직 누르는 중)
+function armClickSuppress(col,pid){const now=performance.now();
+  suppressClickCols.forEach((rel,k)=>{if(rel&&now-rel>=700)suppressClickCols.delete(k);});
+  suppressClickCols.set(col+":"+pid,0);}
+function releaseClickSuppress(col,pid){const k=col+":"+pid;
+  if(suppressClickCols.has(k))suppressClickCols.set(k,performance.now());}
 // 미리보기 켜기/끄기는 반드시 이 두 함수로만 한다. 끄기는 (a) 손 떼기 (b) 화면 아무 곳이나 누르기
 // (c) setTimeout 만료(프레임/일시정지와 무관) 중 먼저 오는 것으로 보장한다.
 function showPreview(colors,hold,ms,ownerId){
@@ -2741,9 +2744,14 @@ function drawCols(){
     }).join("")+"</div>"
   ).join("");
   document.querySelectorAll(".box[data-col]").forEach(btn=>{
-    btn.onclick=()=>{const c=+btn.dataset.col,rel=suppressClickCols.get(c);
-      if(rel!==undefined){suppressClickCols.delete(c);
-        if(rel===0||performance.now()-rel<700)return;}dispatch(c);};
+    btn.onclick=e=>{const c=+btn.dataset.col;
+      // 길게누른 그 손가락의 click만 억제한다 (같은 열 다른 손가락 click은 정상 출동)
+      const keys=e&&e.pointerId!==undefined?[c+":"+e.pointerId]
+        :[...suppressClickCols.keys()].filter(k=>k.startsWith(c+":"));
+      for(const k of keys){const rel=suppressClickCols.get(k);
+        if(rel!==undefined){suppressClickCols.delete(k);
+          if(rel===0||performance.now()-rel<700)return;}}
+      dispatch(c);};
     btn.onpointerdown=e=>{
       const pid=e.pointerId??"mouse",seq=++pointerSeq,col=+btn.dataset.col;
       pointerIsDown=true;
@@ -2755,9 +2763,9 @@ function drawCols(){
         const cur=activePointers.get(pid);
         if(!cur||cur.seq!==seq)return; // 이 손가락이 아직 같은 눌림으로 닿아 있을 때만
         const col0=g.cols[+btn.dataset.col],box0=col0&&col0[0];if(!box0)return;
-        if(!benefitOn("preview")){armClickSuppress(col);SoundFX.play("denied");
+        if(!benefitOn("preview")){armClickSuppress(col,pid);SoundFX.play("denied");
           setStatus(`👀 미리보기는 연속 귀환 ${STREAK_TIERS.find(t=>t.key==="preview").at}개부터 열려요 (지금 ${streakBlocks}개)`,true);return;}
-        armClickSuppress(col);
+        armClickSuppress(col,pid);
         const box=box0;
         const colors=new Set([box.c]);
         if(box.pair){const p=g.cols.find(c=>c[0]&&c[0].id===box.partner);if(p)colors.add(p[0].c);}
@@ -2767,7 +2775,7 @@ function drawCols(){
     };
     const endHold=e=>{const pid=e.pointerId??"mouse",entry=activePointers.get(pid);
       if(entry&&entry.col===+btn.dataset.col){if(entry.timer)clearTimeout(entry.timer);
-        releaseClickSuppress(entry.col);
+        releaseClickSuppress(entry.col,pid);
         activePointers.delete(pid);pointerIsDown=activePointers.size>0;}
       if(previewHold&&previewOwnerId===pid)clearPreview();};
     btn.onpointerup=endHold;btn.onpointercancel=endHold;
@@ -3681,7 +3689,7 @@ window.addEventListener("pointerdown",e=>{pointerIsDown=true;
   if(previewColors&&!previewHold)clearPreview();},true);
 ["pointerup","pointercancel"].forEach(ev=>window.addEventListener(ev,e=>{
   const pid=e.pointerId??"mouse",entry=activePointers.get(pid);
-  if(entry){if(entry.timer)clearTimeout(entry.timer);releaseClickSuppress(entry.col);activePointers.delete(pid);}
+  if(entry){if(entry.timer)clearTimeout(entry.timer);releaseClickSuppress(entry.col,pid);activePointers.delete(pid);}
   pointerIsDown=activePointers.size>0;
   if(previewColors&&previewHold&&previewOwnerId===pid)clearPreview();},true));
 function resetPointers(){activePointers.forEach(en=>{if(en.timer)clearTimeout(en.timer);});

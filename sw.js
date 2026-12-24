@@ -1,5 +1,5 @@
 /* HAMSTER POP service worker — 오프라인 캐시 + 업데이트 감지 */
-const VERSION = "20261224-bgm-shuffle-multitouch2";
+const VERSION = "20261224-bgm-shuffle-multitouch3";
 const CACHE = "hamster-pop-" + VERSION;
 const PRECACHE = [
   "./", "./index.html", "./style.css", "./game.js",
