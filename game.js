@@ -1925,7 +1925,7 @@ const GUIDE_COOLDOWN_MS=20000;let guideCooldownUntil=0,unlockTimer=null;
    추천 사용 판당 평균 44회). 추천이 떠 있는 상태에서 출동하면, 연속 귀환이
    그 시점보다 150개 더 쌓여야 다음 추천이 뜬다 — 시간으로는 못 기다린다.
    테스트 모드(전부 켜짐)에는 적용하지 않는다. */
-const GUIDE_REARM_BLOCKS=150;let guideNextStreak=110;
+const GUIDE_REARM_BLOCKS=150;let guideNextStreak=0;
 function guideReady(){return !bonusMode||(benefitOn("guide")&&streakBlocks>=guideNextStreak);}
 let streakBlocks=0,bonusMode=true;
 try{bonusMode=localStorage.getItem("hpDemoBonusMode")!=="test";}catch(e){}
@@ -1985,8 +1985,8 @@ function addStreak(n){
   const chainBefore=Math.floor(before/100),chainNow=Math.floor(streakBlocks/100);
   if(chainNow>chainBefore&&streakBlocks>=100){
     const gifts=[["hint","💡 힌트"],["pickup","🏠 집어내기"],["shuffle","🔀 섞기"]];
-    const gift=gifts[(chainNow-1)%3];items[gift[0]]++;
-    banner(`🔥 ${chainNow}연쇄! ${gift[1]} +1`);
+    let gift=null;for(let c=chainBefore+1;c<=chainNow;c++){gift=gifts[(c-1)%3];items[gift[0]]++;}
+    banner(`🔥 ${chainNow}연쇄! ${gift[1]} +${chainNow-chainBefore}`);
     SoundFX.play("unlock",{level:Math.min(4,chainNow)});
     const bw=$("boardWrap");if(bw){bw.classList.remove("chainShake");void bw.offsetWidth;bw.classList.add("chainShake");}
     colsDirty=true;
