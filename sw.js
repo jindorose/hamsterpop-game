@@ -1,10 +1,10 @@
 /* HAMSTER POP service worker — 오프라인 캐시 + 업데이트 감지 */
-const VERSION = "20261224-boardfix-hard3";
+const VERSION = "20261224-burrow-polish";
 const CACHE = "hamster-pop-" + VERSION;
 const PRECACHE = [
   "./", "./index.html", "./style.css", "./game.js",
   "./manifest.webmanifest",
-  "./icons/icon.svg",
+  "./icons/icon-192.png", "./icons/icon-512.png",
 ];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)));

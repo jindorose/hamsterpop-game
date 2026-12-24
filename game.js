@@ -2223,6 +2223,27 @@ function emptySlotSVG(){
     +`<ellipse cx="50" cy="44" rx="40" ry="34" fill="none" stroke="#ffffffcc" stroke-width="4" stroke-dasharray="7 6"/>`
     +`<text x="50" y="58" text-anchor="middle" font-size="34" font-weight="900" fill="#ffffffdd" font-family="sans-serif">＋</text></svg>`;
 }
+
+// 뒤집 전용 동굴 띠 (2026-12-24): 전체 동굴 그림을 잘라 쓰면 조잡해 보여서,
+// 작은 띠 안에 얼굴이 빼꼼 보이는 전용 그림으로 그린다.
+function behindBurrowSVG(color,symbol){
+  const c=COLORS[color],clipId="behindClip"+color;
+  return `<svg viewBox="0 0 100 34" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
+    +`<ellipse cx="50" cy="30" rx="34" ry="17" fill="#2a1608"/>`
+    +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="30" rx="32" ry="15.5"/></clipPath></defs>`
+    +`<g clip-path="url(#${clipId})"><image href="${SPRITES.house}" x="33" y="-6" width="34" height="38" preserveAspectRatio="xMidYMin meet"/></g>`
+    +`<ellipse cx="50" cy="30" rx="34" ry="17" fill="none" stroke="#3d2b1a" stroke-width="7"/>`
+    +`<ellipse cx="50" cy="30" rx="34" ry="17" fill="none" stroke="${c}" stroke-width="4.5"/>`
+    +`<path d="M38 13 Q50 1 62 13" fill="none" stroke="#3d2b1a" stroke-width="6" stroke-linecap="round"/>`
+    +`<path d="M38 13 Q50 1 62 13" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`
+    +`<g><circle cx="13" cy="12" r="9.5" fill="${c}" stroke="#3d2b1a" stroke-width="2.2"/><text x="13" y="17" text-anchor="middle" font-size="12" font-weight="900" fill="#fff" stroke="#3d2b1a" stroke-width="2" paint-order="stroke" font-family="sans-serif">${symbol||""}</text></g></svg>`;
+}
+function behindMysterySVG(){
+  return `<svg viewBox="0 0 100 34" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
+    +`<ellipse cx="50" cy="30" rx="34" ry="17" fill="#241a12"/>`
+    +`<ellipse cx="50" cy="30" rx="34" ry="17" fill="none" stroke="#9aa3b2" stroke-width="4.5"/>`
+    +`<text x="50" y="27" text-anchor="middle" font-size="19" font-weight="900" fill="#fff" font-family="sans-serif">?</text></svg>`;
+}
 function mysteryBurrowSVG(){
   return `<svg viewBox="0 0 100 88" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
     +`<ellipse cx="50" cy="60" rx="47" ry="26" fill="#8d8578"/>`
@@ -2708,8 +2729,8 @@ function drawCols(){
         const reachCls=!benefitOn("black")?"":canReach?" reach":" noReach blackout";
         return `<button class="box${reachCls}${isGuide?(tutorialGuide?" guide tutGuide":" guide"):""}${locked?" lockedHouse":""}${hintedCol===ci||hintedPartnerCol===ci?" hinted":""}${pathGlowUntil[box.id]&&Date.now()<pathGlowUntil[box.id]?" pathGlow":""}${ribbonCls}" data-col="${ci}"${box.pair?` data-pair="${box.pair}"`:""} ${!slotFree||paused?"disabled":""} aria-label="${NAMES[box.c]} 남은 ${box.n}개 볼 용량 ${box.cap||10} 출동${benefitOn("count")?", 지금 먹을 수 있는 것 "+reach+"개":""}${isGuide?", 추천 구멍":""}${locked?", 잠김: 남은 블록 "+box.lockUntil+"개 이하가 되면 열림":""}${box.pair?", 짝꿍 리본으로 함께 출동":""}">${burrowSVG(box.c,box.n,SYMBOLS[box.c],box.cap)}${locked?'<span class="lockBadge">🔒</span>':benefitOn("count")?`<span class="reachBadge">가능 ${reach}개</span>`:""}${ribbonBadge}${hintedCol===ci||hintedPartnerCol===ci?'<span class="hintBadge">💡 여기!</span>':isGuide?(tutorialGuide?'<span class="tutBadge">👆 여기 눌러보세요</span>':'<span class="guideBadge">👇 추천</span>'):""}</button>`;
       }
-      if(box.mystery)return `<button class="box behind" disabled aria-hidden="true">${mysteryBurrowSVG()}</button>`;
-      return `<button class="box behind${box.pair?" ribbon":""}"${box.pair?` data-pair="${box.pair}"`:""} disabled aria-hidden="true">${burrowSVG(box.c,box.n,SYMBOLS[box.c],box.cap,true)}<span class="queueNum">${box.n}</span>${box.lockUntil!==undefined?'<span class="lockBadge">🔒</span>':""}${box.pair?'<span class="ribbonBadge">🎀</span>':""}</button>`;
+      if(box.mystery)return `<button class="box behind" disabled aria-hidden="true">${behindMysterySVG()}</button>`;
+      return `<button class="box behind${box.pair?" ribbon":""}"${box.pair?` data-pair="${box.pair}"`:""} disabled aria-hidden="true">${behindBurrowSVG(box.c,SYMBOLS[box.c])}<span class="queueNum">${box.n}</span>${box.lockUntil!==undefined?'<span class="lockBadge">🔒</span>':""}${box.pair?'<span class="ribbonBadge">🎀</span>':""}</button>`;
     }).join("")+"</div>"
   ).join("");
   document.querySelectorAll(".box[data-col]").forEach(btn=>{
@@ -3245,11 +3266,11 @@ const SoundFX=(()=>{
      기본은 loop 반복, 랜덤 재생일 때만 loop를 끄고 ended에서 다음 곡으로 넘어간다
      (loop=true면 ended 이벤트가 오지 않는다). */
   const TRACKS=[
-   {id:"banana",title:"🍌 Banana Track",artist:"skrjablin",genre:"펀 재즈",mood:"웃기고 신나는 레벨곡",volume:.55,src:"bgm/banana_track.js"},
-   {id:"happy",title:"👏 Happy Clappy Loop",artist:"OwlishMedia",genre:"핸드클랩 팝",mood:"귀엽고 가벼운 루프",volume:.55,src:"bgm/happy_clappy_loop.js"},
-   {id:"party",title:"🪩 Party Sector",artist:"Joth",genre:"댄스 일렉트로닉",mood:"신나는 파티 무드",volume:.55,src:"bgm/party_sector.js"},
-   {id:"shopping",title:"🛍️ Shopping Time!",artist:"SkyleTheFrench",genre:"8비트 숍 테마",mood:"픽셀 게임 쇼핑 무드",volume:.45,src:"bgm/shopping_time_loop.js"},
-   {id:"lasso",title:"🤠 Lasso Lady",artist:"congusbongus",genre:"칩튠 웨스턴",mood:"NES 웨스턴 액션",volume:.55,src:"bgm/lasso_lady.js"}
+   {id:"banana",title:"🍌 Banana Track",artist:"skrjablin",genre:"펀 재즈",mood:"웃기고 신나는 레벨곡",volume:.55,src:"bgm/banana_track.opus.ogg"},
+   {id:"happy",title:"👏 Happy Clappy Loop",artist:"OwlishMedia",genre:"핸드클랩 팝",mood:"귀엽고 가벼운 루프",volume:.55,src:"bgm/happy_clappy_loop.opus.ogg"},
+   {id:"party",title:"🪩 Party Sector",artist:"Joth",genre:"댄스 일렉트로닉",mood:"신나는 파티 무드",volume:.55,src:"bgm/party_sector.opus.ogg"},
+   {id:"shopping",title:"🛍️ Shopping Time!",artist:"SkyleTheFrench",genre:"8비트 숍 테마",mood:"픽셀 게임 쇼핑 무드",volume:.45,src:"bgm/shopping_time_loop.opus.ogg"},
+   {id:"lasso",title:"🤠 Lasso Lady",artist:"congusbongus",genre:"칩튠 웨스턴",mood:"NES 웨스턴 액션",volume:.55,src:"bgm/lasso_lady.opus.ogg"}
   ];
   const trackById=id=>TRACKS.find(t=>t.id===id)||TRACKS[0];
   function disposeBgmAudio(){
@@ -3270,20 +3291,6 @@ const SoundFX=(()=>{
     }
     disposeBgmAudio();
     if(typeof Audio==="undefined")return;
-    const key=tr.src.split("/").pop().replace(".js","");
-    const begin=()=>{if(!prefs.bgm||trackById(prefs.bgmTrack).id!==tr.id)return;
-      bgmAudio=new Audio(window.__BGM_DATA__[key]);bgmAudioTrackId=tr.id;
-      bgmAudio.loop=!prefs.bgmShuffle;bgmAudio.volume=tr.volume;bgmAudio.preload="auto";
-      bgmAudio.onended=()=>{if(!prefs.bgm||!prefs.bgmShuffle||!pageActive||pageHidden())return;
-        const others=TRACKS.filter(t=>t.id!==prefs.bgmTrack);
-        const nx=others[Math.floor(Math.random()*others.length)];playTrack(nx.id);
-        setStatus("🔀 다음 곡: "+nx.title+" — "+nx.artist);};
-      bgmAudio.onerror=()=>setStatus("⚠️ 이 브라우저에서는 배경음악 재생이 안 돼요 (효과음은 나와요)");
-      const p=bgmAudio.play();if(p&&p.catch)p.catch(()=>{});};
-    if(window.__BGM_DATA__&&window.__BGM_DATA__[key]){begin();return;}
-    const sc=document.createElement("script");sc.src=tr.src;sc.onload=begin;
-    sc.onerror=()=>setStatus("⚠️ 배경음악을 불러오지 못했어요");document.head.appendChild(sc);
-    return;
     bgmAudio=new Audio(tr.src); // 선택한 곡만 생성
     bgmAudioTrackId=tr.id;
     bgmAudio.loop=true;
