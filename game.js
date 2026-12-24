@@ -2151,7 +2151,7 @@ function setupNow(){
     :level===90?"🧊❔🔢 세 장애물이 함께 나와요. 여는 순서를 고민해 보세요"
     :g.tier.special==="smallcheek"?"⭐ 특별판: 볼이 작은 햄스터뿐이에요. 옆길(위 길)을 먼저 열지 고민해 보세요"
     :g.tier.special==="ribbon"?"⭐ 특별판: 🎀 짝꿍이 많아요. 두 칸을 미리 비워둘지 고민해 보세요"
-    :level>=80?"❄얼음·🔒잠긴 그림 조각은 주변을 지우는 미션으로 열려요 · ★는 노란색 기호":level>=70?"❄얼음·🔒잠긴 그림 조각은 주변을 지우면 열려요 · ★는 노란색 기호":level>=60?"❄얼음은 주변을 지우면 녹아요 · ★는 노란색 기호":"집을 눌러 햄스터 떼를 보내세요");drawAll();drawStreak();resetFxState();drawMeta();maybeTutorial();if(typeof markShortcut==="function")markShortcut();
+    :level>=80?"잠긴 조각은 주변을 지우면 열려요":level>=70?"잠긴 조각은 주변을 지우면 열려요":level>=60?"얼음은 주변을 지우면 녹아요":"집을 눌러 햄스터 떼를 보내세요");drawAll();drawStreak();resetFxState();drawMeta();maybeTutorial();if(typeof markShortcut==="function")markShortcut();
 }
 function setStatus(t,force){if(!force&&performance.now()<hintStatusUntil)return;$("status").textContent=t;}
 function banner(t){const b=$("banner");b.textContent=t;b.classList.add("show");clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>b.classList.remove("show"),1400);}
@@ -2431,34 +2431,37 @@ function drawSceneCellEdges(){
   }
   ctx.stroke();
 }
-// v5.2 장애물 칸 그리기: 얼음=원래 색 위에 얼음막+금, ?=회색 물음표(색 숨김), 숫자=파란 칸+숫자(색 숨김)
+// 장애물 칸 그리기: 얼음=원래 색 위에 옅은 막+눈꽃, 잠금=작은 자물쇠, 단계 잠금=색 옅어짐+균열 (숫자 표시 없음)
 function drawObstacleCell(x,y){
   const cs=cellSize(),cw=cellW(),ch=cellH(),o=g.obstacles?g.obstacles[y*W+x]:null;
   if(!o)return false;
+  const cx=(x+0.5)*cw,cy=(y+0.5)*ch,m=Math.min(cw,ch);
+  const tile=(fill,stroke)=>{ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x*cw+cw*0.06,y*ch+ch*0.06,cw*0.88,ch*0.88,cs*0.20);ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(1,cs*0.07);ctx.stroke();};
+  const lock=(scale,alpha)=>{ // 숫자·이모지 없이 작은 자물쇠 도형만
+    ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle="#fff";ctx.fillStyle="#fff";ctx.lineCap="round";
+    const w=m*0.34*scale,h=m*0.28*scale;
+    ctx.lineWidth=Math.max(1,m*0.07*scale);ctx.beginPath();ctx.arc(cx,cy-h*0.28,w*0.30,Math.PI,0);ctx.stroke();
+    ctx.beginPath();ctx.roundRect(cx-w/2,cy-h*0.28,w,h,m*0.06);ctx.fill();
+    ctx.globalAlpha=alpha*0.85;ctx.fillStyle="rgba(30,41,59,.85)";ctx.beginPath();ctx.arc(cx,cy+h*0.08,Math.max(1,m*0.045*scale),0,7);ctx.fill();ctx.restore();};
   if(o==="ice"){
     if(!g.display)drawBlockCell(x,y,g.board[y*W+x],1);
-    // 얼음: Y자 금으로 보이지 않게 눈꽃(6방향) 표시 + 진한 얼음색 테두리.
-    // 주변 칸을 지우면 녹는다 (범례·61판 안내 문구와 같은 표시).
-    ctx.fillStyle="rgba(125,211,252,.80)";ctx.beginPath();ctx.roundRect(x*cw+cw*0.04,y*ch+ch*0.04,cw*0.92,ch*0.92,cs*0.22);ctx.fill();
-    ctx.strokeStyle="rgba(224,242,254,.98)";ctx.lineWidth=Math.max(1,cs*0.10);ctx.stroke();
-    ctx.strokeStyle="rgba(255,255,255,.98)";ctx.lineWidth=Math.max(1,cs*0.09);ctx.lineCap="round";
-    {const cx=(x+0.5)*cw,cy=(y+0.5)*ch,r=Math.min(cw,ch)*0.30;ctx.beginPath();
-     for(let k=0;k<3;k++){const a=k*Math.PI/3+Math.PI/6;
-       ctx.moveTo(cx-Math.cos(a)*r,cy-Math.sin(a)*r);ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
-     ctx.stroke();}
-    return true;
+    tile("rgba(186,230,253,.62)","rgba(224,242,254,.95)");
+    ctx.strokeStyle="rgba(255,255,255,.95)";ctx.lineWidth=Math.max(1,cs*0.07);ctx.lineCap="round";
+    const r=m*0.24;ctx.beginPath();
+    for(let k=0;k<3;k++){const a=k*Math.PI/3+Math.PI/6;ctx.moveTo(cx-Math.cos(a)*r,cy-Math.sin(a)*r);ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
+    ctx.stroke();return true;
   }
-  if(o==="q"){
-    ctx.fillStyle="#7c3aed";ctx.beginPath();ctx.roundRect(x*cw+cw*0.05,y*ch+ch*0.05,cw*0.9,ch*0.9,cs*0.24);ctx.fill();
-    ctx.fillStyle="#ffffff";ctx.font="900 "+Math.max(8,cs*0.95)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText("🔒",(x+0.5)*cw,(y+0.54)*ch);
-    return true;
-  }
-  // 숫자 블록
-  ctx.fillStyle="#f97316";ctx.beginPath();ctx.roundRect(x*cw+cw*0.05,y*ch+ch*0.05,cw*0.9,ch*0.9,cs*0.24);ctx.fill();
-  ctx.fillStyle="rgba(255,255,255,.35)";ctx.beginPath();ctx.arc(x*cw+cw*0.34,y*ch+ch*0.3,cs*0.16,0,7);ctx.fill();
-  ctx.fillStyle="#ffffff";ctx.font="900 "+Math.max(7,cs*0.72)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.fillText("🔒"+String(o),(x+0.5)*cw,(y+0.54)*ch);
+  if(o==="q"){ tile("rgba(100,116,139,.88)","rgba(226,232,240,.9)"); lock(1,0.95); return true; }
+  // 단계 잠금: 숫자 대신 색이 옅어지고 자물쇠가 작아지며 균열이 늘어남 (5=단단함 → 1=곧 열림)
+  const stage=Math.max(1,Math.min(5,o)), t=(stage-1)/4; // 1..0
+  const col=`rgba(${Math.round(154+90*(1-t))},${Math.round(38+160*(1-t))},${Math.round(8+150*(1-t))},${0.95-0.38*(1-t)})`;
+  tile(col,"rgba(255,237,213,.92)");
+  const cracks=5-stage; // 풀릴수록 균열 증가
+  if(cracks>0){ctx.strokeStyle="rgba(69,26,3,.75)";ctx.lineWidth=Math.max(1.2,cs*0.10);ctx.lineCap="round";ctx.beginPath();
+    const pts=[[0.18,0.2,0.42,0.45],[0.82,0.22,0.58,0.48],[0.2,0.82,0.45,0.6],[0.8,0.8,0.56,0.58]];
+    for(let i=0;i<cracks;i++){const q=pts[i];ctx.moveTo(x*cw+cw*q[0],y*ch+ch*q[1]);ctx.lineTo(x*cw+cw*q[2],y*ch+ch*q[3]);}
+    ctx.stroke();}
+  lock(0.45+0.75*t,0.5+0.5*t);
   return true;
 }
 // 장면 표시 레이어: 로직 1칸 = 표시 2x2 서브칸. 먹는 색 판정은 로직 판 그대로.
@@ -3552,7 +3555,7 @@ function frame(ts){
             if(iceHit)SoundFX.play("ice",{pan:eatPan});
             if(qHit)SoundFX.play("reveal",{pan:eatPan});
             if(numLeft!==null)SoundFX.play("numtick",{left:numLeft,pan:eatPan});}
-          if(!obstacleTold){obstacleTold=true;setStatus("🧊 주변을 지우면 얼음이 녹고 ?·숫자 블록이 열려요!");}}
+          if(!obstacleTold){obstacleTold=true;setStatus("주변을 지우면 얼음이 녹고 잠긴 조각이 열려요!");}}
         if(box&&box.left>0)box.left--;
         r.load++;SoundFX.play("pickup",{load:r.load,cap:r.cap,color:r.color,pan:eatPan});
         reserved.delete(r.target);clearCell(r.target);colsDirty=true;
