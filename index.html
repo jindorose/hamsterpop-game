@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>HAMSTER POP</title>
+<meta name="theme-color" content="#155bb4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="HAMSTER POP">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="meadow">
+<div id="themeDecor" aria-hidden="true"></div>
+<div id="app">
+  <header>
+    <span class="pill" id="levelLabel">Level 1</span>
+    <h1>🐹 HAMSTER POP 전체 그림판</h1>
+    <span class="pill" id="remainLabel" hidden>0</span>
+  </header>
+  <div id="metaBar">
+    <button id="collectionBtn">📖 그림 도감 <span id="collectionCount">0/20</span></button>
+    <button id="levelBtn">🗺 레벨 선택</button>
+    <button id="dressBtn">🎀 꾸미기</button>
+    <button id="dailyBtn">📅 오늘의 판</button>
+    <button id="statsBtn">📊 통계</button>
+    <button id="helpBtn">❓ 방법</button>
+  </div>
+  <div id="arena">
+    <div id="boardWrap"><canvas id="board"></canvas><div id="previewBadge">👀 미리보기 중 — 화면을 누르면 꺼져요</div><div class="fence side" id="fenceLeft"></div><div class="fence side" id="fenceRight"></div><div class="fence top" id="fenceTop"></div></div>
+    <div id="modeLabel"></div>
+    <details id="shortcutWrap"><summary>🧪 테스트 바로가기 · 1~100 전판 해금 (눌러서 펼치기)</summary><div id="shortcutBar" aria-label="대표 레벨 바로가기"><span class="scLabel">🧪 테스트 바로가기 · 1~100 전판 해금 (레벨 선택에서 전부 가능)</span><button data-shortcut="0">1 기본</button><button data-shortcut="59" class="special">60 🎀짝꿍</button><button data-shortcut="60">61 🌸코스모스밭 기차</button><button data-shortcut="97">98 🏯단청 궁궐</button><button data-shortcut="69" class="special">70 ⭐작은 볼+얼음</button><button data-shortcut="70">71 ❔추가</button><button data-shortcut="79" class="special">80 🎀짝꿍+?</button><button data-shortcut="80">81 🔢추가</button><button data-shortcut="89" class="special">90 ⭐작은 볼+숫자</button><button data-shortcut="90">91 조합</button><button data-shortcut="99" class="special">100 🎀짝꿍 조합</button></div></details>
+    <div id="legend"><span><span class="sw" style="background:#efe6d0"></span>열린 길</span><span>❄ 얼음·? 숨은 색·숫자는 주변을 지우면 열려요</span></div>
+    <div id="holeRow"><div id="hole"></div></div>
+    <div id="fx"></div>
+    <div id="combo"></div>
+    <div id="banner"></div>
+    <div id="unlockPop" aria-hidden="true"><div id="unlockCard"><div class="uIcon" id="unlockIcon">🎁</div><div class="uTitle" id="unlockTitle">해금!</div><div class="uSub" id="unlockSub"></div></div></div>
+  </div>
+  <div id="progress" role="progressbar" aria-label="진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressLabel">📦 진행도</span><div id="progressTrack"><div id="progressBar"></div><span class="tick" style="left:25%"></span><span class="tick" style="left:50%"></span><span class="tick" style="left:75%"></span><span id="progressText">가져온 0/0 · 0% · 남은 0개</span></div></div>
+  <div id="status">상자를 눌러 햄스터 떼를 보내세요</div>
+  <div id="streakBar" aria-label="연속 귀환 보너스"><span class="streakText" id="streakText">🔥 연속 귀환 0개 · 👇 추천까지 80개</span><button id="bonusModeBtn" aria-pressed="false" aria-label="테스트 모드 전부 켜기로 전환">🎁 보너스 모드</button></div>
+  <div id="slotsWrap"><div id="slots"></div><svg class="ribbonLinks" id="slotLinks" aria-hidden="true"></svg></div>
+  <div id="itemBar" aria-label="아이템">
+    <button class="itemBtn" id="hintBtn"><span class="ic">💡</span><span class="nm">힌트</span><span class="ct" id="hintCount">3</span></button>
+    <button class="itemBtn" id="undoBtn"><span class="ic">↩</span><span class="nm">되돌리기</span><span class="ct" id="undoCount">0</span></button>
+    <button class="itemBtn" id="speedBtn"><span class="ic">⏩</span><span class="nm">2배속</span><span class="ct" id="speedState">OFF</span></button>
+    <button class="itemBtn" id="pickupBtn"><span class="ic">🏠</span><span class="nm">집어내기</span><span class="ct" id="pickupCount">1</span></button>
+    <button class="itemBtn" id="shuffleBtn"><span class="ic">🔀</span><span class="nm">섞기</span><span class="ct" id="shuffleCount">1</span></button>
+  </div>
+  <div id="colsWrap"><div id="cols"></div><svg class="ribbonLinks" id="colLinks" aria-hidden="true"></svg></div>
+  <div id="controls">
+    <button id="pauseBtn">⏸ 일시정지</button>
+    <button id="resetBtn">🔄 다시</button>
+    <button id="bgmBtn" class="soundBtn" aria-pressed="true" aria-label="배경음악 끄기">🎵 BGM 끄기</button>
+    <button id="sfxBtn" class="soundBtn" aria-pressed="true" aria-label="효과음 끄기">🔊 효과 끄기</button>
+    <button id="bgmStyleBtn" class="soundBtn" aria-label="배경음악 곡 목록 열기">🎶 곡 목록</button>
+    <button id="sfxStyleBtn" class="soundBtn" aria-pressed="true" aria-label="옛 효과음으로 바꾸기">🎛 새 효과음</button>
+    <button id="nextBtn" hidden>다음 레벨 ▶</button>
+  </div>
+  <div id="bgmPanel" hidden role="dialog" aria-label="배경음악 곡 목록">
+    <div class="bgmPanelTitle">🎧 HAMSTER POP BGM — 골라서 들어보세요</div>
+    <button class="bgmTrackBtn" id="trackBtn0" data-track="banana" aria-pressed="true">🍌 Banana Track<span class="sub">skrjablin · 펀 재즈</span></button>
+    <button class="bgmTrackBtn" id="trackBtn1" data-track="happy" aria-pressed="false">👏 Happy Clappy Loop<span class="sub">OwlishMedia · 핸드클랩</span></button>
+    <button class="bgmTrackBtn" id="trackBtn2" data-track="party" aria-pressed="false">🪩 Party Sector<span class="sub">Joth · 댄스 일렉트로닉</span></button>
+    <button class="bgmTrackBtn" id="trackBtn3" data-track="shopping" aria-pressed="false">🛍️ Shopping Time!<span class="sub">SkyleTheFrench · 8비트</span></button>
+    <button class="bgmTrackBtn" id="trackBtn4" data-track="lasso" aria-pressed="false">🤠 Lasso Lady<span class="sub">congusbongus · 칩튠 웨스턴</span></button>
+    <div class="bgmPanelRow">
+      <button id="bgmNextBtn">⏭ 다음 곡</button>
+      <button id="bgmShuffleBtn" aria-pressed="false">🔀 랜덤 재생</button>
+      <button id="bgmCloseBtn">닫기</button>
+    </div>
+    <div class="bgmCredit">🎵 Music (CC0 1.0, via OpenGameArt.org): &quot;Banana Track&quot; by skrjablin · &quot;Happy Clappy Loop&quot; by OwlishMedia · &quot;Party Sector&quot; by Joth · &quot;Shopping Time!&quot; by SkyleTheFrench · &quot;Lasso Lady&quot; by congusbongus</div>
+  </div>
+</div>
+<div id="loading" role="status" aria-live="polite"><div id="loadingCard"><div class="ham">🐹</div><div class="t">판 만드는 중…</div><div class="s">클리어할 수 있는 판인지 확인하고 있어요</div></div></div>
+<div id="overlay" role="dialog" aria-modal="true"><div id="overlayCard"></div></div>
+<div id="tutorial" role="dialog" aria-modal="true" aria-label="게임 방법 안내"><div id="tutorialCard">
+<h2>🐹 처음이세요? 10초만요!</h2>
+<p class="sub">그림을 깨는 게 아니라, 햄스터가 같은 색 블록을 먹는 게임이에요</p>
+<div class="tutSteps">
+<div class="tutStep"><div class="ic">👆🕳️</div><b>① 구멍 햄스터 누르기</b><span>아래 구멍을 누르면 햄스터가 출동해요</span></div>
+<div class="tutStep"><div class="ic">🎧🟢</div><b>② 헤드폰 색만 먹어요</b><span>헤드폰·테두리 색과 같은 색 블록만 먹어요</span></div>
+<div class="tutStep"><div class="ic">🐹💨</div><b>③ 볼빵빵 귀환</b><span>볼주머니가 가득 차면 구멍으로 돌아와요</span></div>
+<div class="tutStep"><div class="ic">⚠️5️⃣</div><b>④ 대기 5칸 주의</b><span>위 대기칸 5개가 다 차면 막혀요. 닿는 색부터!</span></div>
+</div>
+<div class="tutBtns"><button id="tutorialSkip">건너뛰기</button><button id="tutorialOk">▶ 시작하기</button></div>
+<div class="tutSound">🔊 소리는 첫 터치부터 나와요 · 아래 BGM/효과 버튼으로 켜고 끌 수 있어요</div>
+</div></div>
+
+<div id="updateBanner" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:99;background:#fffdf5;color:#3d2b1a;border:2px solid #f0b429;border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px;box-shadow:0 6px 20px #0006;display:flex;gap:10px;align-items:center">
+  <span>🐹 새 버전이 있어요</span>
+  <button id="updateBtn" style="border:0;border-radius:999px;background:#f0b429;color:#3d2b1a;font-weight:900;padding:6px 12px">업데이트</button>
+</div>
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    reg.addEventListener("updatefound", () => {
+      const nw = reg.installing;
+      if (!nw) return;
+      nw.addEventListener("statechange", () => {
+        if (nw.state === "installed" && navigator.serviceWorker.controller) {
+          const b = document.getElementById("updateBanner");
+          b.hidden = false;
+          document.getElementById("updateBtn").onclick = () => {
+            nw.postMessage("SKIP_WAITING");
+          };
+        }
+      });
+    });
+  }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!reloaded) { reloaded = true; location.reload(); }
+  });
+}
+</script>
+<script src="game.js" defer></script>
+</body>
+</html>

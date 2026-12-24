@@ -1,0 +1,3637 @@
+"use strict";
+/* ===== 엔진 (Node 테스트에서도 사용) ===== */
+const HP2 = (() => {
+  let W = 28, H = 22; const VW=28, VH=22; // v4.0 보드 크기 구간별 (픽셀 수로 난이도)
+  const COLORS = {
+    L:"#29b6f6", E:"#f7e3b8", N:"#7c3f21", C:"#0277bd", G:"#2eab2e",
+    Y:"#ffd400", R:"#d81b3a", B:"#1a35c9", P:"#b01fd6", K:"#ff5f96",
+    D:"#20242f", W:"#ffffff", O:"#ff7300", T:"#00a878", S:"#5e35d6",
+    M:"#d3a6ff", Q:"#7fe3c0", Z:"#ffcf87", V:"#ffb7cd",
+    U:"#12294d", X:"#341a7d", J:"#0f4d24", F:"#8e1458",
+    A:"#e09a5a", I:"#fff6dd"
+  };
+  const NAMES = {L:"하늘",E:"크림",N:"갈색",C:"청록파랑",G:"초록",Y:"노랑",R:"빨강",B:"파랑",P:"보라",K:"분홍",D:"검정",W:"흰색",O:"주황",T:"민트",S:"남보라",M:"연보라",Q:"연민트",Z:"연주황",V:"연분홍",U:"남색",X:"진보라",J:"진초록",F:"자주",A:"살구",I:"아이보리"};
+  const SYMBOLS = {L:"●",E:"○",N:"■",C:"◆",G:"▲",Y:"★",R:"♥",B:"⬟",P:"✿",K:"♡",D:"✚",W:"□",O:"☀",T:"⬢",S:"☾",M:"◐",Q:"◑",Z:"◒",V:"◓",U:"✦",X:"✧",J:"⬣",F:"❀",A:"◍",I:"◎"};
+
+  // 그림 20종 (레벨마다 교체, 수집 이름 표시). v3.7에서 6종 추가, 기존 도감 이름은 그대로 유지.
+  const PICTURES=[
+    {name:"화가 팔레트",emoji:"🎨"},{name:"햄스터 얼굴",emoji:"🐹"},{name:"하트 풍선",emoji:"🎈"},
+    {name:"꽃",emoji:"🌸"},{name:"로켓",emoji:"🚀"},{name:"케이크",emoji:"🎂"},
+    {name:"딸기",emoji:"🍓"},{name:"고양이",emoji:"🐱"},{name:"나비",emoji:"🦋"},
+    {name:"아이스크림",emoji:"🍦"},{name:"거북이",emoji:"🐢"},{name:"무지개",emoji:"🌈"},
+    {name:"물고기",emoji:"🐠"},{name:"버섯",emoji:"🍄"},{name:"해바라기",emoji:"🌻"},
+    {name:"펭귄",emoji:"🐧"},{name:"우주선",emoji:"🛸"},{name:"도넛",emoji:"🍩"},
+    {name:"올빼미",emoji:"🦉"},{name:"무당벌레",emoji:"🐞"},{name:"코스모스밭 기차",emoji:"🌸"},
+    {name:"농구 코트",emoji:"🏀"},{name:"줄타기",emoji:"🪢"},{name:"푸드트럭 축제",emoji:"🚚"},
+    {name:"떡메치기",emoji:"🍡"},{name:"요트 마리나",emoji:"⛵"},{name:"국궁 활쏘기",emoji:"🏹"},
+    {name:"노래방",emoji:"🎤"},{name:"단오 그네뛰기",emoji:"🎠"},{name:"크리스마스",emoji:"🎄"},
+    {name:"모찌 축제",emoji:"🎉"},{name:"동물원",emoji:"🦁"},{name:"풍물놀이",emoji:"🥁"},
+    {name:"축구장",emoji:"⚽"},{name:"거북선",emoji:"🐢"},{name:"문구점",emoji:"✏️"},
+    {name:"해바라기밭",emoji:"🌻"},{name:"볼링장",emoji:"🎳"},{name:"추석 송편 빚기",emoji:"🥮"},
+    {name:"소방서",emoji:"🚒"},{name:"도서관",emoji:"📚"},{name:"호작도 모던",emoji:"🐯"},
+    {name:"아이스링크",emoji:"⛸️"},{name:"경주 첨성대",emoji:"🔭"},{name:"놀이공원",emoji:"🎡"},
+    {name:"가야금 연주",emoji:"🎵"},{name:"서핑 해변",emoji:"🏄"},{name:"시장 포장마차",emoji:"🍢"},
+    {name:"캠핑",emoji:"🏕️"},{name:"장승 솟대",emoji:"🗿"},{name:"해변 · 모찌",emoji:"🏖️"},
+    {name:"해수욕장",emoji:"🏖️"},{name:"연등축제",emoji:"🏮"},{name:"찜질방",emoji:"🧖"},
+    {name:"한과 다과상",emoji:"🍯"},{name:"택시 거리",emoji:"🚕"},{name:"한복 연날리기 모던",emoji:"🪁"},
+    {name:"빙수 가게",emoji:"🍧"},{name:"단청 궁궐 모던",emoji:"🏯"},{name:"김밥 가게",emoji:"🍙"}
+,
+    /*PICTURES_1_60*/{name:"화조도 모던",emoji:"🏯"},{name:"컨테이너 항구",emoji:"🌆"},{name:"백자 달항아리",emoji:"🏯"},{name:"청자 매병",emoji:"🏯"},{name:"영화관",emoji:"🌆"},{name:"경복궁 광화문",emoji:"🏯"},{name:"수원화성 열기구",emoji:"🏯"},{name:"꽃집",emoji:"🌆"},{name:"태권도",emoji:"🏯"},{name:"벚꽃 소풍 모찌",emoji:"🐹"},{name:"어해도 모던",emoji:"🏯"},{name:"스마트팜",emoji:"🌆"},{name:"내장산 단풍",emoji:"🏯"},{name:"경주 다보탑",emoji:"🏯"},{name:"빵집",emoji:"🌆"},{name:"운룡도 모던",emoji:"🏯"},{name:"연꽃 연못",emoji:"🏯"},{name:"오피스",emoji:"🌆"},{name:"순천만 갈대밭 노을",emoji:"🏯"},{name:"전통시장 모찌",emoji:"🐹"},{name:"봉황 모던",emoji:"🏯"},{name:"부산 광안대교",emoji:"🌆"},{name:"설악산 케이블카",emoji:"🏯"},{name:"일월오봉도 모던",emoji:"🏯"},{name:"떡볶이 분식",emoji:"🌆"},{name:"처용무 궁중무용",emoji:"🏯"},{name:"매듭 노리개",emoji:"🏯"},{name:"버스 정류장",emoji:"🌆"},{name:"한지 공예 공방",emoji:"🏯"},{name:"제주 유채꽃 모찌",emoji:"🐹"},{name:"문자도 모던",emoji:"🏯"},{name:"수영장",emoji:"🌆"},{name:"설날 제기차기",emoji:"🏯"},{name:"도자기 물레",emoji:"🏯"},{name:"아파트 단지",emoji:"🌆"},{name:"매화 까치",emoji:"🏯"},{name:"크리스마스 마켓",emoji:"🌆"},{name:"KTX 기차역",emoji:"🌆"},{name:"십장생 모던",emoji:"🏯"},{name:"한옥마을 단풍 모찌",emoji:"🐹"},{name:"자개 공예",emoji:"🏯"},{name:"마라톤 대회",emoji:"🌆"},{name:"윷놀이",emoji:"🏯"},{name:"사물놀이",emoji:"🏯"},{name:"공항",emoji:"🌆"},{name:"강강술래",emoji:"🏯"},{name:"탈춤",emoji:"🏯"},{name:"홍대 네온 거리",emoji:"🌆"},{name:"전통 혼례",emoji:"🏯"},{name:"수족관 모찌",emoji:"🐹"},{name:"남산타워",emoji:"🏯"},{name:"현대 시장",emoji:"🌆"},{name:"제주 카페",emoji:"🌆"},{name:"무궁화 정원",emoji:"🏯"},{name:"장난감 가게",emoji:"🌆"},{name:"부채 공방",emoji:"🏯"},{name:"치킨집",emoji:"🌆"},{name:"전기차 충전",emoji:"🌆"},{name:"부채춤",emoji:"🏯"},{name:"열기구 축제 모찌",emoji:"🐹"}/*PICTURES_1_60_END*/
+  ];
+  // 배경 테마 8종 (레벨마다 교체). v3.7에서 3종 추가해 그림×테마 조합 반복을 늦춘다.
+  const THEMES=[
+    {id:"meadow",name:"초원",decor:["☁️","🌼","🌻","🦋","☁️","🌷"]},
+    {id:"beach",name:"해변",decor:["☀️","🐚","🌊","🦀","☁️","⭐"]},
+    {id:"sunset",name:"노을",decor:["🌇","☁️","🦅","🌙","⭐","☁️"]},
+    {id:"forest",name:"숲",decor:["🌲","🍄","🌿","🦉","🌲","🍃"]},
+    {id:"snow",name:"눈밭",decor:["❄️","⛄","❄️","🌲","❄️","☃️"]},
+    {id:"lavender",name:"라벤더",decor:["🪻","🦋","☁️","🌸","⭐","🪻"]},
+    {id:"mint",name:"민트정원",decor:["🌿","🍃","🦋","🌼","☁️","🌱"]},
+    {id:"peach",name:"복숭아동산",decor:["🍑","🌸","☀️","🦋","☁️","🌷"]}
+  ];
+  // 플레이 시간 구간: 기본 1~2분 / 조금 어려움 3~5분 / 아주 어려움 약 10분.
+  // 블록 겹수(layers)와 상자 크기·스폰 간격·동시 러너 상한으로 맞춘다.
+  // v3.1: 이동 속도는 초반 수준(400px/s대)으로 올리고, 시간은 스폰 간격/왕복 쿨다운으로 맞춘다.
+  // 볼주머니: 집마다 용량 cap(5~15)인 햄스터가 왕복하며 볼을 채워 운반한다.
+  // 구간이 올라갈수록 용량 분포가 작아지고 동시 왕복이 줄어 시간이 길어진다.
+  // v3.7 무한 진행: 28판 이후에는 조금 어려움(8판)→아주 어려움(6판) 구간을 순환한다.
+  // 기본 구간으로 되돌아가지 않아 난이도 곡선은 유지되고, 10단위마다 특별판이 온다.
+  function cycleLevel(level){
+    level=Math.max(0,level|0);
+    return level<28?level:6+((level-28)%14);
+  }
+  function tierForLevel(level){
+    const phase=cycleLevel(level), display=level+1;
+    // 특별판 (닷찌 추천): 10·30·50… 작은 볼 / 20·40·60… 짝꿍. 블록 수만 늘리지 않고 플레이가 달라진다.
+    if(display>=10&&display%10===0){
+      if((display/10)%2===1)return {id:"special"+display,special:"smallcheek",name:"⭐ 특별판 "+display+" · 작은 볼",est:"옆길 먼저 열까?",layers:1,bw:40,bh:34,wantMin:22,wantSpan:16,spawnMs:500,cap:80,capMin:5,capMax:8,perSlot:1,tripCdMs:1700,colSwitch:0.12,trapCols:3,trapCut:0.35};
+      return {id:"special"+display,special:"ribbon",name:"⭐ 특별판 "+display+" · 짝꿍",est:"두 칸 비워둘까?",layers:1,bw:48,bh:42,wantMin:22,wantSpan:16,spawnMs:700,cap:55,capMin:5,capMax:10,perSlot:1,tripCdMs:2300,colSwitch:0.08,trapCols:3,trapCut:0.3};
+    }
+    if(phase<6)return {id:"basic",name:"기본",est:"약 1분",layers:1,bw:28,bh:22,wantMin:phase<3?38:30,wantSpan:18,spawnMs:350,cap:100,capMin:phase<3?14:12,capMax:15,perSlot:2,tripCdMs:1300,colSwitch:phase<3?0.9:0.8};
+    if(display===61)return {id:"hard",name:"조금 어려움",est:"3~5분",layers:1,bw:40,bh:34,wantMin:22,wantSpan:16,spawnMs:500,cap:80,capMin:6,capMax:12,perSlot:1,tripCdMs:1700,colSwitch:0.12,trapCols:1,trapCut:0.35}; // 61판: 얼음 튜토리얼이라 함정 열 1개 (전체 그림판에서도 유지)
+    if(phase<14)return {id:"hard",name:"조금 어려움",est:"3~5분",layers:1,bw:40,bh:34,wantMin:22,wantSpan:16,spawnMs:500,cap:80,capMin:6,capMax:12,perSlot:1,tripCdMs:1700,colSwitch:0.12,trapCols:3,trapCut:0.35};
+    return {id:"veryhard",name:"아주 어려움",est:"5분+",layers:1,bw:48,bh:42,wantMin:26,wantSpan:20,spawnMs:700,cap:55,capMin:5,capMax:10,perSlot:1,tripCdMs:2300,colSwitch:0.08,trapCols:4,trapCut:0.35};
+  }
+  // 볼주머니 속도: 초반 수준으로 빠르게. 작은 햄스터가 약간 빠르고,
+  // 볼이 차도 완만하게만 느려진다 (px/s, 1배속). 2배속 아이템은 그대로 2배.
+  function cheekSpeed(cap,load){
+    const base=300-(cap-5)*3; // cap5:300, cap15:270 (캐릭터 테스트: 보이게 속도 하향)
+    const fill=cap>0?Math.min(1,load/cap):0;
+    return base*(1-0.28*fill); // 가득 차면 72% 속도
+  }
+  // 러너 전체 배율: 몸집은 햄스터답게 거의 일정하게 유지한다 (v3.1).
+  // 용량 구분은 몸집이 아니라 볼/입 크기로 한다 (hamSVG 참고).
+  function cheekScale(cap,load){
+    const fill=cap>0?Math.min(1,load/cap):0;
+    return 0.92+(cap-5)*0.006+fill*0.04; // v4.2 햄스터로 읽히게 키움
+  }
+  // 볼 크기: 용량(cap)과 찬 정도(load)에 따라 확실히 커진다.
+  // 빈 볼에서도 용량이 클수록 볼이 크고, 가득 차면 볼 빵빵.
+  function cheekSize(cap,load){
+    cap=cap||10; load=load||0;
+    const capF=(cap-5)/10, fill=Math.min(1,load/cap);
+    return {
+      rx:1.7+capF*3.1+fill*(4.2+capF*4.8),   // v3.2 볼 구분 강화 cap5: 1.7→5.9, cap15: 4.8→13.8
+      ry:1.3+capF*2.3+fill*(3.1+capF*3.6),   // cap5: 1.3→4.4, cap15: 3.6→10.3
+      mouth:1.6+capF*2.8+fill*(4.0+capF*5.2) // 입 너비 cap5: 1.6→5.6, cap15: 4.4→13.6
+    };
+  }
+  // 그림 배정: 1~60은 기존 순서 유지(검증 판 불변). 61~99는 신규 장면
+  // 39종(1·2·3차 배치, 재등장 없음), 100판은 전용 장면이다.
+  // 61~100 전 구간 신규 그림이라 돌려막기가 없다 (2026-12-22 3차 배치 통합).
+  function pictureIndex(level){
+    level=Math.max(0,level|0);
+    if(level<60)return 60+level;        // 1~60 풀 배정 장면 (2026-12-24 업그레이드)
+    if(level<70)return 20+(level-60);        // 61~70 신규 장면 10종
+    if(level<80)return 31+(level-70);        // 71~80 신규 장면 10종
+    if(level<99)return 41+(level-80);        // 81~99 신규 장면 19종
+    if(level===99)return 30;                  // 100판 전용 장면 (모찌 축제)
+    return ((level-100)*9+8)%20;             // 101판 이후 기존 그림 섞기
+  }
+  function pictureForLevel(level){return PICTURES[pictureIndex(level)];}
+  // 그림 20종 × 테마 8종: 서로 다른 주기로 돌려 같은 조합이 40판 주기로만 돌아온다.
+  function themeForLevel(level){return THEMES[(((level*3+1)%THEMES.length)+THEMES.length)%THEMES.length];}
+
+  function rng(seed){let s=seed>>>0||1;return()=>{s=s+0x6D2B79F5>>>0;let t=s;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+  const idx=(x,y)=>y*W+x;
+  // 구멍 입구 두 칸의 열. 장면 판은 폭 45(홀수)라 W/2-1=21.5 같은 소수 좌표가
+  // 되면 findPath BFS가 정수 목표 칸에 닿지 못해 러너가 한 마리도 안 나온다
+  // (61판부터 진행 불가, 2026-12-22 실기기 피드백). 반드시 정수 열을 쓴다.
+  function holeCols(){const c=Math.floor(W/2);return [c-1,c];}
+  const inB=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+
+  // 장면 데이터(data/*.json 표시/로직 분리 포맷) 디코드 캐시.
+  // 로직 팔레트 RGB는 기존 먹는 색 문자 중 가장 가까운 서로 다른 색으로 매핑한다.
+  const sceneCache={};
+  // UI가 장면 판에서 COLORS를 로직 팔레트 색으로 바꿔 쓰므로, 문자 매핑은
+  // 원래 팔레트 스냅샷으로만 계산한다 (매핑 결과가 판 전환에 흔들리지 않게).
+  const BASE_COLORS={...COLORS};
+  function decodeRLE(str,w,h){
+    const rows=str.split(";").map(r=>{const out=[];r.split(",").forEach(p=>{const [v,n]=p.split(":");for(let i=0;i<+n;i++)out.push(+v);});return out;});
+    return rows;
+  }
+  function sceneData(level){
+    const raw=SCENE_DATA[level]; if(!raw)return null;
+    if(sceneCache[level])return sceneCache[level];
+    const letters=Object.keys(BASE_COLORS), used=new Set(), map=raw.lp.map(rgb=>{
+      let best=null,bd=1e18;
+      for(const L of letters){ if(used.has(L))continue;
+        const n=parseInt(BASE_COLORS[L].slice(1),16);
+        const d=(rgb[0]-(n>>16&255))**2+(rgb[1]-(n>>8&255))**2+(rgb[2]-(n&255))**2;
+        if(d<bd){bd=d;best=L;} }
+      used.add(best); return best;
+    });
+    const logicRows=decodeRLE(raw.lr,raw.lw,raw.lh);
+    const board=[]; logicRows.forEach(r=>r.forEach(v=>board.push(map[v])));
+    return sceneCache[level]={title:raw.title,board,lw:raw.lw,lh:raw.lh,
+      display:{w:raw.dw,h:raw.dh,palette:raw.dp,rows:decodeRLE(raw.dr,raw.dw,raw.dh),lp:raw.lp,map}};
+  }
+  function paint(level){
+    const sc=sceneData(level);
+    if(sc){W=sc.lw;H=sc.lh;return sc.board.slice();}
+    const tier=tierForLevel(level); W=tier.bw||28; H=tier.bh||22;
+    const b=paintVirtual(level);
+    let out;
+    if(W===VW&&H===VH)out=b.slice();
+    else{
+      out=new Array(W*H);
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++)
+        out[y*W+x]=b[Math.floor(y*VH/H)*VW+Math.floor(x*VW/W)];
+    }
+    // v4.4 그림 복잡도 (Colony Flow 참고): 단색 배경 한 덩어리면 둘레 색이
+    // 한 가지라 순서 고민이 없다. 액자 테두리 패턴, 배경 동심원 색 띠,
+    // 반짝이 점, 질감으로 색 영역을 잘게 섞어 그림 퀄리티와 난이도를 함께 올린다.
+    {
+      const detail=tier.id==="basic"?1:(tier.id==="hard"||tier.special==="smallcheek")?2:3;
+      const cnt0={};out.forEach(c=>cnt0[c]=(cnt0[c]||0)+1);
+      const bg=Object.keys(cnt0).sort((a,b)=>cnt0[b]-cnt0[a])[0];
+      const PAL={L:["C","B","Y","O","W"],B:["S","L","Y","K","W"],P:["S","K","Y","T","W"],
+        T:["G","Q","Y","O","W"],E:["Z","A","R","T","W"],C:["B","L","Y","O","W"],
+        G:["T","Q","Y","O","W"],K:["P","V","Y","T","W"],Y:["O","Z","R","T","W"],
+        R:["F","K","Y","T","W"],W:["I","Q","R","T","Y"]};
+      const pal=PAL[bg]||["C","B","Y","O","W"];
+      const cx=(W-1)/2, cy=(H-1)/2;
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+        const i=y*W+x, edge=(x===0||y===0||x===W-1||y===H-1);
+        if(edge){ // 액자 테두리: 장면 그림은 나무 단색, 그 외 기본 단색/어려움 패턴
+          out[i]=pictureIndex(level)>=20?"N":detail===1?pal[2]:(Math.floor((x+y)/3)%2?pal[2]:pal[3]);
+          continue;
+        }
+        if(out[i]===bg){
+          if(detail>=2&&pictureIndex(level)<20){ // 배경 동심원 띠 (장면 그림 제외)
+            const d=Math.max(Math.abs(x-cx)/cx,Math.abs(y-cy)/cy);
+            const ring=Math.floor(d*(detail===3?4:4))%3; // v4.6: 띠를 두껍게 해 닿는 색이 좁게 유지되는 구간을 길게
+            if(ring===1)out[i]=pal[0]; else if(ring===2)out[i]=pal[1];
+          }
+          // 반짝이 점: 배경에 작은 다른 색 무늬 (장면 그림 제외)
+          if(pictureIndex(level)<20&&((x*7+y*13+level*5)%(detail===3?23:detail===2?37:53))===0)out[i]=pal[4];
+        }else if(detail===3&&pictureIndex(level)<20&&((x*11+y*5+level*3)%31)===0){
+          out[i]=pal[4]; // 주인공 질감 점
+        }
+      }
+    }
+    // 볼주머니 최소 5개로 딱 떨어지게, 5개 미만 색은 이웃 색으로 합친다.
+    for(let guard=0;guard<10;guard++){
+      const cnt={};out.forEach(c=>cnt[c]=(cnt[c]||0)+1);
+      const tiny=Object.keys(cnt).filter(c=>cnt[c]<5);
+      if(!tiny.length)break;
+      const main=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+      out=out.map((c,i)=>{
+        if(!tiny.includes(c))return c;
+        const x=i%W,y=Math.floor(i/W),nb={};
+        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          const nx=x+dx,ny=y+dy;
+          if(nx<0||ny<0||nx>=W||ny>=H)continue;
+          const nc=out[ny*W+nx];if(!tiny.includes(nc))nb[nc]=(nb[nc]||0)+1;
+        }
+        const best=Object.keys(nb).sort((a,b)=>nb[b]-nb[a])[0];
+        return best||main;
+      });
+    }
+    return out;
+  }
+  // v5.2 장면 데이터 (교체 지점): 별도 작업자의 장면 템플릿/데이터가 오면 이 표를 교체한다.
+  // sky=하늘 3단 로직 색, ground=땅, prop=소품 종류. 로직 색은 기존 팔레트 안에서만 쓴다.
+  const SCENE_SPECS=[
+    {sky:["P","K","O"],sun:[22,5,"Y"],clouds:[[6,4],[15,3]],mountains:"B",ground:"M",path:"E",fence:true,bush:"G",flower:"K",headphone:"R"}, // 노을 햄스터
+    {sky:["L","L","E"],sun:[23,4,"Y"],clouds:[[14,3]],ground:"E",sea:true,prop:"lighthouse",hx:18,headphone:"C"}, // 바다 등대
+    {sky:["C","L","W"],clouds:[[20,3]],ground:"W",prop:"cabin",hx:18,bush:"G",flower:"W",headphone:"R"}, // 눈밭 오두막
+    {sky:["L","L","E"],clouds:[[5,3],[22,4]],ground:"G",path:"E",prop:"tree",leaf:"K",headphone:"P"}, // 벚꽃 길
+    {sky:["E","Z","O"],sun:[5,4,"O"],ground:"O",path:"E",prop:"tree",leaf:"R",bush:"O",flower:"Y",headphone:"N"}, // 가을 단풍
+    {sky:["B","B","P"],moon:[23,4],stars:[[3,3],[8,2],[14,4],[19,2],[5,7],[25,8]],ground:"T",prop:"tent",hx:16,headphone:"Y"}, // 밤하늘 캠핑
+    {sky:["L","L","E"],sun:[13.5,3.5,"Y"],clouds:[[4,4],[23,4]],ground:"G",prop:"sunflower",headphone:"O"}, // 해바라기 들판
+    {sky:["C","C","L"],ground:"T",prop:"umbrella",headphone:"B"}, // 비 오는 날
+    {sky:["L","L","E"],clouds:[[4,10],[23,10]],rainbow:true,ground:"G",path:"E",headphone:"R"}, // 무지개 언덕
+    {sky:["B","B","C"],stars:[[3,3],[24,2],[14,3]],ground:"W",prop:"xmas",hx:17,headphone:"G"}, // 겨울 트리
+    {sky:["P","K","E"],ground:"E",path:"K",prop:"festival",crown:true,hy:14,headphone:"R"} // 모찌 축제 (100판 전용)
+  ];
+/* 장면 데이터 구간별 지연 로딩 (PWA, 2026-12-24).
+     scene_0/25/50/75.js 청크(25판씩)를 필요할 때 불러 SCENE_DATA에 등록한다.
+     청크 포맷은 단일 파일판과 동일: 표시 픽셀 6비트, 로직 픽셀 4비트 패킹+base64. */
+  const SCENE_DATA={};
+  const __sceneLoaded=new Set(), __sceneLoading={};
+  function __decodeSceneChunk(start,titles,packed){
+    const T="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const b=new Uint8Array(packed.length*3/4);let bi=0,acc=0,bits=0;
+    for(const ch of packed){if(ch==="=")break;acc=(acc<<6)|T.indexOf(ch);bits+=6;
+      if(bits>=8){bits-=8;b[bi++]=(acc>>bits)&255;}}
+    let p=0;
+    const hex=()=>"#"+[b[p++],b[p++],b[p++]].map(v=>v.toString(16).padStart(2,"0")).join("");
+    const rle=(pix,w)=>{const rows=[];for(let y=0;y<pix.length/w;y++){const parts=[];let run=1;
+      for(let x=1;x<=w;x++){if(x<w&&pix[y*w+x]===pix[y*w+x-1])run++;
+        else{parts.push(pix[y*w+x-1]+":"+run);run=1;}}rows.push(parts.join(","));}return rows.join(";");};
+    for(let i=0;i<titles.length;i++){
+      const dw=b[p++],dh=b[p++],lw=b[p++],lh=b[p++],dpN=b[p++],lpN=b[p++];
+      const dp=[];for(let j=0;j<dpN;j++)dp.push(hex());
+      const lp=[];for(let j=0;j<lpN;j++)lp.push([b[p++],b[p++],b[p++]]);
+      const dn=dw*dh,dpix=new Array(dn);let a2=0,bt=0,di=0;
+      while(di<dn){while(bt<6){a2=(a2<<8)|b[p++];bt+=8;}bt-=6;dpix[di++]=(a2>>bt)&63;}
+      const ln=lw*lh,lpix=new Array(ln);
+      for(let j=0;j<ln;j+=2){const v=b[p++];lpix[j]=v>>4;if(j+1<ln)lpix[j+1]=v&15;}
+      SCENE_DATA[start+i]={title:titles[i],dw,dh,dp,dr:rle(dpix,dw),lw,lh,lp,lr:rle(lpix,lw)};
+    }
+    __sceneLoaded.add(start);
+  }
+  if(typeof window!=="undefined"){
+    window.__registerSceneChunk=(start,titles,packed)=>{
+      __decodeSceneChunk(start,titles,packed);
+      if(window.__hpBooted&&window.__hpLevel&&Math.floor(window.__hpLevel()/25)*25===start)window.__hpSetup();
+    };
+  }
+  function loadSceneChunk(start){
+    if(__sceneLoaded.has(start))return Promise.resolve(true);
+    if(__sceneLoading[start])return __sceneLoading[start];
+    if(typeof document==="undefined")return Promise.resolve(false);
+    __sceneLoading[start]=new Promise(resolve=>{
+      const s=document.createElement("script");
+      s.src="scene_"+start+".js";s.async=true;
+      s.onload=()=>resolve(__sceneLoaded.has(start));
+      s.onerror=()=>{delete __sceneLoading[start];resolve(false);};
+      document.head.appendChild(s);
+    });
+    return __sceneLoading[start];
+  }
+  function sceneChunkReady(level){return __sceneLoaded.has(Math.floor(level/25)*25);}
+  function paintVirtual(level){
+    const W=VW,H=VH,idx=(x,y)=>y*W+x,inB=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+    // v4.2: 그림 배경은 밝고 다양한 단색 (검정 배경 과다 제거). 검정은 눈/외곽선 정도만.
+    const BG=["B","L","L","L","B","P","T","L","E","L","L","L","C","L","L","L","B","L","P","L","P","L","L","L","E","B","L","C","L","B","P","L","P","B","B","E","L","E","L","P","E"];
+    const kind0=pictureIndex(level);
+    const b=new Array(W*H).fill(BG[kind0]);
+    const set=(x,y,c)=>{if(inB(x,y))b[idx(x,y)]=c;};
+    const ellipse=(cx,cy,rx,ry,c)=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=((x-cx)/rx)**2+((y-cy)/ry)**2;if(d<=1)set(x,y,c);}};
+    const ring=(cx,cy,rx,ry,c)=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=((x-cx)/rx)**2+((y-cy)/ry)**2;if(d<=1&&d>0.78)set(x,y,c);}};
+    const heart=(cx,cy,s,c)=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=(x-cx)/s,dy=(cy-y)/s;const v=(dx*dx+dy*dy-1)**3-dx*dx*dy*dy*dy;if(v<=0)set(x,y,c);}};
+    const line=(x0,y0,x1,y1,w,c)=>{const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0))*2;for(let i=0;i<=n;i++){const x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n);for(let dy=-w;dy<=w;dy++)for(let dx=-w;dx<=w;dx++)if(Math.abs(dx)+Math.abs(dy)<=w)set(x+dx,y+dy,c);}};
+    const rect=(x0,y0,x1,y1,c)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)set(x,y,c);};
+    const kind=pictureIndex(level);
+    if(kind===0){ // 팔레트 (627판 오마주)
+      ellipse(13.5,12,12.5,8.5,"E"); ring(13.5,12,12.5,8.5,"N");
+      ellipse(20,9,2.2,1.8,"L");
+      heart(7,11,2.6,"C"); heart(8,16,2.6,"G"); heart(13,17,2.6,"Y"); heart(18,16,2.8,"R"); heart(11,8,2.2,"P");
+      line(8,2,23,17,1,"B"); line(9,2,24,17,0,"R");
+      rect(7,1,9,4,"R"); rect(8,1,10,3,"Y"); rect(9,1,11,3,"G"); rect(10,1,11,4,"P");
+    }else if(kind===1){ // 햄스터 얼굴
+      ellipse(6,5,3.4,3.2,"E"); ellipse(21,5,3.4,3.2,"E");
+      ellipse(6,5,1.8,1.6,"K"); ellipse(21,5,1.8,1.6,"K");
+      ellipse(13.5,12,11,9,"E"); ring(13.5,12,11,9,"N");
+      ellipse(13.5,15.5,6,4.2,"W");
+      ellipse(9,11,1.3,1.7,"D"); ellipse(18,11,1.3,1.7,"D");
+      ellipse(6.5,14,2.2,1.4,"K"); ellipse(20.5,14,2.2,1.4,"K");
+      heart(13.5,13.5,1.5,"R");
+      heart(4,19,2,"K"); heart(23,19,2,"K");
+    }else if(kind===2){ // 하트 풍선
+      heart(13.5,9,7.5,"R"); heart(11,7,3,"K");
+      heart(4.5,5,2.4,"P"); heart(23,5,2.4,"C"); heart(4.5,15,2.4,"Y"); heart(23,15,2.4,"G");
+      line(13,15,12,21,0,"N"); line(12,18,15,21,0,"N");
+    }else if(kind===3){ // 꽃
+      for(let i=0;i<6;i++){const a=i*Math.PI/3;ellipse(13.5+Math.cos(a)*6,8+Math.sin(a)*4.6,3.6,3,"K");}
+      ellipse(13.5,8,3.4,3,"Y"); heart(13.5,8,1.6,"O");
+      rect(13,12,14,21,"G"); ellipse(9,17,3.4,1.8,"G"); ellipse(18,18,3.4,1.8,"T");
+      heart(4,4,2,"C"); heart(23,4,2,"P");
+    }else if(kind===4){ // 로켓
+      ellipse(13.5,10,4.6,8,"W"); ellipse(13.5,4.5,3,3,"R");
+      ellipse(13.5,9,2,2,"C"); ring(13.5,9,2.4,2.4,"S");
+      line(9,15,5,20,1,"R"); line(18,15,22,20,1,"R");
+      ellipse(13.5,19,2.6,2.4,"O"); ellipse(13.5,20,1.5,1.6,"Y");
+      [[3,3],[24,4],[5,10],[23,12],[3,18],[25,19],[8,2],[20,2]].forEach(([x,y])=>heart(x,y,1.1,"Y"));
+      ellipse(23,17,3,2.6,"T"); ring(23,17,3.6,1.2,"P");
+    }else if(kind===6){ // 딸기
+      ellipse(13.5,13,8.5,8,"R"); ring(13.5,13,8.5,8,"F");
+      ellipse(10,10,2.6,3.4,"K");
+      [[9,13],[14,11],[18,14],[11,17],[16,18],[13.5,15]].forEach(([x,y])=>ellipse(x,y,0.8,1.1,"Y"));
+      line(13,6,13,2,1,"N");
+      ellipse(8,5,4.4,2,"G"); ellipse(19,5,4.4,2,"T"); ellipse(13.5,4,3.6,2.2,"G");
+      heart(4,18,2,"K"); heart(23,18,2,"C");
+    }else if(kind===7){ // 고양이
+      line(6,7,4,1,2,"O"); line(21,7,23,1,2,"O");
+      line(6,6,5,3,1,"K"); line(21,6,22,3,1,"K");
+      ellipse(13.5,12,10.5,8.6,"O"); ring(13.5,12,10.5,8.6,"N");
+      line(10,4,10,7,0,"N"); line(13.5,3.5,13.5,6.5,0,"N"); line(17,4,17,7,0,"N");
+      ellipse(13.5,16,5.6,3.8,"W");
+      ellipse(9,11.5,1.4,1.9,"D"); ellipse(18,11.5,1.4,1.9,"D");
+      ellipse(6.5,14.5,2.1,1.3,"K"); ellipse(20.5,14.5,2.1,1.3,"K");
+      heart(13.5,14.5,1.4,"R");
+      line(2,13,7,14,0,"D"); line(25,13,20,14,0,"D"); line(2,16,7,15.4,0,"D"); line(25,16,20,15.4,0,"D");
+    }else if(kind===8){ // 나비
+      ellipse(7.5,7,5.6,4.2,"P"); ellipse(19.5,7,5.6,4.2,"C");
+      ellipse(8,15,4.8,3.8,"K"); ellipse(19,15,4.8,3.8,"Y");
+      ellipse(7.5,7,2.4,1.8,"M"); ellipse(19.5,7,2.4,1.8,"Q");
+      ellipse(8,15,2,1.6,"V"); ellipse(19,15,2,1.6,"Z");
+      ellipse(13.5,12,1.9,7,"N"); ellipse(13.5,4.5,2.2,2.2,"N");
+      line(12.5,3,8,0,0,"N"); line(14.5,3,19,0,0,"N");
+      heart(8,0.8,1.1,"R"); heart(19,0.8,1.1,"R");
+      heart(3,20,1.8,"G"); heart(24,20,1.8,"G");
+    }else if(kind===9){ // 아이스크림
+      line(8,11,13.5,21,2,"A"); line(19,11,13.5,21,2,"A"); rect(8,10,19,12,"A");
+      line(9,13,17,18,0,"N"); line(18,13,10,18,0,"N");
+      ellipse(9,8,4.4,4,"K"); ellipse(18,8,4.4,4,"C"); ellipse(13.5,5.5,4.8,4.2,"W");
+      heart(13.5,2.5,1.7,"R");
+      [[8,7],[18,6],[13,9],[10,4],[17,10]].forEach(([x,y])=>ellipse(x,y,0.8,0.8,"Y"));
+      heart(3.5,16,2,"P"); heart(23.5,16,2,"T");
+    }else if(kind===10){ // 거북이
+      ellipse(13,12,9.5,7.4,"G"); ring(13,12,9.5,7.4,"J");
+      ellipse(13,12,6,4.6,"T"); ring(13,12,6,4.6,"J");
+      heart(13,12,2.4,"Y");
+      ellipse(24,10,2.8,2.6,"Q"); ellipse(24.8,9.4,0.7,0.9,"D"); ellipse(25.4,11.4,1.2,0.8,"K");
+      ellipse(6,18,3,1.8,"Q"); ellipse(19,18.5,3,1.8,"Q"); ellipse(5,7,2.6,1.6,"Q");
+      rect(0,20,27,21,"C"); heart(4,4,1.8,"C"); heart(23,3.5,1.8,"K");
+    }else if(kind===11){ // 무지개
+      ring(13.5,17,12.5,13,"R"); ring(13.5,17,10.8,11.2,"O"); ring(13.5,17,9.1,9.4,"Y");
+      ring(13.5,17,7.4,7.6,"G"); ring(13.5,17,5.7,5.8,"C"); ring(13.5,17,4,4,"P");
+      ellipse(4,18,4.4,2.6,"W"); ellipse(23,18,4.4,2.6,"W");
+      ellipse(6,16.5,3,2,"W"); ellipse(21,16.5,3,2,"W");
+      heart(13.5,19,2,"K"); heart(24,4,1.8,"Y"); heart(3,5,1.8,"Y");
+    }else if(kind===12){ // 물고기
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++)b[idx(x,y)]="C";
+      ellipse(12,11,9,6,"O"); ring(12,11,9,6,"F");
+      line(20,11,26,5,2,"Y"); line(20,11,26,17,2,"Y"); line(21,11,26,11,2,"O");
+      ellipse(7.5,9.5,1.5,1.8,"W"); ellipse(7.5,9.5,0.8,1,"D");
+      ellipse(5.5,13,2,1.3,"K");
+      ring(11,11,3.4,5,"R"); ring(15.5,11,3,4.4,"Y");
+      ellipse(12,17.5,3.4,1.8,"K");
+      [[3,3],[8,2],[24,3],[20,19],[4,19]].forEach(([x,y])=>ring(x,y,1.3,1.3,"W"));
+      rect(0,20,27,21,"N"); ellipse(3,18,1.8,3,"G"); ellipse(24.5,18,1.8,3,"T");
+    }else if(kind===13){ // 버섯
+      ellipse(13.5,8,10.5,6,"R"); ring(13.5,8,10.5,6,"F");
+      [[7,6],[13,4.5],[19,6.5],[10,9.5],[17,10],[13.5,7.5]].forEach(([x,y])=>ellipse(x,y,1.9,1.5,"W"));
+      rect(10,12,17,19,"E"); ellipse(13.5,19,4.4,2,"E");
+      ellipse(11.8,15,1,1.3,"D"); ellipse(15.2,15,1,1.3,"D");
+      ellipse(10.4,17,1.7,1.1,"K"); ellipse(16.6,17,1.7,1.1,"K");
+      heart(13.5,16.8,1.2,"R");
+      rect(0,20,27,21,"G"); ellipse(4,19,2.6,1.6,"T"); ellipse(23,19,2.6,1.6,"T");
+      heart(4,4,1.8,"C"); heart(23,4,1.8,"P");
+    }else if(kind===14){ // 해바라기
+      for(let i=0;i<12;i++){const a=i*Math.PI/6;ellipse(13.5+Math.cos(a)*6.4,8+Math.sin(a)*5.2,3.2,2.2,"Y");}
+      ellipse(13.5,8,4.6,4,"N"); ellipse(13.5,8,3.2,2.8,"A");
+      [[11,7],[14,6.5],[16,8],[12,9.5],[15,9.5]].forEach(([x,y])=>ellipse(x,y,0.7,0.7,"D"));
+      rect(13,13,14,21,"G"); ellipse(8.5,17,3.8,1.8,"T"); ellipse(18.5,18,3.8,1.8,"G");
+      heart(4,4,1.8,"C"); heart(23,4,1.8,"K");
+    }else if(kind===15){ // 펭귄
+      ellipse(13.5,12,8.6,9.4,"B"); ring(13.5,12,8.6,9.4,"C");
+      ellipse(13.5,14.5,5.4,6.4,"W"); ellipse(13.5,7,4.8,3.8,"W");
+      ellipse(11.4,6.8,1,1.4,"D"); ellipse(15.6,6.8,1,1.4,"D");
+      heart(13.5,9,1.5,"O"); ellipse(9.8,9.4,1.6,1,"K"); ellipse(17.2,9.4,1.6,1,"K");
+      line(5.5,11,3,17,1,"B"); line(21.5,11,24,17,1,"B");
+      ellipse(9.5,21,2.6,1.2,"O"); ellipse(17.5,21,2.6,1.2,"O");
+      rect(0,20,27,21,"W"); heart(4,4,1.8,"C"); heart(23,4,1.8,"M");
+    }else if(kind===16){ // 우주선
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++)b[idx(x,y)]="B";
+      ellipse(13.5,7,5.6,4.2,"Q"); ring(13.5,7,5.6,4.2,"C");
+      ellipse(13.5,6.5,2.6,2.4,"E"); ellipse(12.6,6,0.7,1,"D"); ellipse(14.4,6,0.7,1,"D"); heart(13.5,7.8,1,"K");
+      ellipse(13.5,12,11,3.4,"S"); ring(13.5,12,11,3.4,"M");
+      [6,10,13.5,17,21].forEach((x,i)=>ellipse(x,12.4,1.3,1.1,i%2?"Y":"K"));
+      line(10,15,7,21,1,"Q"); line(17,15,20,21,1,"Q"); ellipse(13.5,18,3.6,3,"M");
+      [[3,3],[24,4],[5,10],[23,9],[3,18],[25,18]].forEach(([x,y])=>heart(x,y,1.1,"Y"));
+    }else if(kind===17){ // 도넛
+      ellipse(13.5,11,10,8.6,"A"); ring(13.5,11,10,8.6,"N");
+      ellipse(13.5,10,9.2,7.6,"K"); ellipse(10,7,3.4,2.4,"V"); ellipse(18,13,3,2.2,"P");
+      ellipse(13.5,11,3.6,3,"L"); ring(13.5,11,3.6,3,"N");
+      [[7,7],[11,5],[17,6],[20,10],[8,14],[12,16],[18,15],[21,7]].forEach(([x,y],i)=>line(x,y,x+1.4,y+0.6,0,["C","Y","G","W","R","T","B","O"][i]));
+      heart(4,19,1.8,"P"); heart(23,19,1.8,"C");
+    }else if(kind===18){ // 올빼미
+      line(7,5,5,1,2,"N"); line(20,5,22,1,2,"N");
+      ellipse(13.5,12,9.4,9,"N"); ring(13.5,12,9.4,9,"F");
+      ellipse(13.5,15.5,5.8,4.8,"E");
+      ellipse(9.5,8.5,3.2,3.2,"W"); ellipse(17.5,8.5,3.2,3.2,"W");
+      ellipse(9.5,8.5,1.3,1.7,"D"); ellipse(17.5,8.5,1.3,1.7,"D");
+      heart(13.5,12,1.5,"O"); ellipse(6.8,12,1.8,1.1,"K"); ellipse(20.2,12,1.8,1.1,"K");
+      line(5,14,3,18,1,"F"); line(22,14,24,18,1,"F");
+      rect(2,20,25,21,"N"); ellipse(5,19,2.6,1.4,"G"); ellipse(22,19,2.6,1.4,"T");
+    }else if(kind===19){ // 무당벌레
+      ellipse(13.5,12,9.6,8.4,"R"); ring(13.5,12,9.6,8.4,"N");
+      rect(13,5,14,20,"N");
+      ellipse(13.5,4.8,4.4,3,"N"); ellipse(11.8,4.4,0.8,1.1,"W"); ellipse(15.2,4.4,0.8,1.1,"W");
+      [[8,9],[18.5,8.5],[7,15],[19.5,14.5],[10.5,17.5],[16.5,17]].forEach(([x,y])=>ellipse(x,y,1.7,1.5,"N"));
+      ellipse(9,7,2.4,1.6,"K");
+      line(5,10,2,8,0,"N"); line(22,10,25,8,0,"N"); line(5,16,2,18,0,"N"); line(22,16,25,18,0,"N");
+      rect(0,20,27,21,"G"); heart(4,4,1.8,"Y"); heart(23,4,1.8,"C");
+    }else if(kind>=20){ // v5.2 장면 그림 (SCENE_SPECS 데이터로 조립, 교체 지점)
+      const SC=SCENE_SPECS[kind-20];
+      // 하늘 그라데이션 띠 (로직 색 3단)
+      rect(0,0,27,4,SC.sky[0]); rect(0,5,27,8,SC.sky[1]); rect(0,9,27,12,SC.sky[2]);
+      if(SC.sun)ellipse(SC.sun[0],SC.sun[1],2.6,2.4,SC.sun[2]);
+      if(SC.moon){ellipse(SC.moon[0],SC.moon[1],2.2,2.1,"Y");ellipse(SC.moon[0]+1.1,SC.moon[1]-0.5,1.8,1.8,SC.sky[0]);}
+      (SC.clouds||[]).forEach(([cx,cy])=>{ellipse(cx,cy,2.7,1.1,"W");ellipse(cx+1.8,cy+0.4,1.9,0.85,"W");});
+      (SC.stars||[]).forEach(([x,y])=>heart(x,y,0.9,"W"));
+      if(SC.rainbow){["R","O","Y","G","C","P"].forEach((c,i)=>ring(13.5,15,12-i*1.4,10-i*1.2,c));}
+      if(SC.mountains){ellipse(3.5,14.5,5.5,3.2,SC.mountains);ellipse(24,14.5,5.5,3.2,SC.mountains);ellipse(3.5,12.6,2,1.2,"W");ellipse(24,12.6,2,1.2,"W");}
+      // 땅 + 길
+      rect(0,16,27,21,SC.ground);
+      if(SC.path){line(11,21,13,16,1,SC.path);line(16,21,14.5,16,1,SC.path);}
+      if(SC.sea){rect(0,15,27,21,"B");rect(0,15,27,16,"C");[3,9,17,24].forEach(x=>line(x,18,x+3,18,0,"W"));}
+      if(SC.fence){rect(0,13,27,13,"N");[1,5,9,18,22,26].forEach(x=>rect(x,12,x,15,"N"));}
+      if(SC.bush){ellipse(3,17,3.6,3,SC.bush);ellipse(24.5,17.5,3.2,2.6,SC.bush);
+        [[2,15],[4.5,16.5],[3,19],[23,16],[25.5,18]].forEach(([x,y])=>ellipse(x,y,1,0.9,SC.flower||"K"));}
+      // 소품
+      if(SC.prop==="lighthouse"){rect(3,6,6,15,"W");rect(3,8,6,9,"R");rect(3,12,6,13,"R");rect(2,5,7,5,"R");ellipse(4.5,4,1.2,1.1,"Y");}
+      if(SC.prop==="cabin"){rect(3,11,10,16,"N");line(2,11,6.5,7,1,"R");line(6.5,7,11,11,1,"R");rect(5,13,7,16,"E");ellipse(8.5,12.5,1,1,"Y");}
+      if(SC.prop==="tree"){rect(4,12,5,17,"N");ellipse(4.5,9,4.4,4,SC.leaf);ellipse(23,10,3.6,3.4,SC.leaf);rect(22.5,13,23.5,17,"N");}
+      if(SC.prop==="tent"){line(2,16,7,10,1,"O");line(7,10,12,16,1,"O");line(5,16,7,13,1,"N");line(7,13,9,16,1,"N");ellipse(20,17,1.6,1.4,"O");heart(20,15.5,1.2,"Y");}
+      if(SC.prop==="sunflower"){[3,7,21,25].forEach(x=>{rect(x,13,x,18,"G");ellipse(x,11,2,1.9,"Y");ellipse(x,11,1,0.9,"N");});}
+      if(SC.prop==="umbrella"){ellipse(13.5,7.5,7,3.4,"R");ellipse(13.5,7.5,4,2,"K");line(13.5,7,13.5,13,0,"N");
+        [2,6,21,25,9,18].forEach(x=>line(x,2,x-1,5,0,"W"));ellipse(5,20,3,1,"L");ellipse(22,20,3,1,"L");}
+      if(SC.prop==="xmas"){line(5,16,8,6,2,"G");line(8,6,11,16,2,"G");heart(8,4.5,1.3,"Y");
+        [[6.5,10],[9.5,12],[7.5,14],[9,8]].forEach(([x,y],i)=>ellipse(x,y,0.8,0.8,["R","Y","P","C"][i]));
+        rect(18,17,20,19,"R");rect(21,18,23,20,"P");}
+      if(SC.prop==="festival"){line(0,2,13.5,5,0,"N");line(27,2,13.5,5,0,"N");
+        [[3,3,"R"],[7,4,"Y"],[11,4.6,"C"],[16,4.6,"G"],[20,4,"P"],[24,3,"O"]].forEach(([x,y,c])=>heart(x,y+1,1.1,c));
+        [[2,8],[25,8],[5,12],[22,12]].forEach(([x,y],i)=>heart(x,y,1.2,["K","Y","C","O"][i]));}
+      // 주인공 햄스터 (흰 햄스터 + 헤드폰)
+      const hx=SC.hx||13.5, hy=SC.hy||14.5;
+      ellipse(hx-4.4,hy-5.6,2.1,2,"W"); ellipse(hx+4.4,hy-5.6,2.1,2,"W");
+      ellipse(hx-4.4,hy-5.6,1.1,1,"K"); ellipse(hx+4.4,hy-5.6,1.1,1,"K");
+      ellipse(hx,hy,6,5.4,"W"); ring(hx,hy,6,5.4,"N");
+      ellipse(hx,hy+2.4,3.6,2.4,"E");
+      ellipse(hx-2.2,hy-0.8,0.8,1.05,"D"); ellipse(hx+2.2,hy-0.8,0.8,1.05,"D");
+      ellipse(hx-4,hy+1.1,1.4,0.9,"K"); ellipse(hx+4,hy+1.1,1.4,0.9,"K");
+      heart(hx,hy+0.6,1,"R");
+      ellipse(hx-6.1,hy-1,1.2,1.7,SC.headphone||"R"); ellipse(hx+6.1,hy-1,1.2,1.7,SC.headphone||"R");
+      if(SC.crown){rect(hx-2.4,hy-7.6,hx+2.4,hy-6.4,"Y");heart(hx,hy-8.2,1.1,"Y");}
+    }else{ // 케이크 (kind 5)
+      rect(4,15,23,20,"N"); rect(4,15,23,16,"W");
+      rect(6,10,21,14,"K"); rect(6,10,21,11,"W");
+      rect(9,6,18,9,"E"); rect(9,6,18,7,"R");
+      [10,13,16].forEach(x=>{rect(x,3,x,5,"C");heart(x,2,1,"Y");});
+      heart(8,18,1.8,"R"); heart(13.5,18,1.8,"Y"); heart(19,18,1.8,"P");
+      heart(4,4,2,"P"); heart(23,4,2,"C");
+    }
+    // 같은 그림이 돌아와도 색 조합이 바뀌게: 주기마다 강조색 순환 교체
+    const cycle=kind>=20?0:Math.floor(level/20)%4;
+    if(cycle>0){
+      const SWAP=cycle===1?{R:"P",P:"R",C:"T",T:"C",Y:"O",O:"Y",K:"M",M:"K"}
+                :cycle===2?{G:"T",T:"G",Y:"K",K:"Y",B:"S",S:"B",O:"R",R:"O"}
+                          :{L:"M",M:"L",G:"Q",Q:"G",R:"O",O:"R",C:"B",B:"C",P:"K",K:"P"};
+      for(let i=0;i<b.length;i++)if(SWAP[b[i]])b[i]=SWAP[b[i]];
+    }
+    if(kind<20&&Math.floor(level/20)%2===1){ // 좌우 반전 변형
+      const m=b.slice();
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++)b[idx(x,y)]=m[idx(W-1-x,y)];
+    }
+    // v4.0 색 통합: 비슷한 색조는 대표 단색으로 합쳐 한 판 색을 확 구분되게
+    // v5.2: 61판 이후 그림 반복 티 줄이기 — 색 교환을 한 번 더 하고 81판부터 상하 반전.
+    if(level>=60&&kind<20){
+      const SWAP2={R:"O",O:"R",B:"P",P:"B",G:"C",C:"G",Y:"K",K:"Y"};
+      for(let i=0;i<b.length;i++)if(SWAP2[b[i]])b[i]=SWAP2[b[i]];
+      if(level>=80){const m=b.slice();for(let y=0;y<H;y++)for(let x=0;x<W;x++)b[idx(x,y)]=m[idx(x,H-1-y)];}
+    }
+    const CANON={M:"P",Q:"T",Z:"O",V:"K",A:"E",I:"E",S:"B",U:"B",X:"P",J:"G",F:"P"};
+    for(let i=0;i<b.length;i++)if(CANON[b[i]])b[i]=CANON[b[i]];
+    // 초반 레벨은 색 수를 줄여 튜토리얼급으로 쉽게 (레벨1~3: 6색, 4~6: 8색)
+    if(level<6){
+      const MAP6={L:"L",M:"L",Q:"G",Z:"Y",V:"R",E:"Y",A:"Y",I:"Y",N:"N",C:"B",G:"G",Y:"Y",R:"R",B:"B",P:"R",K:"R",D:"N",W:"Y",O:"R",T:"G",S:"B",U:"B",X:"R",J:"G",F:"R"};
+      const MAP8={L:"L",M:"P",Q:"G",Z:"Y",V:"P",E:"Y",A:"O",I:"Y",N:"N",C:"B",G:"G",Y:"Y",R:"R",B:"B",P:"P",K:"P",D:"N",W:"Y",O:"O",T:"G",S:"B",U:"B",X:"P",J:"G",F:"R"};
+      const map=level<3?MAP6:MAP8;
+      for(let i=0;i<b.length;i++)b[i]=map[b[i]]||b[i];
+    }
+    return b;
+  }
+
+  // 사이드 길 모드: 초반 사방 열림, 중반 좌우 울타리, 후반 아래 입구만
+  // level은 0부터. 표시 레벨 1~6 open, 7~14 sides, 15~ bottom.
+  function modeForLevel(level){const phase=cycleLevel(level);return phase<6?"open":phase<14?"sides":"bottom";}
+  // 판 바깥 칸(x=-1/W, y=-1/H)을 지나갈 수 있는가
+  function outsidePassable(x,y,mode){
+    if(x<-1||y<-1||x>W||y>H)return false;
+    if(mode==="open")return true;
+    if(mode==="sides")return y===H||(y===-1&&x>=0&&x<W); // 아래+위만, 좌우 울타리
+    return y===H; // bottom: 아래 입구 줄만
+  }
+  // 구멍 입구에서 열린 바깥길/빈 칸으로 닿을 수 있는 가장자리 블록 집합
+  // BFS 도달 집합 (v3.2: 타입 배열로 빠르게 — 생성 검증 반복 호출이 폰에서 멈춤처럼 보였음)
+  function reachGrid(board,mode){
+    const GW=W+2, reach=new Uint8Array(GW*(H+2)), q=new Int32Array(GW*(H+2));
+    let qh=0,qt=0;
+    const push=(x,y)=>{
+      if(x<-1||y<-1||x>W||y>H)return;
+      const k=(y+1)*GW+(x+1);
+      if(reach[k])return;
+      const outside=x<0||y<0||x>=W||y>=H;
+      if(outside?!outsidePassable(x,y,mode):!!board[idx(x,y)])return;
+      reach[k]=1;q[qt++]=k;
+    };
+    holeCols().forEach(x=>push(x,H));
+    while(qh<qt){
+      const k=q[qh++],x=(k%GW)-1,y=Math.floor(k/GW)-1;
+      push(x+1,y);push(x-1,y);push(x,y+1);push(x,y-1);
+    }
+    return reach;
+  }
+  function accessible(board,mode,obstacles){
+    mode=mode||"open";
+    const GW=W+2, reach=reachGrid(board,mode), acc=new Set();
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      if(!board[idx(x,y)])continue;
+      if(obstacles&&obstacles[idx(x,y)])continue; // v5.2 얼음/?/숫자 칸은 열리기 전엔 못 먹는다
+      const k=(y+1)*GW+(x+1);
+      if(reach[k+1]||reach[k-1]||reach[k+GW]||reach[k-GW])acc.add(idx(x,y));
+    }
+    return acc;
+  }
+  function reachableEmpty(board,mode){
+    mode=mode||"open";
+    const GW=W+2, reach=reachGrid(board,mode), cells=new Set();
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++)
+      if(reach[(y+1)*GW+(x+1)])cells.add(idx(x,y));
+    return cells;
+  }
+
+  // 구멍(판 아래 가운데) -> 바깥/빈 칸만 지나 목표 블록까지의 경로 (BFS)
+  // 반환: [{x,y}...] 격자 좌표 (판 바깥은 -1/W/H), 마지막은 목표 칸. 경로 없으면 null.
+  // 블록이 있는 칸은 목표 칸을 제외하고 통과하지 않는다.
+  function findPath(board,target,mode){
+    mode=mode||"open";
+    const tx=target%W, ty=Math.floor(target/W);
+    const passable=(x,y)=>{
+      if(x<-1||y<-1||x>W||y>H)return false;
+      if(x===tx&&y===ty)return true; // 목표 칸은 도착점으로만 허용
+      if(x<0||y<0||x>=W||y>=H)return outsidePassable(x,y,mode); // 열린 바깥길만
+      return !board[idx(x,y)]; // 빈 칸만
+    };
+    if(!passable(tx,ty))return null;
+    const key=(x,y)=>(y+1)*(W+2)+(x+1);
+    const prev=new Map(), q=[];
+    // 입구: 판 아래 가운데 두 칸 (구멍 위치)
+    for(const sx of holeCols()){
+      if(!prev.has(key(sx,H))){prev.set(key(sx,H),null);q.push([sx,H]);}
+    }
+    let head=0, found=false;
+    while(head<q.length){
+      const [x,y]=q[head++];
+      if(x===tx&&y===ty){found=true;break;}
+      for(const [dx,dy] of [[0,-1],[-1,0],[1,0],[0,1]]){
+        const nx=x+dx, ny=y+dy;
+        if(!passable(nx,ny)||prev.has(key(nx,ny)))continue;
+        // 목표 칸에는 인접한 빈/바깥 칸에서만 들어간다 (BFS 특성상 자동 보장)
+        prev.set(key(nx,ny),[x,y]);q.push([nx,ny]);
+      }
+    }
+    if(!found&&!prev.has(key(tx,ty)))return null;
+    const path=[];let cur=[tx,ty];
+    while(cur){path.push({x:cur[0],y:cur[1]});cur=prev.get(key(cur[0],cur[1]));}
+    path.reverse();
+    return path;
+  }
+
+  // 현재 칸 -> 다음 목표 칸 경로 (빈 칸/열린 바깥길만, 시작·목표 칸 허용)
+  function bfsPath(board,starts,isGoal,mode){
+    mode=mode||"open";
+    const key=(x,y)=>(y+1)*(W+2)+(x+1);
+    const prev=new Map(), q=[];
+    for(const [sx,sy] of starts){
+      if(!prev.has(key(sx,sy))){prev.set(key(sx,sy),null);q.push([sx,sy]);}
+    }
+    const startKeys=new Set(starts.map(([x,y])=>key(x,y)));
+    let head=0, goal=null;
+    while(head<q.length){
+      const [x,y]=q[head++];
+      if(isGoal(x,y)&&!startKeys.has(key(x,y))){goal=[x,y];break;}
+      for(const [dx,dy] of [[0,-1],[-1,0],[1,0],[0,1]]){
+        const nx=x+dx, ny=y+dy;
+        if(nx<-1||ny<-1||nx>W||ny>H||prev.has(key(nx,ny)))continue;
+        const outside=nx<0||ny<0||nx>=W||ny>=H;
+        const ok=isGoal(nx,ny)||(outside?outsidePassable(nx,ny,mode):!board[idx(nx,ny)]);
+        if(!ok)continue;
+        prev.set(key(nx,ny),[x,y]);q.push([nx,ny]);
+      }
+    }
+    if(!goal)return null;
+    const path=[];let cur=goal;
+    while(cur){path.push({x:cur[0],y:cur[1]});cur=prev.get(key(cur[0],cur[1]));}
+    path.reverse();
+    return path;
+  }
+  function findPathBetween(board,fromIdx,toIdx,mode){
+    const fx=fromIdx%W, fy=Math.floor(fromIdx/W), tx=toIdx%W, ty=Math.floor(toIdx/W);
+    if(fromIdx===toIdx)return [{x:fx,y:fy}];
+    return bfsPath(board,[[fx,fy]],(x,y)=>x===tx&&y===ty,mode);
+  }
+  function findPathToHole(board,fromIdx,mode){
+    const fx=fromIdx%W, fy=Math.floor(fromIdx/W);
+    const hc=holeCols();
+    return bfsPath(board,[[fx,fy]],(x,y)=>y===H&&(x===hc[0]||x===hc[1]),mode);
+  }
+
+  // 볼에 넣을 다음 먹이 선택: 집은 뒤에도 같은 색 길이 최대한 열려 있는 칸을 고른다.
+  // (가장자리부터 잘못 벗기면 안쪽이 봉인돼 막히는 것을 방지)
+  // 볼에 넣을 다음 먹이 선택 (v4.2): 현재 위치에서 가장 가까운 닿는 같은 색부터 먹는다.
+  // 좌우를 왔다 갔다 하지 않게 BFS 실제 이동 거리로 고르고, 비슷한 거리(+2칸) 안에서는
+  // 길이 더 열리는 칸을 우선해 안쪽 봉인을 막는다. fromIdx가 없으면 구멍 입구 기준.
+  // ===== v5.2 격자 장애물 (참고 사진의 얼음·?·숫자 블록) =====
+  // obstacles[i]: null | "ice" | "q" | 숫자(남은 카운트>0)
+  //  - 얼음: 못 먹는다. 주변 8칸 중 하나가 지워지면 녹아 원래 색이 된다.
+  //  - ?: 색 숨김. 길이 닿으면(닿는 빈 칸과 인접) 색이 공개되고 먹을 수 있다.
+  //  - 숫자: 못 먹는다. 주변 8칸이 지워질 때마다 1씩 줄고 0이 되면 열린다.
+  // 색/개수는 그대로라 집 숫자(용량 배수)는 변하지 않는다.
+  function obstaclePlan(level){
+    const d=level+1;
+    if(d<61)return null;
+    if(d<=70)return {ice:d===61?0.004:0.010,q:0,num:0};            // 61 얼음 튜토리얼
+    if(d<=80)return {ice:0.010,q:0.010,num:0};                       // ? 추가
+    if(d<=90)return {ice:0.008,q:0.008,num:0.005};                   // 숫자 추가
+    return {ice:0.011,q:0.010,num:0.006};                            // 91~100 조합
+  }
+  function placeObstacles(level,board,rand){
+    const plan=obstaclePlan(level);
+    const obs=new Array(board.length).fill(null);
+    if(!plan)return obs;
+    const total=board.filter(Boolean).length;
+    const want={ice:Math.round(total*plan.ice),q:Math.round(total*plan.q),num:Math.round(total*plan.num)};
+    // 후보: 가장자리 제외(입구를 막지 않게), 장애물끼리 붙지 않게(뭉치면 서로 못 녹인다)
+    const cand=[];
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(board[idx(x,y)])cand.push(idx(x,y));
+    for(let i=cand.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]];}
+    const taken=new Set();
+    const farEnough=(i)=>{const x=i%W,y=Math.floor(i/W);
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(taken.has(idx(x+dx,y+dy)))return false;return true;};
+    const put=(kind,count)=>{
+      let placed=0;
+      for(const i of cand){
+        if(placed>=count)break;
+        if(obs[i]||!farEnough(i))continue;
+        obs[i]=kind==="num"?3+Math.floor(rand()*3):kind; // 숫자 3~5 (사진의 파란 5)
+        taken.add(i);placed++;
+      }
+      return placed;
+    };
+    put("num",want.num);put("ice",want.ice);put("q",want.q);
+    return obs;
+  }
+  // ? 공개: 닿는 빈 칸/열린 바깥길과 인접한 ? 칸은 색이 드러난다.
+  function refreshQuestion(state){
+    if(!state.obstacles)return [];
+    const reach=reachGrid(state.board,state.mode),GW=W+2,changed=[];
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      const i=idx(x,y);
+      if(state.obstacles[i]!=="q"||!state.board[i])continue;
+      const k=(y+1)*GW+(x+1);
+      if(reach[k+1]||reach[k-1]||reach[k+GW]||reach[k-GW]){state.obstacles[i]=null;changed.push(i);}
+    }
+    return changed;
+  }
+  // 칸 하나가 지워진 뒤 주변 장애물 갱신. 바뀐 칸 목록 반환(화면 다시 그리기용).
+  function onCellCleared(state,cell){
+    if(!state.obstacles)return [];
+    const x=cell%W,y=Math.floor(cell/W),changed=[];
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy)continue;
+      const nx=x+dx,ny=y+dy;
+      if(!inB(nx,ny))continue;
+      const i=idx(nx,ny),o=state.obstacles[i];
+      if(!o||!state.board[i])continue;
+      if(o==="ice"||o==="q"){state.obstacles[i]=null;changed.push(i);}
+      else if(typeof o==="number"){state.obstacles[i]=o-1>0?o-1:null;changed.push(i);}
+    }
+    return changed.concat(refreshQuestion(state));
+  }
+  function pickSafeCell(board,layers,color,mode,reserved,fromIdx,obstacles){
+    const accSet=accessible(board,mode,obstacles);
+    const acc=[...accSet].filter(i=>board[i]===color&&!(reserved&&reserved.has(i)));
+    if(!acc.length)return -1;
+    let sameBefore=0; accSet.forEach(i=>{if(board[i]===color)sameBefore++;});
+    // BFS 거리: 빈 칸/열린 바깥길만 지나고, 후보 칸은 도착점으로만 허용
+    const cand=new Set(acc), GW=W+2;
+    const dist=new Int32Array(GW*(H+2)).fill(-1), q=new Int32Array(GW*(H+2));
+    let qh=0,qt=0;
+    const push=(x,y,d)=>{
+      if(x<-1||y<-1||x>W||y>H)return;
+      const k=(y+1)*GW+(x+1);
+      if(dist[k]>=0)return;
+      const outside=x<0||y<0||x>=W||y>=H;
+      const ok=outside?outsidePassable(x,y,mode):(!board[idx(x,y)]||cand.has(idx(x,y)));
+      if(!ok)return;
+      dist[k]=d;q[qt++]=k;
+    };
+    if(fromIdx!=null&&fromIdx>=0)push(fromIdx%W,Math.floor(fromIdx/W),0);
+    else holeCols().forEach(x=>push(x,H,0));
+    while(qh<qt){
+      const k=q[qh++],x=(k%GW)-1,y=Math.floor(k/GW)-1,d=dist[k];
+      if(inB(x,y)&&cand.has(idx(x,y))&&d>0)continue; // 후보 칸을 통과해 가지 않는다
+      push(x+1,y,d+1);push(x-1,y,d+1);push(x,y+1,d+1);push(x,y-1,d+1);
+    }
+    let minDist=Infinity;
+    const info=acc.map(cell=>{
+      const x=cell%W,y=Math.floor(cell/W);
+      let d=dist[(y+1)*GW+(x+1)]; if(d<0)d=9999;
+      if(d<minDist)minDist=d;
+      let same=sameBefore;
+      if(!layers||layers[cell]<=1){
+        same--;
+        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          const nx=x+dx,ny=y+dy;
+          if(inB(nx,ny)&&board[idx(nx,ny)]===color&&!accSet.has(idx(nx,ny)))same++;
+        }
+      }
+      return {cell,d,same};
+    });
+    // 가장 가까운 무리(+2칸) 안에서 길 열림이 가장 좋은 칸, 동점이면 더 가까운 칸
+    const near=info.filter(o=>o.d<=minDist+2);
+    near.sort((a,b)=>b.same-a.same||a.d-b.d);
+    return near[0].cell;
+  }
+  // 난이도 구조 (2026-12-24): 열 배정 = 솔루션 깊이 블록 + 창(window) 섞기.
+  // 창 크기가 깊이 분산 정도를 바꾸며, 효과는 그림/시드와 상호작용한다. 판별 값은
+  // 오프라인 게이트(힌트 완주 + 환자형 reach/blind 승률 구간) 탐색으로 정했다.
+  const DIFF_WINDOWS=[
+    16,16,12,2,20,12,12,8,20,4,
+    24,12,4,16,24,8,2,12,16,16,
+    6,6,10,3,3,16,16,3,4,6,
+    16,2,12,2,3,4,4,4,3,10,
+    2,8,8,12,6,8,16,10,3,16,
+    2,10,3,12,3,3,8,4,4,12,
+    8,10,3,10,10,8,8,12,6,8,
+    8,8,3,10,4,2,10,16,8,4,
+    3,12,12,10,3,10,16,2,4,16,
+    10,6,8,2,10,12,6,4,6,16
+  ];
+  function diffWindowFor(level){
+    if(level>=0&&level<DIFF_WINDOWS.length)return DIFF_WINDOWS[level];
+    const d=level+1;return d<=20?16:(d<=60?10:8);
+  }
+  // 생성: 벗겨내기 시뮬레이션으로 클리어 순서(솔루션)를 만들며 상자 생성
+  function makeOnce(level,seedSalt){
+    const mode=modeForLevel(level);
+    const tier=tierForLevel(level);
+    const board=paint(level);
+    // 겹수: 구간이 올라갈수록 그림이 두꺼워져 운반 횟수가 늘어난다 (플레이 시간 구성)
+    const layers=board.map(c=>c?tier.layers:0);
+    const total=layers.reduce((a,n)=>a+n,0);
+    const rand=rng((level+1)*2654435761+seedSalt*104729);
+    const sim=board.slice(), simLayers=layers.slice(), seq=[]; let id=0, guard=0;
+    while(sim.some(Boolean)&&guard++<500){
+      const acc=accessible(sim,mode);
+      const byColor={};
+      acc.forEach(i=>{const c=sim[i];(byColor[c]=byColor[c]||[]).push(i);});
+      let colors=Object.keys(byColor);
+      if(!colors.length)break;
+      // 큰 상자가 되도록 닿는 블록이 충분한 색을 우선 선택
+      const big=colors.filter(c=>byColor[c].length>=10);
+      if(big.length)colors=big;
+      let pick=colors[0],best=-1;
+      for(const c of colors){const score=byColor[c].length*(0.35+rand());if(score>best){best=score;pick=c;}}
+      const want=tier.wantMin+Math.floor(rand()*tier.wantSpan);
+      // 같은 색을 벗겨내며 want개까지 한 상자로 묶는다 (상자 수 감소 = 결정 부담 감소).
+      // 벗기는 동안 길이 열리므로 안쪽 같은 색도 같은 상자에 들어간다.
+      let take=0, guard2=0;
+      while(take<want&&guard2++<10000){
+        const acc2=accessible(sim,mode);
+        const cells=[...acc2].filter(i=>sim[i]===pick&&simLayers[i]>0);
+        if(!cells.length)break;
+        let progressed=false;
+        for(const cell of cells){
+          if(take>=want)break;
+          while(take<want&&simLayers[cell]>0){
+            simLayers[cell]--;take++;progressed=true;
+            if(simLayers[cell]<=0){sim[cell]=null;break;}
+          }
+        }
+        if(!progressed)break;
+      }
+      if(take<=0)break;
+      const cap=tier.capMin+Math.floor(rand()*(tier.capMax-tier.capMin+1));
+      seq.push({id:id++,c:pick,n:take,cap});
+    }
+
+    // 볼주머니 딱 떨어짐: 모든 집 숫자를 용량의 배수로 맞춘다.
+    // 같은 색 다음 집으로 나머지를 넘기는 것은 안전하다(열린 칸은 계속 열려 있음).
+    // 마지막 집은 용량 배수인 부분들로 나눠 어느 귀환도 덜 차지 않게 한다.
+    function splitExact(n,lo,hi){
+      if(n<=0)return [];
+      const best=new Array(n+1).fill(null);best[0]=[];
+      for(let s=1;s<=n;s++){
+        for(let part=s;part>=1;part--){
+          if(!best[s-part])continue;
+          let cap=0;
+          for(let c=hi;c>=lo;c--)if(part%c===0){cap=c;break;}
+          if(!cap)continue;
+          const cand=[...best[s-part],{n:part,cap}];
+          if(!best[s]||cand.length<best[s].length)best[s]=cand;
+        }
+      }
+      return best[n];
+    }
+    {
+      const byColor={};
+      seq.forEach(b=>(byColor[b.c]=byColor[b.c]||[]).push(b));
+      const drop=new Set(), extraAfter=new Map();
+      for(const c of Object.keys(byColor)){
+        const list=byColor[c];
+        for(let i=0;i<list.length-1;i++){
+          const b=list[i], next=list[i+1];
+          b.cap=tier.capMin+Math.floor(rand()*(tier.capMax-tier.capMin+1));
+          if(b.n<b.cap){next.n+=b.n;drop.add(b);}
+          else{const excess=b.n%b.cap;if(excess){b.n-=excess;next.n+=excess;}}
+        }
+        const last=list[list.length-1];
+        let parts=splitExact(last.n,tier.capMin,tier.capMax)||splitExact(last.n,5,15);
+        if(!parts){
+          // 마지막이 5개 미만이면 앞 집에서 빌려와 양쪽 다 딱 떨어지게 맞춘다.
+          const prev=list.slice(0,-1).filter(b=>!drop.has(b)).pop();
+          if(prev){
+            for(let x=1;x<prev.n&&!parts;x++){
+              const pn=prev.n-x, ln=last.n+x;
+              let pcap=0;for(let cc=15;cc>=5;cc--)if(pn%cc===0){pcap=cc;break;}
+              const lp=splitExact(ln,5,15);
+              if(pcap&&lp){prev.n=pn;prev.cap=pcap;last.n=ln;parts=lp;}
+            }
+          }
+        }
+        if(!parts)parts=[{n:last.n,cap:last.n}]; // 색 전체가 5개 미만인 극단만 용량=숫자
+        last.n=parts[0].n;last.cap=parts[0].cap;
+        if(parts.length>1)extraAfter.set(last,parts.slice(1).map(p=>({id:0,c:last.c,n:p.n,cap:p.cap})));
+      }
+      const normalized=[];
+      for(const b of seq){
+        if(drop.has(b))continue;
+        normalized.push(b);
+        if(extraAfter.has(b))normalized.push(...extraAfter.get(b));
+      }
+      seq.length=0;seq.push(...normalized);
+      seq.forEach((b,i)=>b.id=i);
+    }
+    // 난이도 구조 (2026-12-24): 솔루션 깊이 블록 열 배정.
+    // seq(벗겨내기 솔루션 순서)를 창(window) 단위로 섞은 뒤 연속 구간 4덩어리를
+    // 열로 나눠, 열마다 깊이 정체성(얕은 열/깊은 열)을 만든다. 앞집 깊이가
+    // 분산돼 "닿는 집만 보내기"만으로는 대기 5칸이 부분 stranded 집으로 차서
+    // 막히고, 어느 열을 먼저 팔지 고민해야 한다. 창이 클수록 깊이가 섞여 쉬워진다.
+    // 옛 방식(colSwitch 순서 배정+함정 열 회전+앞집 같은 색 중복 강제)은
+    // 앞집이 거의 항상 닿아 reach-random 승률 86~100%였다 (difficulty 분석).
+    const cols=[[],[],[],[]];
+    const colOf={};
+    {
+      const win=Math.max(1,diffWindowFor(level)|0);
+      const jittered=[];
+      for(let i=0;i<seq.length;i+=win){
+        const chunk=seq.slice(i,i+win);
+        for(let j=chunk.length-1;j>0;j--){const k=Math.floor(rand()*(j+1));[chunk[j],chunk[k]]=[chunk[k],chunk[j]];}
+        jittered.push(...chunk);
+      }
+      // 열 길이 균형(차이 최대 1)으로 연속 구간 배정, 열 순서는 시드로 섞어
+      // 깊은 열이 항상 같은 위치에 오지 않게 한다.
+      const base=Math.floor(jittered.length/4), rem=jittered.length%4;
+      const blocks=[];let at=0;
+      for(let c=0;c<4;c++){const size=base+(c<rem?1:0);blocks.push(jittered.slice(at,at+size));at+=size;}
+      const order=[0,1,2,3];
+      for(let i=3;i>0;i--){const j=Math.floor(rand()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+      order.forEach((bi,ci)=>{cols[ci]=blocks[bi];});
+      cols.forEach((c,ci)=>c.forEach(b=>colOf[b.id]=ci));
+    }
+    // v4.4 최종 점검: 용량 배수가 아니거나 용량보다 작은 집이 남으면
+    // (예: 2개·볼주머니 8개) 출동 조건에 걸려 영구히 막힌다. 반드시 제거한다.
+    for(let i=seq.length-1;i>=0;i--){
+      const b=seq[i];
+      if(b.n>=b.cap&&b.cap>=5&&b.cap<=15&&b.n%b.cap===0)continue;
+      let fixed=false;
+      for(let c=Math.min(15,b.n);c>=5;c--)if(b.n%c===0){b.cap=c;fixed=true;break;}
+      if(fixed)continue;
+      // v4.6: 같은 색 전체를 딱 떨어지는 부분들로 다시 나눈다.
+      // seq뿐 아니라 이미 만들어진 cols에서도 불량 집을 반드시 제거한다
+      // (예전 코드는 seq에서만 지워 2개·용량2 집이 열에 남을 수 있었다).
+      const same=seq.filter(o=>o.c===b.c);
+      const total=same.reduce((a,o)=>a+o.n,0);
+      const parts=splitExact(total,5,15);
+      if(parts&&same.length){
+        const first=same[0];
+        const colIdx=cols.findIndex(c=>c.includes(first));
+        const posInCol=colIdx>=0?cols[colIdx].indexOf(first):-1;
+        for(const o of same){
+          const si=seq.indexOf(o);if(si>=0)seq.splice(si,1);
+          for(const c of cols){const ci2=c.indexOf(o);if(ci2>=0)c.splice(ci2,1);}
+        }
+        const newBoxes=parts.map(p=>({id:0,c:b.c,n:p.n,cap:p.cap}));
+        seq.push(...newBoxes);
+        if(colIdx>=0)cols[colIdx].splice(Math.max(0,posInCol),0,...newBoxes);
+        else cols[0].push(...newBoxes);
+        i=seq.length; // seq가 바뀌었으니 처음부터 다시 점검
+      }else b.cap=b.n; // 색 전체가 5개 미만인 극단만 용량=숫자로 딱 맞춤
+    }
+    seq.forEach((b,i)=>b.id=i);
+    // 🎀 짝꿍 리본 (레벨 8부터 가끔): 인접 열에서 같은 행에 있는 두 집,
+    // 또는 솔루션 순서에서 연속이며 인접 열에 있는 두 집을 묶는다.
+    // 깊이 블록 배정에서는 연속 seq 쌍이 드물어 같은 행 쌍이 주 후보이며,
+    // 어느 쌍이든 clearGreedy probe를 통과한 배치만 채택한다.
+    const pairCandidates=()=>{
+      const seen=new Set(),out=[];
+      const add=(a,b)=>{if(!a||!b||a===b)return;const k=Math.min(a.id,b.id)+'-'+Math.max(a.id,b.id);
+        if(seen.has(k))return;seen.add(k);out.push([a,b]);};
+      for(let ci=0;ci+1<cols.length;ci++)
+        for(let p=0;p<Math.min(cols[ci].length,cols[ci+1].length);p++)add(cols[ci][p],cols[ci+1][p]);
+      for(let i=0;i+1<seq.length;i++)
+        if(Math.abs(colOf[seq[i].id]-colOf[seq[i+1].id])===1)add(seq[i],seq[i+1]);
+      return out;
+    };
+    let ribbon=null;
+    if(tier.special==="ribbon"){
+      // ⭐20판: 짝꿍 리본을 여러 쌍 명시 배치 — 두 칸을 미리 비워둘지 고민하게.
+      // 솔루션 순서에서 연속되고 인접 열인 쌍만, 클리어 검증 통과분만 채택.
+      ribbon=[];
+      const used=new Set();
+      const cands=pairCandidates();
+      cands.sort((x,y)=>(y[0].n+y[1].n)-(x[0].n+x[1].n));
+      let probeTries=0;
+      for(const [a,b] of cands){
+        if(ribbon.length>=6||probeTries>=24)break; // 최대 3쌍, 큰 쌍부터 (두 칸 점유 리스크)
+        if(used.has(a.id)||used.has(b.id))continue;
+        probeTries++;
+        a.pair="r"+a.id;a.partner=b.id;b.pair="r"+a.id;b.partner=a.id;
+        const probe={board:board.slice(),layers:layers.slice(),cols:JSON.parse(JSON.stringify(cols)),
+          slots:[null,null,null,null,null],mode,solution:seq.map(x=>x.id),ribbon:[...ribbon,a.id,b.id]};
+        if(clearGreedy(probe)){used.add(a.id);used.add(b.id);ribbon.push(a.id,b.id);}
+        else{delete a.pair;delete a.partner;delete b.pair;delete b.partner;}
+      }
+      if(!ribbon.length)ribbon=null;
+    }else if(!tier.special&&level>=7&&level%3!==1&&rand()<0.8){ // 레벨 8부터, 세 레벨 중 두 레벨꼴로 가끔 (특별판 제외)
+      const cands=pairCandidates();
+      if(cands.length){
+        // 작은 상자 쌍을 우선 (대기칸 2개를 오래 점유하지 않게)
+        cands.sort((x,y)=>(x[0].n+x[1].n)-(y[0].n+y[1].n));
+        const pool=cands.slice(0,Math.max(1,Math.ceil(cands.length/2)));
+        const [a,b]=pool[Math.floor(rand()*pool.length)];
+        a.pair="r"+a.id;a.partner=b.id;
+        b.pair="r"+a.id;b.partner=a.id;
+        ribbon=[a.id,b.id];
+        // 닿는 색 우선으로 함께 출동해도 클리어되는 배치만 채택
+        const probe={board:board.slice(),layers:layers.slice(),cols:JSON.parse(JSON.stringify(cols)),
+          slots:[null,null,null,null,null],mode,solution:seq.map(x=>x.id),ribbon};
+        if(!clearGreedy(probe)){
+          delete a.pair;delete a.partner;delete b.pair;delete b.partner;
+          ribbon=null;
+        }
+      }
+    }
+    // v5.2 장애물 (참고 이미지의 ?/잠금 블록): ? 집은 맨 앞에 오기 전까지
+    // 색/숫자를 숨겨 정보 난이도를 올리고(로직 무변경), 잠금 집은 남은
+    // 블록이 기준 이하로 줄어야 출동할 수 있어 열을 급히 파는 전략을 막는다.
+    // 잠금은 솔루션 순서 후반 집에만 걸고 해제 기준에 여유를 둬, 고민하면
+    // 깨지는 구조와 검증된 시드의 클리어 경로를 유지한다.
+    if(level>=6){
+      seq.forEach(b=>{if(!b.pair&&(b.id*7+level)%3===0)b.mystery=true;});
+    }
+    // v5.2: 61판부터 격자 장애물. 배치는 시드 결정적이라 증명된 시드 표로 재현된다.
+    const obstacles=placeObstacles(level,board,rng((level+1)*40503+seedSalt*7919+13));
+    refreshQuestion({board,mode,obstacles}); // 시작부터 길에 닿은 ?는 공개 상태로 시작
+    const sc2=sceneData(level);
+    return {level,mode,tier,picture:pictureForLevel(level),theme:themeForLevel(level),
+      board,originalBoard:board.slice(),layers,cols,slots:[null,null,null,null,null],solution:seq.map(s=>s.id),total,ribbon,obstacles,
+      display:sc2?sc2.display:null};
+  }
+  // 정책별 승률 (v4.6): 실제 플레이처럼 대기칸이 비는 대로 집을 보내고,
+  // 상자는 볼 용량 x 동시 왕복만큼만 한 웨이브에 운반한다 (대기칸 점유 반영).
+  // policy: random(막 누르기) / newColor(그림 안 보고 새 색만 계속 넣기 —
+  // Jindorose님 실기기에서 거의 다 깨지던 단순 전략) / leftmost /
+  // picture(그림 인지: 닿는 색 중 영역을 여는 집 우선, 같은 색 반복 출동 허용,
+  // 닿지 않는 집은 대기 중 집이 없을 때만)
+  function policyWinRate(g,policy,trials,seed,maxWins,screen){
+    const rand=rng(seed);let win=0;
+    const perSlot=g.tier?g.tier.perSlot:1;
+    for(let t=0;t<trials;t++){
+      const st=JSON.parse(JSON.stringify({board:g.board,layers:g.layers,cols:g.cols,slots:g.slots,mode:g.mode,obstacles:g.obstacles}));
+      let guard=0,carriedTotal=0;const totalCells=g.total||st.board.filter(Boolean).length;
+      while(guard++<20000){
+        if(!st.board.some(Boolean)){win++;break;}
+        while(st.slots.includes(null)&&st.cols.some(c=>c.length)){
+          // 지금 실제로 출동 가능한 맨 앞 집만 후보로 삼는다.
+          // 출동 불가한 짝꿍(짝이 맨 앞이 아니거나 빈칸<2)을 뽑았다고
+          // 다른 집을 보낼 수 있는데도 패배로 세면 승률이 과소평가된다 (닷찌 검수).
+          const free=st.slots.filter(x=>!x).length;
+          const cands=[];
+          st.cols.forEach((c,ci)=>{
+            const box=c[0]; if(!box||isLocked(st,box))return;
+            if(box.pair){
+              const pcol=st.cols.findIndex(cc=>cc[0]&&cc[0].id===box.partner);
+              if(free>=2&&pcol>ci)cands.push({ci,box,partner:st.cols[pcol][0]});
+            }else if(free>=1)cands.push({ci,box});
+          });
+          if(!cands.length)break;
+          let pick=null;
+          if(policy==="leftmost")pick=cands[0];
+          else if(policy==="newColor"){
+            const slotColors=new Set(st.slots.filter(Boolean).map(b=>b.c));
+            const fresh=cands.filter(x=>!slotColors.has(x.box.c)||(x.partner&&!slotColors.has(x.partner.c)));
+            const pool=fresh.length?fresh:cands;
+            pick=pool[Math.floor(rand()*pool.length)];
+          }else if(policy==="picture"){
+            const acc=accessible(st.board,st.mode,st.obstacles);const reach={};
+            acc.forEach(i=>reach[st.board[i]]=(reach[st.board[i]]||0)+1);
+            cands.forEach(x=>x.reach=(reach[x.box.c]||0)+(x.partner?(reach[x.partner.c]||0):0));
+            const ok=cands.filter(x=>x.reach>0);
+            if(!ok.length){
+              if(st.slots.some(Boolean))break; // 길 열릴 때까지 기다린다
+              pick=cands.slice().sort((a,b)=>a.box.n-b.box.n)[0];
+            }else{
+              for(const x of ok){
+                // 이 집 색들의 닿는 칸을 제거했을 때 새로 닿는 칸(영역 열림) 추정
+                const board2=st.board.slice();
+                let budget=x.box.n+(x.partner?x.partner.n:0);
+                for(const i of acc){
+                  if(budget<=0)break;
+                  if(board2[i]===x.box.c||(x.partner&&board2[i]===x.partner.c)){board2[i]=null;budget--;}
+                }
+                const opened=accessible(board2,st.mode,st.obstacles).size-acc.size;
+                const need=x.box.n+(x.partner?x.partner.n:0);
+                x.score=x.reach*100-need+opened*0.01;
+              }
+              pick=ok.sort((a,b)=>b.score-a.score)[0];
+            }
+          }else pick=cands[Math.floor(rand()*cands.length)];
+          if(!pick)break;
+          const box=st.cols[pick.ci][0];
+          if(box.pair){
+            const pcol=st.cols.findIndex(c=>c[0]&&c[0].id===box.partner);
+            const partner=st.cols[pcol].shift();st.cols[pick.ci].shift();
+            st.slots[st.slots.indexOf(null)]={...box,left:box.n};
+            st.slots[st.slots.indexOf(null)]={...partner,left:partner.n};
+            collapseCol(st,Math.max(pick.ci,pcol));collapseCol(st,Math.min(pick.ci,pcol));
+          }else{
+            st.cols[pick.ci].shift();
+            st.slots[st.slots.indexOf(null)]={...box,left:box.n};
+            collapseCol(st,pick.ci);
+          }
+        }
+        const acc=accessible(st.board,st.mode,st.obstacles);
+        const reserved=new Set();let carried=0;
+        for(let si=0;si<5;si++){
+          const box=st.slots[si];if(!box||box.left<=0)continue;
+          let take=0;const limit=Math.min(box.left,(box.cap||10)*perSlot);
+          for(const cell of acc){
+            if(take>=limit)break;
+            if(st.board[cell]!==box.c||reserved.has(cell))continue;
+            reserved.add(cell);
+            while(take<limit&&st.layers[cell]>0){
+              st.layers[cell]--;take++;
+              if(st.layers[cell]<=0){st.board[cell]=null;onCellCleared(st,cell);break;}
+            }
+          }
+          box.left-=take;carried+=take;
+        }
+        for(let si=0;si<5;si++)if(st.slots[si]&&st.slots[si].left<=0)st.slots[si]=null;
+        carriedTotal+=carried;
+        if(screen&&carriedTotal>totalCells*0.55){win++;break;} // 선별 근사: 55% 넘게 운반하면 승으로 간주
+        if(!st.board.some(Boolean)){win++;break;}
+        if(carried===0){
+          if(policy!=="picture")break; // 막힘
+          // 그림 인지: 아무도 못 먹으면 앞 집 하나를 보내 뒤를 연다 (clearGreedy와 동일)
+          const free2=st.slots.filter(x=>!x).length;
+          const fronts=st.cols.map((c,ci)=>({ci,box:c[0]})).filter(x=>x.box&&!isLocked(st,x.box))
+            .filter(x=>!x.box.pair||(free2>=2&&st.cols.some(c=>c[0]&&c[0].id===x.box.partner)));
+          if(!(free2>0&&fronts.length))break;
+          const pick2=fronts[0],box2=st.cols[pick2.ci][0];
+          if(box2.pair){
+            const pcol2=st.cols.findIndex(c=>c[0]&&c[0].id===box2.partner);
+            const partner2=st.cols[pcol2].shift();st.cols[pick2.ci].shift();
+            st.slots[st.slots.indexOf(null)]={...box2,left:box2.n};
+            st.slots[st.slots.indexOf(null)]={...partner2,left:partner2.n};
+            collapseCol(st,Math.max(pick2.ci,pcol2));collapseCol(st,Math.min(pick2.ci,pcol2));
+          }else{
+            st.cols[pick2.ci].shift();
+            st.slots[st.slots.indexOf(null)]={...box2,left:box2.n};
+            collapseCol(st,pick2.ci);
+          }
+        }
+      }
+      if(maxWins!==undefined&&win>maxWins)return win/trials; // 선별용 조기 종료(하한값)
+    }
+    return win/trials;
+  }
+  function randomWinRate(g,trials,seed){return policyWinRate(g,"random",trials,seed);}
+  // v4.7 증명된 시드 표 (닷찌 v4.5 검수 P1): 1~100판은 오프라인에서
+  // 힌트 정책 웨이브(clearGreedy)+실제 왕복 재생(clearRealPlay 5칸 단독)+
+  // 힌트 즉시 적용+난이도 정책(무작위/새 색)까지 검증한 시드만 쓴다.
+  // 옛 make()는 시간 예산에 따라 후보가 달라지고, 실제 재생 통과 후보가
+  // 없으면 검증 안 된 cands[0]나 makeOnce(level,999)를 반환했다
+  // (실제 재생 55/60, 60판 1,992개 남기고 lost). 그 폴백은 전부 제거했다.
+  // 같은 레벨은 항상 같은 판이라 재도전 학습도 되고, 생성은 makeOnce 1회뿐이라 빠르다.
+  const PROVEN_SEEDS=[
+    96,65,349,23,184,8,142,791,102,226,
+    129,38,8,177,22,191,149,493,479,20,
+    174,879,432,30,36,180,732,509,278,138,
+    202,90,74,68,200,265,71,47,54,105,
+    472,137,96,258,224,58,374,248,62,182,
+    18,7,182,92,762,234,81,62,180,251,
+    9,766,28,163,155,511,273,140,66,53,
+    108,153,40,560,180,198,295,145,42,733,
+    64,875,228,667,256,90,93,16,772,292,
+    146,212,475,91,877,200,403,243,128,284
+  ]; // 난이도 구조 재탐색 (2026-12-24): 깊이 블록 열 배정 + 판별 창(DIFF_WINDOWS), 게이트=힌트 환자형 완주+clearGreedy+clearRealPlay(5칸)+reach/blind 구간 (full_demo_work/difficulty/apply)
+  function clearVerified(g){
+    // 5칸 단독 기준. 4칸(예비 칸 남기기) 통과를 PASS로 치지 않는다
+    // (닷찌 v5.1 검수 지적 + 61·64판이 4칸으로만 통과하던 과장 정정, 2026-12-22).
+    return clearGreedy(g)&&clearRealPlay(g,5).won;
+  }
+  // v5.2 잠금 집 채택: 후보 배치마다 힌트 웨이브+실제 재생으로 검증해
+  // 통과한 배치만 잠근다. 통과 후보가 없으면 잠금 없이 출하한다
+  // (미검증 잠금이 클리어 경로를 막는 일 방지 — 닷찌 검수 원칙).
+  const LOCK_TABLE={"6":[[26, 308]],"7":[[29, 330]],"8":[[24, 376]],"9":[[25, 354]],"10":[[26, 272]],"11":[[25, 334]],"12":[[27, 334]],"13":[[28, 276]],"14":[[34, 298], [25, 537]],"15":[[38, 258], [26, 527]],"16":[[33, 299], [23, 554]],"17":[[37, 264], [26, 499]],"18":[[29, 351], [20, 644]],"19":[[38, 361], [30, 530]],"20":[[35, 329], [25, 620]],"21":[[33, 367], [23, 657]],"22":[[34, 270], [25, 540]],"23":[[38, 237], [27, 527]],"24":[[35, 240], [25, 532]],"25":[[37, 244], [28, 538]],"26":[[34, 254], [24, 567]],"27":[[33, 284], [25, 571]],"28":[[40, 502]],"29":[[37, 550]],"30":[[41, 544]],"31":[[37, 538]],"32":[[41, 471]],"33":[[42, 517]],"34":[[41, 534]],"35":[[39, 527]],"36":[[44, 267], [31, 661]],"37":[[42, 269], [27, 728]],"38":[[39, 335], [26, 708]],"39":[[47, 303], [29, 734]],"40":[[40, 322], [27, 683]],"41":[[45, 360], [32, 730]],"42":[[44, 540]],"43":[[43, 513]],"44":[[42, 637]],"45":[[45, 604]],"46":[[48, 633]],"47":[[44, 576]],"48":[[46, 570]],"49":[[42, 585]],"50":[[52, 357], [38, 729]],"51":[[49, 403], [34, 846]],"52":[[43, 410], [29, 834]],"53":[[48, 331], [34, 744]],"54":[[50, 470], [37, 742]],"55":[[50, 336], [36, 723]],"56":[[46, 606]],"57":[[43, 576]],"58":[[49, 612]],"59":[[49, 361], [35, 744]],"60":[[42, 594]],"61":[[45, 566]],"62":[[47, 555]],"63":[[48, 565]],"64":[[46, 379], [32, 811]],"65":[[48, 340], [34, 815]],"66":[[43, 502], [32, 854]],"67":[[46, 392], [34, 764]],"68":[[44, 431], [29, 904]],"69":[[45, 599]],"70":[[49, 619]],"71":[[49, 580]],"72":[[46, 569]],"73":[[44, 638]],"74":[[46, 633]],"75":[[44, 551]],"76":[[45, 637]],"77":[[46, 592]],"78":[[48, 355], [34, 849]],"79":[],"80":[[41, 464], [30, 830]],"81":[[49, 297], [34, 779]],"82":[[48, 331], [35, 706]],"83":[[56, 345], [41, 754]],"84":[[48, 476]],"85":[[45, 560]],"86":[[43, 687]],"87":[[44, 661]],"88":[[46, 540]],"89":[[48, 551]],"90":[[43, 597]],"91":[[45, 580]],"92":[[47, 275], [33, 684]],"93":[[48, 477], [33, 854]],"94":[[45, 365], [31, 822]],"95":[[48, 395], [36, 792]],"96":[[52, 628], [38, 1031]],"97":[[48, 278], [34, 707]],"98":[[40, 803]],"99":[[55, 341], [39, 749]]}; // 오프라인 검증 통과 잠금 배치 (0-based level: [[집id,해제기준],...], 7~100판 전판 임베드해 런타임 탐색 제거)
+  function applyLockVerified(g,level){
+    if(level<6)return g;
+    if(LOCK_TABLE[level]){const byId={};g.cols.flat().forEach(b=>byId[b.id]=b);LOCK_TABLE[level].forEach(([id,until])=>{if(byId[id])byId[id].lockUntil=until;});return g;}
+    const tier=g.tier,total=g.total;
+    const cum={};let accN=0;
+    for(const id of g.solution){const b=g.cols.flat().find(x=>x.id===id);if(b){cum[id]=total-accN;accN+=b.n;}}
+    const lockCount=(tier.id==="veryhard"||tier.special==="ribbon")?2:1;
+    const cands=[];
+    g.cols.forEach(c=>c.forEach((b,ri)=>{if(ri>=2&&!b.pair&&cum[b.id]<total*0.62)cands.push(b);}));
+    cands.sort((a,b)=>cum[a.id]-cum[b.id]);
+    if(!cands.length)return g;
+    for(const margin of [0.12,0.2,0.3,0.4]){
+      for(let shift=0;shift<3;shift++){
+        const picks=[];
+        for(let k=0;k<lockCount;k++){
+          const b=cands[Math.min(cands.length-1,Math.floor(cands.length*(k+1)/(lockCount+1))+shift)];
+          if(b&&!picks.includes(b))picks.push(b);
+        }
+        picks.forEach(b=>b.lockUntil=Math.min(total-1,Math.floor(cum[b.id]+total*margin)));
+        if(clearGreedy(g)&&clearRealPlay(g,5).won)return g; // 잠금 적용 후 5칸 실제 재생까지 최종 검증 (닷찌 v5.1 검수)
+        picks.forEach(b=>delete b.lockUntil);
+      }
+    }
+    return g;
+  }
+  function make(level){
+    level=Math.max(0,level|0);
+    if(level<PROVEN_SEEDS.length)return applyLockVerified(makeOnce(level,PROVEN_SEEDS[level]),level);
+    // 101판 이후: 결정적 순서로 시드를 탐색해 검증 통과 판만 반환한다.
+    // 시간 예산으로 끊고 미검증 판을 내보내는 경로는 없다.
+    for(let salt=0;salt<400;salt++){
+      const g=makeOnce(level,salt);
+      if(clearVerified(g))return applyLockVerified(g,level);
+    }
+    // 400개 시드가 전부 탈락하는 극단(통과율 수 % 이상이라 사실상 없음)에는
+    // 미검증 판 대신 검증된 1~60판 중 하나를 반복한다.
+    const g=make(level%PROVEN_SEEDS.length);g.level=level;return g;
+  }
+
+  // v3.2: 열을 다 쓰면 열 자체를 없애고 나머지 열을 당겨 붙인다.
+  // 대기 상자의 원래 열 번호(col)도 함께 당겨 집어내기가 어긋나지 않게 한다.
+  function collapseCol(state,col){
+    if(!state.cols[col]||state.cols[col].length)return false;
+    state.cols.splice(col,1);
+    state.slots.forEach(b=>{if(b&&b.col!==undefined){if(b.col>col)b.col--;else if(b.col===col)b.col=undefined;}});
+    return true;
+  }
+  // 이산 시뮬레이션: 상자 출동 시 닿는 같은 색을 최대 n개까지 즉시 운반(검증용)
+  function dispatchSim(state,col){
+    if(!state.cols[col]||!state.cols[col].length)return false;
+    const box=state.cols[col][0];
+    if(isLocked(state,box))return false; // v5.2 잠금 집
+    if(box.pair){
+      // 짝꿍도 맨 앞이어야 하고 빈 대기칸이 2개 있어야 함께 출동
+      const pcol=state.cols.findIndex(c=>c[0]&&c[0].id===box.partner);
+      if(pcol<0)return false;
+      if(state.slots.filter(x=>!x).length<2)return false;
+      const partner=state.cols[pcol].shift();
+      state.cols[col].shift();
+      state.slots[state.slots.indexOf(null)]={...box,left:box.n,col};
+      state.slots[state.slots.indexOf(null)]={...partner,left:partner.n,col:pcol};
+      collapseCol(state,Math.max(col,pcol));collapseCol(state,Math.min(col,pcol));
+      settle(state);
+      return true;
+    }
+    const slot=state.slots.indexOf(null);
+    if(slot<0)return false;
+    state.cols[col].shift();
+    state.slots[slot]={...box,left:box.n,col};
+    collapseCol(state,col);
+    settle(state);
+    return true;
+  }
+  function settle(state){
+    let moved=true,guard=0;
+    while(moved&&guard++<10000){
+      moved=false;
+      for(let s=0;s<5;s++){
+        const box=state.slots[s]; if(!box)continue;
+        if(box.left<=0){state.slots[s]=null;moved=true;continue;}
+        const acc=accessible(state.board,state.mode,state.obstacles);
+        const cells=[...acc].filter(i=>state.board[i]===box.c);
+        if(cells.length){
+          let take=0;
+          while(take<box.left){
+            let progressed=false;
+            for(const cell of cells){
+              if(take>=box.left)break;
+              if(state.layers&&state.layers[cell]<=0)continue;
+              if(state.layers)state.layers[cell]--;
+              take++;progressed=true;
+              if(!state.layers||state.layers[cell]<=0){state.board[cell]=null;onCellCleared(state,cell);}
+            }
+            if(!progressed)break;
+          }
+          if(take>0){box.left-=take; moved=true;}
+          if(box.left<=0)state.slots[s]=null;
+        }
+      }
+    }
+  }
+  // 지금 실제로 출동 가능한 맨 앞 집 목록 (v4.6, 닷찌 v4.3 검수):
+  // 일반 집은 빈 대기칸 1개, 짝꿍은 양쪽 모두 맨 앞 + 빈칸 2개일 때만.
+  // 짝꿍 쌍은 한 번만 반환한다(partner 포함).
+  function remainingBlocks(state){
+    return state.layers?state.layers.reduce((a,n)=>a+n,0):state.board.filter(Boolean).length;
+  }
+  function isLocked(state,box){
+    return !!(box&&box.lockUntil!==undefined&&remainingBlocks(state)>box.lockUntil);
+  }
+  function dispatchableFronts(state){
+    const free=state.slots.filter(x=>!x).length,out=[];
+    state.cols.forEach((c,ci)=>{
+      const box=c[0];if(!box||isLocked(state,box))return;
+      if(box.pair){
+        const pcol=state.cols.findIndex(cc=>cc[0]&&cc[0].id===box.partner);
+        if(free>=2&&pcol>ci&&!isLocked(state,state.cols[pcol][0]))out.push({col:ci,box,partnerCol:pcol,partner:state.cols[pcol][0]});
+      }else if(free>=1)out.push({col:ci,box});
+    });
+    return out;
+  }
+  // 길 안내 후보: 새로 열린 색(pendingColors) 중 지금 출동 가능한 맨 앞 집만.
+  // 빈칸이 없거나 짝꿍이 맨 앞이 아니면 후보가 아니므로 안내를 소모하지 않는다.
+  function pathOpenedCandidates(state,pendingColors){
+    const pending=new Set(pendingColors||[]);
+    return dispatchableFronts(state).filter(x=>pending.has(x.box.c)||(x.partner&&pending.has(x.partner.c)));
+  }
+  function status(state){
+    if(!state.board.some(Boolean))return "won";
+    // v4.6: 출동 조건과 판정을 맞춘다. 대기 집이 먹을 수 있거나
+    // 지금 출동 가능한 맨 앞 집이 있으면 진행 중, 둘 다 없으면 막힘.
+    // (예: 짝꿍만 맨 앞인데 빈칸 1개 + 대기 집이 못 먹으면 lost)
+    if(state.slots.some(box=>box&&box.left<=0))return "playing"; // 해제 대기 슬롯
+    const acc=accessible(state.board,state.mode,state.obstacles);
+    const canEat=state.slots.some(box=>box&&box.left>0&&[...acc].some(i=>state.board[i]===box.c));
+    if(!canEat&&!dispatchableFronts(state).length)return "lost";
+    return "playing";
+  }
+  // 🏠 집어내기: 대기칸 상자의 남은 수를 원래 열 맨 앞으로 되돌린다.
+  // 러너가 왕복 중인 상자는 화면 쪽에서 막는다 (id 유지로 솔루션 검증이 깨지지 않게).
+  function pickup(state,slotIdx){
+    const box=state.slots[slotIdx];
+    if(!box||box.left<=0)return false;
+    if(box.pair)return false; // 🎀 짝꿍은 함께 움직이는 단위라 집어내기 불가
+    // v4.4: 남은 수가 용량 배수가 아니면 딱 떨어지는 용량으로 교체, 없으면 집어내기 불가
+    let cap=box.cap||10;
+    if(box.left%cap!==0){
+      cap=0;
+      for(let c=Math.min(15,box.left);c>=5;c--)if(box.left%c===0){cap=c;break;}
+      if(!cap)return false;
+    }
+    state.slots[slotIdx]=null;
+    // 원래 열이 이미 당겨져 사라졌으면 새 열로 되돌린다
+    if(box.col===undefined||!state.cols[box.col])state.cols.push([{id:box.id,c:box.c,n:box.left,cap}]);
+    else state.cols[box.col].unshift({id:box.id,c:box.c,n:box.left,cap});
+    return true;
+  }
+  // 솔루션 순서대로 출동해 클리어되는지 시뮬레이션 검증
+  function clearBySolution(state){
+    if(!state.solution)return false;
+    const st=JSON.parse(JSON.stringify({board:state.board,layers:state.layers,cols:state.cols,slots:state.slots,mode:state.mode,solution:state.solution,ribbon:state.ribbon,obstacles:state.obstacles}));
+    for(const id of st.solution){
+      settle(st);
+      const col=st.cols.findIndex(c=>c[0]&&c[0].id===id);
+      if(col>=0){
+        if(!st.slots.includes(null))return false;
+        dispatchSim(st,col);
+      }else if(st.cols.some(c=>c.some(b=>b.id===id))){
+        return false; // 맨 앞에 없어 솔루션 순서로 못 보냄
+      } // 대기칸에 있거나 이미 끝난 상자는 통과
+    }
+    settle(st);
+    return status(st)==="won";
+  }
+  // 동시 출동 검증: 실제 플레이처럼 대기칸이 비는 대로 솔루션 순서로 보내도
+  // 막히지 않는지 확인 (짝꿍 리본이 대기칸 2개를 기다리다 막히는 경우 방지)
+  function clearConcurrent(state){
+    if(!state.solution)return false;
+    const st=JSON.parse(JSON.stringify({board:state.board,layers:state.layers,cols:state.cols,slots:state.slots,mode:state.mode,solution:state.solution,ribbon:state.ribbon,obstacles:state.obstacles}));
+    let idx2=0, guard=0;
+    while(guard++<5000){
+      settle(st);
+      if(status(st)==="won")return true;
+      let dispatched=false;
+      while(idx2<st.solution.length){
+        const id=st.solution[idx2];
+        const col=st.cols.findIndex(c=>c[0]&&c[0].id===id);
+        if(col<0){
+          if(st.cols.some(c=>c.some(b=>b.id===id)))return false;
+          idx2++;continue;
+        }
+        if(!dispatchSim(st,col))break;
+        idx2++;dispatched=true;
+        settle(st);
+        if(status(st)==="won")return true;
+      }
+      if(!dispatched){
+        // 더 보낼 수 없고 남은 블록이 있으면 막힌 것
+        return status(st)==="won";
+      }
+    }
+    return status(st)==="won";
+  }
+  // 웨이브 검증: 실제 플레이처럼 닿는 색 집을 보내고, 한 웨이브에 상자당
+  // 최대 6개씩만 운반되는 근사 시뮬레이션으로 막힘(대기칸 점유) 배치를 거른다.
+  function clearWave(state){
+    if(!state.solution)return false;
+    const st=JSON.parse(JSON.stringify({board:state.board,layers:state.layers,cols:state.cols,slots:state.slots,mode:state.mode,solution:state.solution,ribbon:state.ribbon,obstacles:state.obstacles}));
+    const ord=new Map(st.solution.map((id,i)=>[id,i]));
+    let guard=0;
+    while(guard++<20000){
+      if(!st.board.some(Boolean))return true;
+      // 출동: 닿는 색 맨 앞 집 중 솔루션 순서가 앞선 것부터
+      let dispatched=true;
+      while(dispatched){
+        dispatched=false;
+        const acc=accessible(st.board,st.mode,st.obstacles);
+        const reach={};acc.forEach(i=>{reach[st.board[i]]=(reach[st.board[i]]||0)+1;});
+        const free=st.slots.filter(x=>!x).length;
+        const cands=[];
+        st.cols.forEach((c,ci)=>{
+          const box=c[0];if(!box||isLocked(st,box))return;
+          if(box.pair){
+            const pcol=st.cols.findIndex(cc=>cc[0]&&cc[0].id===box.partner);
+            if(pcol<0||free<2)return;
+            const partner=st.cols[pcol][0];
+            cands.push({ci,pcol,box,partner,reach:(reach[box.c]||0)+(reach[partner.c]||0),ord:ord.get(box.id)});
+          }else if(free>=1){
+            cands.push({ci,box,reach:reach[box.c]||0,ord:ord.get(box.id)});
+          }
+        });
+        const pick=cands.filter(c=>c.reach>0).sort((a,b)=>a.ord-b.ord)[0];
+        if(pick){
+          if(pick.box.pair){
+            const partner=st.cols[pick.pcol].shift();st.cols[pick.ci].shift();
+            st.slots[st.slots.indexOf(null)]={...pick.box,left:pick.box.n};
+            st.slots[st.slots.indexOf(null)]={...partner,left:partner.n};
+          }else{
+            st.cols[pick.ci].shift();
+            st.slots[st.slots.indexOf(null)]={...pick.box,left:pick.box.n};
+          }
+          dispatched=true;
+        }
+      }
+      // 한 웨이브 운반: 상자당 최대 6개, 같은 칸 중복 예약 금지
+      const acc=accessible(st.board,st.mode,st.obstacles);
+      const reserved=new Set();let carried=0;
+      for(let si=0;si<5;si++){
+        const box=st.slots[si];if(!box||box.left<=0)continue;
+        let take=0;
+        for(const cell of acc){
+          if(take>=Math.min(6,box.left))break;
+          if(st.board[cell]!==box.c||reserved.has(cell))continue;
+          reserved.add(cell);
+          if(st.layers)st.layers[cell]--;
+          if(!st.layers||st.layers[cell]<=0){st.board[cell]=null;onCellCleared(st,cell);}
+          take++;
+        }
+        box.left-=take;carried+=take;
+      }
+      for(let si=0;si<5;si++)if(st.slots[si]&&st.slots[si].left<=0)st.slots[si]=null;
+      if(!st.board.some(Boolean))return true;
+      if(carried===0){
+        // 닿는 집이 없고 운반도 멈춤: 빈 칸이 넉넉하면 솔루션 다음 집을 강제로 보내 본다
+        const free=st.slots.filter(x=>!x).length;
+        const front=st.cols.map((c,ci)=>({ci,box:c[0]})).filter(x=>x.box)
+          .sort((a,b)=>ord.get(a.box.id)-ord.get(b.box.id))[0];
+        if(front&&free>=2&&!front.box.pair){
+          st.cols[front.ci].shift();
+          st.slots[st.slots.indexOf(null)]={...front.box,left:front.box.n};
+          continue;
+        }
+        return false;
+      }
+    }
+    return !st.board.some(Boolean);
+  }
+  // v4.7 힌트 정책 웨이브 검증: chooseHint 추천을 그대로 반복 적용하는
+  // 플레이(출동 1회 -> 볼 용량 x 동시 왕복만큼 운반 웨이브)로 클리어되는지.
+  // 생성 채택 조건이라, 출하 판은 힌트만 따라가도 패배하지 않음이 보장된다.
+  // 닿는 집이 없으면 힌트가 기다리기/조건부 열기를 판단한다(닷찌 v4.5 P1).
+  function clearGreedy(state,maxSlots){
+    maxSlots=maxSlots||5;
+    const st=JSON.parse(JSON.stringify({board:state.board,layers:state.layers,cols:state.cols,slots:state.slots,mode:state.mode,obstacles:state.obstacles}));
+    const perSlot=state.tier?state.tier.perSlot:1;
+    let guard=0;
+    const doDispatch=(ci)=>{
+      const box=st.cols[ci][0]; if(!box)return false;
+      if(box.pair){
+        const pcol=st.cols.findIndex(c=>c[0]&&c[0].id===box.partner);
+        if(pcol<0||st.slots.filter(x=>!x).length<2)return false;
+        const partner=st.cols[pcol].shift(); st.cols[ci].shift();
+        st.slots[st.slots.indexOf(null)]={...box,left:box.n};
+        st.slots[st.slots.indexOf(null)]={...partner,left:partner.n};
+        collapseCol(st,Math.max(ci,pcol)); collapseCol(st,Math.min(ci,pcol));
+        return true;
+      }
+      if(!st.slots.includes(null))return false;
+      st.cols[ci].shift();
+      st.slots[st.slots.indexOf(null)]={...box,left:box.n};
+      collapseCol(st,ci);
+      return true;
+    };
+    const waveEat=()=>{
+      const acc=accessible(st.board,st.mode,st.obstacles);
+      const reserved=new Set(); let carried=0;
+      for(let si=0;si<5;si++){
+        const box=st.slots[si]; if(!box||box.left<=0)continue;
+        let take=0; const limit=Math.min(box.left,(box.cap||10)*perSlot);
+        for(const cell of acc){
+          if(take>=limit)break;
+          if(st.board[cell]!==box.c||reserved.has(cell))continue;
+          reserved.add(cell);
+          while(take<limit&&st.layers[cell]>0){
+            st.layers[cell]--; take++;
+            if(st.layers[cell]<=0){st.board[cell]=null;onCellCleared(st,cell);break;}
+          }
+        }
+        box.left-=take; carried+=take;
+      }
+      for(let si=0;si<5;si++)if(st.slots[si]&&st.slots[si].left<=0)st.slots[si]=null;
+      return carried;
+    };
+    while(guard++<20000){
+      if(!st.board.some(Boolean))return true;
+      const pick=chooseHint(st,null,{maxSlots});
+      if(pick.col>=0){
+        if(!doDispatch(pick.col))return false;
+        waveEat();
+      }else{
+        // 기다리기/막힘: 운반이 진행되면 길이 열릴 수 있다. 운반도 없으면 실패.
+        if(!waveEat())return !st.board.some(Boolean);
+      }
+    }
+    return !st.board.some(Boolean);
+  }
+  // 실제 출동/왕복 재생 검증 (v3.8, 닷찌 v3.7.1 검수 반영):
+  // 화면 쪽 spawnStep/nextTargetFor/frame 픽업을 그대로 흉내 낸다 —
+  // 슬롯 상자마다 perSlot 러너, pickSafeCell로 한 칸씩 cap까지, 예약/쿼터,
+  // 볼 차거나 닿는 칸 없으면 귀환, spawn 간격·tripCd·cheekSpeed 시간 모델.
+  // 출동 정책: 닿는 색 맨 앞 집 중 솔루션 순서가 앞선 것부터 빈 대기칸을 채운다.
+  // (솔루션 순서만 고집하면 닿지 않는 상자가 대기칸 5개를 채워 막힐 수 있다 — 41판 재현)
+  // 반환: {won, seconds, remaining}
+  // BFS 거리만 (경로 재구성 없음) — 생성 검증 속도용
+  function bfsDist(board,fromIdx,toIdx,mode){
+    const GW=W+2, dist=new Int32Array(GW*(H+2)).fill(-1), q=new Int32Array(GW*(H+2));
+    let qh=0,qt=0;
+    const push=(x,y,d)=>{
+      if(x<-1||y<-1||x>W||y>H)return;
+      const k=(y+1)*GW+(x+1);
+      if(dist[k]>=0)return;
+      const outside=x<0||y<0||x>=W||y>=H;
+      const ok=outside?outsidePassable(x,y,mode):(!board[idx(x,y)]||idx(x,y)===toIdx||idx(x,y)===fromIdx);
+      if(!ok)return;
+      dist[k]=d;q[qt++]=k;
+    };
+    if(fromIdx==null)holeCols().forEach(x=>push(x,H,0));
+    else push(fromIdx%W,Math.floor(fromIdx/W),0);
+    const tx=toIdx%W, ty=Math.floor(toIdx/W);
+    while(qh<qt){
+      const k=q[qh++],x=(k%GW)-1,y=Math.floor(k/GW)-1,d=dist[k];
+      if(x===tx&&y===ty)return d;
+      push(x+1,y,d+1);push(x-1,y,d+1);push(x,y+1,d+1);push(x,y-1,d+1);
+    }
+    return -1;
+  }
+  function clearRealPlay(state,maxSlots){
+    if(!state.solution)return {won:false,seconds:0,remaining:-1};
+    const st=JSON.parse(JSON.stringify({board:state.board,layers:state.layers,cols:state.cols,slots:state.slots,mode:state.mode,solution:state.solution,obstacles:state.obstacles}));
+    const tier=state.tier||tierForLevel(state.level||0);
+    const perSlot=tier.perSlot||1, cellPx=380/W;
+    const ord=new Map(st.solution.map((id,i)=>[id,i]));
+    let runners=[],reserved=new Set(),slotCd={},now=0,spawnAt=0,guard=0,travel=0;
+    const remaining=()=>st.layers.reduce((a,n)=>a+n,0);
+    function dispatch(col){
+      const box=st.cols[col][0];if(!box)return false;
+      if(box.pair){
+        const pcol=st.cols.findIndex(c=>c[0]&&c[0].id===box.partner);
+        if(pcol<0||st.slots.filter(x=>!x).length<2)return false;
+        const partner=st.cols[pcol].shift();st.cols[col].shift();
+        st.slots[st.slots.indexOf(null)]={...box,left:box.n,col};
+        st.slots[st.slots.indexOf(null)]={...partner,left:partner.n,col:pcol};
+        collapseCol(st,Math.max(col,pcol));collapseCol(st,Math.min(col,pcol));
+        return true;
+      }
+      if(!st.slots.includes(null))return false;
+      st.cols[col].shift();
+      st.slots[st.slots.indexOf(null)]={...box,left:box.n,col};
+      collapseCol(st,col);
+      return true;
+    }
+    function tryDispatch(){
+      // v4.7: 실제 재생 출동도 힌트 정책(chooseHint)을 그대로 따른다.
+      // 닿는 수 우선, 없으면 대기 집이 먹을 때 기다리고, 아무도 못 먹을 때만
+      // 마지막 여유칸을 남기고 조건부로 연다. maxSlots=4면 예비 칸 하나를
+      // 남기는 플레이까지 함께 검증한다.
+      while(st.slots.includes(null)&&st.slots.filter(Boolean).length<(maxSlots||5)){
+        const acc=accessible(st.board,st.mode,st.obstacles);
+        const reach={};acc.forEach(i=>{reach[st.board[i]]=(reach[st.board[i]]||0)+1;});
+        const pick=chooseHint(st,reach,{maxSlots:maxSlots||5});
+        if(pick.col<0||!dispatch(pick.col))break;
+      }
+    }
+    function spawnStep(){
+      if(runners.length>=(tier.cap||100))return;
+      for(let s=0;s<5;s++){
+        const box=st.slots[s];if(!box||box.left<=0)continue;
+        if(runners.filter(r=>r.slotId===box.id).length>=perSlot)continue;
+        const goR=runners.filter(r=>r.slotId===box.id&&r.phase!=="back");
+        if(box.left>0&&box.left<(box.cap||10)&&!goR.length)box.cap=box.left; // 잔량 가드
+        const cap0=box.cap||10;
+        if(box.left+goR.reduce((a,r)=>a+r.load,0)<(goR.length+1)*cap0)continue; // 가득 찬 귀환만: 새 러너 몫까지 딱 있을 때만 출동
+        if(slotCd[box.id]&&now<slotCd[box.id])continue;
+        const target=pickSafeCell(st.board,st.layers,box.c,st.mode,reserved,null,st.obstacles);
+        if(target<0)continue;
+        const fd=bfsDist(st.board,null,target,st.mode);
+        if(fd<0)continue; // v4.6: 화면 spawnStep처럼 경로 없으면 출동하지 않는다
+        const path={length:fd};
+        travel+=path.length;
+        reserved.add(target);
+        slotCd[box.id]=now+tier.tripCdMs/1000;
+        runners.push({slotId:box.id,color:box.c,target,phase:"go",cap:box.cap||10,load:0,
+          arrive:now+path.length*cellPx/cheekSpeed(box.cap||10,0)});
+      }
+    }
+    function nextTarget(r){
+      const box=st.slots.find(b=>b&&b.id===r.slotId);
+      if(!box||box.left<=0||r.load>=r.cap)return null;
+      const cell=pickSafeCell(st.board,st.layers,r.color,st.mode,reserved,r.target,st.obstacles);
+      if(cell<0)return "wait"; // 덜 차면 돌아가지 않고 길이 열릴 때까지 기다린다
+      const fd=bfsDist(st.board,r.target,cell,st.mode);
+      if(fd<0)return "wait"; // v4.6: 닿는 칸이 있어도 현재 위치에서 길이 없으면 덜 찬 채 귀환하지 않는다
+      return {cell,path:{length:fd}};
+    }
+    tryDispatch();
+    while(guard++<2000000){
+      if(!st.board.some(Boolean))return {won:true,seconds:now,remaining:0,travel};
+      if(now>=spawnAt){spawnStep();spawnAt=now+tier.spawnMs/1000;}
+      if(!runners.length){
+        st.slots=st.slots.map(b=>b&&b.left<=0?null:b);
+        tryDispatch();spawnStep();
+        if(!runners.length){
+          const future=[spawnAt,...st.slots.filter(Boolean).map(b=>slotCd[b.id]||0)].filter(t=>t>now);
+          const acc=accessible(st.board,st.mode,st.obstacles);
+          const canEat=st.slots.some(b=>b&&b.left>0&&[...acc].some(i=>st.board[i]===b.c&&!reserved.has(i)));
+          if(future.length&&canEat){now=Math.min(...future);continue;}
+          return {won:!st.board.some(Boolean),seconds:now,remaining:remaining(),travel};
+        }
+        continue;
+      }
+      if(runners.every(r=>r.phase==="wait")){
+        tryDispatch();spawnStep();
+        if(runners.every(r=>r.phase==="wait"))return {won:false,seconds:now,remaining:remaining(),travel};
+      }
+      const nextT=Math.min(...runners.map(r=>r.arrive));
+      if(spawnAt>now&&spawnAt<nextT){now=spawnAt;continue;}
+      now=Math.max(now,nextT);
+      for(const r of runners.filter(r=>r.arrive<=now+1e-9)){
+        if(!runners.includes(r))continue;
+        if(r.phase==="wait"){
+          const next=nextTarget(r);
+          if(next==="wait"){r.arrive=now+0.25;}
+          else if(next){reserved.add(next.cell);r.target=next.cell;r.phase="go";travel+=next.path.length;r.arrive=now+next.path.length*cellPx/cheekSpeed(r.cap,r.load);}
+          else{r.phase="back";const backLen=Math.abs(r.target%W-W/2)+(H-Math.floor(r.target/W))+2;r.arrive=now+(backLen+2)*cellPx/cheekSpeed(r.cap,r.load);}
+        }else if(r.phase==="go"){
+          const box=st.slots.find(b=>b&&b.id===r.slotId);
+          if(st.layers[r.target]>0){st.layers[r.target]--;if(st.layers[r.target]<=0){st.board[r.target]=null;onCellCleared(st,r.target);}}
+          if(box&&box.left>0)box.left--;
+          r.load++;
+          reserved.delete(r.target);
+          const next=nextTarget(r);
+          if(next==="wait"){
+            r.phase="wait";r.arrive=now+0.25;
+          }else if(next){
+            reserved.add(next.cell);r.target=next.cell;
+            travel+=next.path.length;
+            r.arrive=now+next.path.length*cellPx/cheekSpeed(r.cap,r.load);
+          }else{
+            r.phase="back";
+            const backLen=Math.abs(r.target%W-W/2)+(H-Math.floor(r.target/W))+2;
+            r.arrive=now+(backLen+2)*cellPx/cheekSpeed(r.cap,r.load);
+          }
+        }else{
+          runners=runners.filter(x=>x!==r);
+          st.slots=st.slots.map(b=>b&&b.left<=0&&!runners.some(x=>x.slotId===b.id)?null:b);
+          tryDispatch();
+        }
+      }
+    }
+    return {won:false,seconds:now,remaining:remaining(),travel};
+  }
+  // 🔀 섞기: 맨 앞 상자들의 열 위치만 재배치. 솔루션 순서 클리어가
+  // 유지되는 재배치만 채택하고, 없으면 false (아이템 소모 없음).
+  function shuffleFronts(state,rand){
+    rand=rand||Math.random;
+    const frontCols=state.cols.map((c,i)=>c.length?i:-1).filter(i=>i>=0);
+    if(frontCols.length<2)return false;
+    if(frontCols.some(i=>state.cols[i][0].pair))return false; // 🎀 리본 쌍은 섞지 않는다
+    const fronts=frontCols.map(i=>state.cols[i][0]);
+    // 가능한 재배치를 전부 모아 무작위 순서로 검사 (무작위 시도보다 성공률 높음)
+    const perms=[];
+    (function gen(rest,cur){
+      if(!rest.length){if(cur.some((b,i)=>b!==fronts[i]))perms.push(cur.slice());return;}
+      rest.forEach((b,i)=>{cur.push(b);gen(rest.filter((_,k)=>k!==i),cur);cur.pop();});
+    })(fronts,[]);
+    for(let i=perms.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[perms[i],perms[j]]=[perms[j],perms[i]];}
+    for(const perm of perms){
+      const trial=JSON.parse(JSON.stringify({board:state.board,layers:state.layers,cols:state.cols,slots:state.slots,mode:state.mode,solution:state.solution,ribbon:state.ribbon,obstacles:state.obstacles}));
+      frontCols.forEach((ci,k)=>{trial.cols[ci][0]=JSON.parse(JSON.stringify(perm[k]));});
+      if(clearGreedy(trial)){
+        frontCols.forEach((ci,k)=>{state.cols[ci][0]=perm[k];});
+        return true;
+      }
+    }
+    return false;
+  }
+  // ===== 메타/수집 (v3.5): 저장·도감 순수 로직 (Node 테스트 가능) =====
+  // v3.6 꾸미기: 클리어/도감 수집으로 해금되는 액세서리 (과금/광고 없음)
+  const ACCESSORIES=[
+    {id:"none",name:"없음",emoji:"🐹",need:"처음부터"},
+    {id:"ribbon",name:"분홍 리본",emoji:"🎀",need:"1판 클리어",clears:1},
+    {id:"hat",name:"밀짚모자",emoji:"👒",need:"3판 클리어",clears:3},
+    {id:"glasses",name:"동글 안경",emoji:"👓",need:"그림 4종 수집",pictures:4},
+    {id:"flower",name:"꽃핀",emoji:"🌸",need:"7판 클리어",clears:7},
+    {id:"scarf",name:"목도리",emoji:"🧣",need:"그림 8종 수집",pictures:8},
+    {id:"crown",name:"왕관",emoji:"👑",need:"14판 클리어",clears:14}
+  ];
+  // v4.6: 옛 먹이 합산 bestCombo는 버리고 연속 귀환 마릿수 bestReturnStreak로 분리한다.
+  function defaultStats(){return {plays:0,clears:0,bestReturnStreak:0,cheekPops:0};}
+  function defaultSave(){return {level:0,speed:1,cleared:[],collection:{},highestUnlocked:0,tutorialDone:false,
+    accessory:"none",stats:defaultStats(),daily:{}};}
+  function unlockedAccessories(save){
+    const s=sanitizeSave(save);
+    return ACCESSORIES.filter(a=>(!a.clears||s.stats.clears>=a.clears)&&
+      (!a.pictures||Object.keys(s.collection).length>=a.pictures)).map(a=>a.id);
+  }
+  function sanitizeSave(raw){
+    const d=defaultSave(); if(!raw||typeof raw!=="object")return d;
+    d.level=Math.max(0,Math.min(999999,raw.level|0));
+    d.speed=raw.speed===2?2:1;
+    d.highestUnlocked=Math.max(d.level,Math.min(999999,raw.highestUnlocked|0));
+    if(Array.isArray(raw.cleared))d.cleared=[...new Set(raw.cleared.filter(n=>Number.isInteger(n)&&n>=0&&n<1000000))].sort((a,b)=>a-b);
+    if(raw.collection&&typeof raw.collection==="object"){
+      for(const pic of PICTURES){
+        const e=raw.collection[pic.name]; if(!e||typeof e!=="object")continue;
+        d.collection[pic.name]={emoji:pic.emoji,name:pic.name,
+          count:Math.max(1,e.count|0),
+          themes:Array.isArray(e.themes)?[...new Set(e.themes.filter(t=>typeof t==="string"))].slice(0,THEMES.length):[],
+          levels:Array.isArray(e.levels)?[...new Set(e.levels.filter(n=>Number.isInteger(n)&&n>=0))].slice(0,999):[]};
+      }
+    }
+    d.tutorialDone=!!raw.tutorialDone;
+    // v3.6: 액세서리 선택·통계·오늘의 판 기록 (구 저장에는 없어도 기본값)
+    if(raw.stats&&typeof raw.stats==="object")
+      for(const k of Object.keys(d.stats))d.stats[k]=Math.max(0,Math.min(999999,raw.stats[k]|0));
+    if(raw.daily&&typeof raw.daily==="object"){
+      for(const k of Object.keys(raw.daily)){
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;
+        const e=raw.daily[k]; if(!e||typeof e!=="object")continue;
+        d.daily[k]={cleared:!!e.cleared,count:Math.max(0,e.count|0)};
+      }
+    }
+    if(ACCESSORIES.some(a=>a.id===raw.accessory))d.accessory=raw.accessory;
+    // 아직 해금 안 된 액세서리가 저장돼 있으면 기본으로 되돌린다
+    const ok=ACCESSORIES.filter(a=>(!a.clears||d.stats.clears>=a.clears)&&
+      (!a.pictures||Object.keys(d.collection).length>=a.pictures)).map(a=>a.id);
+    if(!ok.includes(d.accessory))d.accessory="none";
+    return d;
+  }
+  // 클리어 기록: cleared/collection 갱신. 새로 모은 그림이면 isNew=true.
+  function recordClear(save,level,picture,theme){
+    const s=sanitizeSave(save);
+    if(!s.cleared.includes(level)){s.cleared.push(level);s.cleared.sort((a,b)=>a-b);}
+    const key=picture.name, isNew=!s.collection[key];
+    const e=s.collection[key]||{emoji:picture.emoji,name:picture.name,count:0,themes:[],levels:[]};
+    e.count++; if(theme&&theme.name&&!e.themes.includes(theme.name))e.themes.push(theme.name);
+    if(!e.levels.includes(level))e.levels.push(level);
+    s.collection[key]=e;
+    s.stats.clears++;
+    return {save:s,isNew,entry:e};
+  }
+  // 선택 가능한 최고 레벨(0부터): 깬 최고 레벨+1, 저장된 현재 레벨 중 큰 쪽
+  function unlockedLevel(save){
+    const s=sanitizeSave(save);
+    const best=s.cleared.length?Math.max(...s.cleared)+1:0;
+    return Math.max(best,s.level,s.highestUnlocked);
+  }
+  // ===== 오늘의 판 (v3.6): 날짜 시드로 하루 한 판, 레벨 진행과 분리 =====
+  function dailyKey(date){
+    const d=date||new Date();
+    const pad=n=>String(n).padStart(2,"0");
+    return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  }
+  function hashStr(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+  // 날짜가 같으면 그림/테마/판 구성이 항상 같다. 솔루션 클리어 검증 통과 판만 채택.
+  function makeDaily(dateStr){
+    const key=/^\d{4}-\d{2}-\d{2}$/.test(dateStr||"")?dateStr:dailyKey();
+    const h=hashStr("hamsterpop-daily-"+key);
+    let level=4+(h%16); // 기본~아주 어려움 초반, 10단위 특별판은 피한다
+    if((level+1)%10===0)level++;
+    const theme=THEMES[h%THEMES.length];
+    for(let attempt=0;attempt<400;attempt++){
+      const g=makeOnce(level,(h%100000)+attempt*7919);
+      if(clearVerified(g)){
+        g.daily=key; g.theme=theme;
+        return g;
+      }
+    }
+    // v4.7: 미검증 폴백(makeOnce 999) 제거. 극단에서는 검증된 해당 레벨 판을 쓴다.
+    const g=make(level); g.daily=key; g.theme=theme; return g;
+  }
+  // 오늘의 판 클리어 기록: cleared/collection(레벨 진행)은 건드리지 않는다
+  function recordDailyClear(save,dateStr){
+    const s=sanitizeSave(save);
+    const e=s.daily[dateStr]||{cleared:false,count:0};
+    const isNew=!e.cleared;
+    e.cleared=true; e.count++;
+    s.daily[dateStr]=e; s.stats.clears++;
+    return {save:s,isNew,entry:e};
+  }
+  // 통계 누적 (순수): kind = plays|cheekPops, bestReturnStreak는 최고값 갱신.
+  // 옛 bestCombo(먹이 합산)는 마이그레이션에서 버리므로 여기서도 무시한다.
+  function bumpStat(save,kind,value){
+    const s=sanitizeSave(save);
+    if(kind==="bestReturnStreak")s.stats.bestReturnStreak=Math.max(s.stats.bestReturnStreak,value|0);
+    else if(kind==="plays"||kind==="cheekPops")s.stats[kind]+=Math.max(1,value|0);
+    return s;
+  }
+  // v4.7 힌트 선택 (닷찌 v4.5 검수 P1): 닿는 수 우선 + 남은 칸/뒤 집 평가.
+  // 옛 힌트는 닿는 앞집이 없을 때 해답 순서만 보고 먹을 수 없는 집을 계속
+  // 추천해 대기 5칸을 T·P·R·R·R로 채우고 패배시켰다(7판 재현).
+  // 새 규칙:
+  //  1) 닿는 앞집 중 이미 대기 중인 같은 색 몫을 빼고도 새로 먹을 몫
+  //     (marginal)이 있는 집을 닿는 수·새 몫·뒤 열림 순으로 고른다.
+  //  2) 닿는 앞집이 없고 대기 집이 먹을 수 있으면 출동하지 말고 기다린다
+  //     (wait-eat). 길이 열리면 그때 다시 힌트.
+  //  3) 아무도 못 먹을 때만 조건부로 연다: 뒤에 닿는 색 집이 가까운 열,
+  //     작은 앞집 우선. 단, 먹을 수 없는 집으로 마지막 여유칸 1개는
+  //     채우지 않는다(wait-reserve) — 뒤에서 드러날 닿는 집 몫으로 남긴다.
+  //  4) 마지막 칸을 채우는 출동은 지금 닿는 양으로 집을 끝낼 수 없으면
+  //     대기 집이 길을 열 때까지 미룬다.
+  function chooseHint(g,cnt,opts){
+    opts=opts||{};
+    if(!cnt||!Object.keys(cnt).length){
+      cnt={};
+      if(g.board)accessible(g.board,g.mode,g.obstacles).forEach(i=>{cnt[g.board[i]]=(cnt[g.board[i]]||0)+1;});
+    }
+    const occupied=g.slots.filter(Boolean).length;
+    let free=g.slots.filter(x=>!x).length;
+    if(opts.maxSlots)free=Math.min(free,Math.max(0,opts.maxSlots-occupied));
+    const fronts=dispatchableFronts(g).filter(x=>free>=(x.partner?2:1));
+    if(!fronts.length){
+      const rawFree=g.slots.filter(x=>!x).length;
+      const pairFront=g.cols.map(c=>c[0]).find(b=>b&&b.pair);
+      if(pairFront&&rawFree<2&&g.cols.some(c=>c[0]&&c[0].id===pairFront.partner))
+        return {col:-1,box:null,reason:"pair-slots"};
+      if(pairFront&&rawFree>=2)return {col:-1,box:null,reason:"pair-wait"};
+      return {col:-1,box:null,reason:occupied?"blocked":"blocked"};
+    }
+    const slotCanEat=g.slots.some(b=>b&&b.left>0&&(cnt[b.c]||0)>0);
+    const committed={};
+    g.slots.forEach(b=>{if(b)committed[b.c]=(committed[b.c]||0)+b.left;});
+    const cands=fronts.map(x=>{
+      const boxes=x.partner?[x.box,x.partner]:[x.box];
+      const reach=boxes.reduce((a,b)=>a+(cnt[b.c]||0),0);
+      const marginal=boxes.reduce((a,b)=>a+Math.max(0,Math.min(cnt[b.c]||0,b.n)-(committed[b.c]||0)),0);
+      const n=boxes.reduce((a,b)=>a+b.n,0),cost=boxes.length;
+      // 뒤 집 평가: 이 열을 열면 몇 번째 뒤에 지금 닿는 색 집이 드러나는가,
+      // 뒤 집 색이 대기 중인 집 색과 겹치는가(같은 게이트를 여는 열).
+      let behindScore=0,behindDepth=99;
+      for(const ci of (x.partner?[x.col,x.partnerCol]:[x.col])){
+        const col=g.cols[ci]||[];
+        for(let d=1;d<Math.min(col.length,7);d++){
+          const r=cnt[col[d].c]||0;
+          if(r>0){behindDepth=Math.min(behindDepth,d);behindScore+=r/(d*d);break;}
+        }
+        for(let d=1;d<Math.min(col.length,5);d++)
+          if(g.slots.some(s=>s&&s.c===col[d].c))behindScore+=2/d;
+      }
+      return {col:x.col,box:x.box,partner:x.partner||null,boxes,reach,marginal,n,cost,behindScore,behindDepth};
+    });
+    const reachable=cands.filter(c=>c.reach>0&&c.marginal>0);
+    if(reachable.length){
+      reachable.forEach(c=>c.score=c.reach+c.marginal*3+c.behindScore*0.2-(c.cost-1)*3);
+      reachable.sort((a,b)=>b.score-a.score||a.n-b.n||a.col-b.col);
+      const pick=reachable[0];
+      // v5.2: 마지막 여유칸(짝꿍은 2칸)을 채우는 출동은 지금 닿는 몫만으로
+      // 집을 끝낼 수 있을 때만. reach가 커도 대기 중인 같은 색이 먼저 먹으면
+      // 실제로는 못 끝내 5칸이 막힌다(80판). marginal 기준으로 판단한다.
+      if(slotCanEat&&free-pick.cost<1&&(pick.reach<pick.n||(opts.reserveLast&&pick.cost===2&&pick.marginal<pick.n&&pick.marginal<pick.reach)))
+        return {col:-1,box:null,reason:"wait-eat"};
+      return {col:pick.col,box:pick.box,reason:"dispatch",reach:pick.reach};
+    }
+    if(slotCanEat)return {col:-1,box:null,reason:"wait-eat"};
+    const housesLeft=g.cols.reduce((a,c)=>a+c.length,0);
+    let pool=cands.filter(c=>free-c.cost>=1||housesLeft<=c.cost);
+    // v5.2 힌트: 아무도 못 먹는 상태에선 기다려도 길이 안 열린다.
+    // 마지막 여유칸이라도 열어 진행한다(38판 wait-reserve 교착 해소).
+    if(!pool.length&&opts.reserveLast)pool=cands;
+    if(!pool.length)return {col:-1,box:null,reason:"wait-reserve"};
+    pool.forEach(c=>c.score=c.behindScore*5-c.n*0.2-c.behindDepth*2-(c.cost-1)*20+(opts.reserveLast&&g.slots.some(b=>b&&b.c===c.box.c)?30:0));
+    pool.sort((a,b)=>b.score-a.score||a.n-b.n||a.col-b.col);
+    return {col:pool[0].col,box:pool[0].box,reason:"open",reach:0};
+  }
+  return {get W(){return W;},get H(){return H;},COLORS,NAMES,SYMBOLS,PICTURES,THEMES,ACCESSORIES,defaultSave,sanitizeSave,recordClear,unlockedLevel,unlockedAccessories,dailyKey,makeDaily,recordDailyClear,bumpStat,paint,pictureForLevel,pictureIndex,themeForLevel,cycleLevel,tierForLevel,modeForLevel,outsidePassable,accessible,reachableEmpty,findPath,findPathBetween,findPathToHole,cheekSpeed,cheekScale,cheekSize,pickSafeCell,make,makeOnce,PROVEN_SEEDS,DIFF_WINDOWS,diffWindowFor,clearVerified,dispatchSim,settle,status,pickup,shuffleFronts,clearBySolution,clearConcurrent,clearWave,clearGreedy,clearRealPlay,randomWinRate,policyWinRate,collapseCol,chooseHint,dispatchableFronts,pathOpenedCandidates,isLocked,remainingBlocks,obstaclePlan,placeObstacles,onCellCleared,refreshQuestion,applyLockVerified,sceneData,holeCols,loadSceneChunk,sceneChunkReady};
+})();
+if(typeof module!=="undefined")module.exports=HP2;
+
+/* ===== 화면 ===== */
+if(typeof document!=="undefined"){
+const $=id=>document.getElementById(id);
+const {COLORS,NAMES,SYMBOLS,loadSceneChunk,sceneChunkReady}=HP2; let W=HP2.W,H=HP2.H;
+let level=0,speed=1,paused=false;
+let save=HP2.defaultSave();
+try{ // v3.5 저장(hp35save), 없으면 구 hp21save에서 마이그레이션
+  const raw=JSON.parse(localStorage.getItem("hpFullDemoSave")||"null");
+  save=HP2.sanitizeSave(raw);save.highestUnlocked=Math.max(save.highestUnlocked,99);level=(raw&&Number.isInteger(raw.level))?Math.max(0,Math.min(99,raw.level)):60;speed=save.speed;
+}catch(e){}
+let g,runners=[],particles=[],history=[],reserved=new Set(),spawnTimer=0,lastTs=null,streakPopupAt=0,hintedCol=-1,hintedPartnerCol=-1,hintStatusUntil=0,bannerTimer=null;
+let previewColors=null,previewDirty=false,lastPreviewDraw=0,previewExpiresAt=0,previewHold=false,previewTimer=null,pointerIsDown=false,pointerSeq=0;
+// 미리보기 켜기/끄기는 반드시 이 두 함수로만 한다. 끄기는 (a) 손 떼기 (b) 화면 아무 곳이나 누르기
+// (c) setTimeout 만료(프레임/일시정지와 무관) 중 먼저 오는 것으로 보장한다.
+function showPreview(colors,hold,ms){
+  previewColors=colors;previewHold=!!hold;previewExpiresAt=performance.now()+ms;previewDirty=false;
+  if(previewTimer)clearTimeout(previewTimer);
+  previewTimer=setTimeout(()=>clearPreview(),ms);
+  const b=$("previewBadge");if(b)b.classList.add("on");
+  drawBoard();
+}
+function clearPreview(){
+  const hadHint=hintedCol>=0||hintedPartnerCol>=0;
+  if(!previewColors&&!previewHold&&!hadHint)return;
+  previewColors=null;previewHold=false;previewExpiresAt=0;previewDirty=false;
+  if(previewTimer){clearTimeout(previewTimer);previewTimer=null;}
+  const b=$("previewBadge");if(b)b.classList.remove("on");
+  // 힌트 배지(💡 여기!)도 미리보기와 함께 끈다. 남겨 두면 미리보기가 꺼진
+  // 뒤에도 운반 내내 가이드가 노출된다.
+  hintedCol=-1;hintedPartnerCol=-1;
+  drawBoard();
+  if(hadHint&&typeof g!=="undefined"&&g&&$("cols").children.length)drawCols();
+} // 미리보기는 길게 누르는 동안/힌트 직후 잠깐만 — 해제 누락 시 검은 화면으로 남지 않게 만료시각 필수 // 집 길게 누르기/힌트 시 먹을 로직 색 영역 미리보기
+/* 연속 귀환 보너스 (2026-12-24 사용자 제안·승인, 같은 날 통일·수치 확정):
+   연속 귀환은 하나로 통일한다 — 막힘 없이 구멍으로 연속 귀환한 블록 수.
+   구멍 귀환 팝업("연속 귀환 N개")과 아래 카운터가 같은 숫자(streakBlocks)를 보여준다.
+   옛 마릿수 콤보(1.7초 윈도우 리셋)는 폐지. 시간 경과만으로는 끊기지 않고 팝업만 사라진다.
+   단계 (2026-12-24 난이도 조정: 혜택으로 너무 쉬워 30/60/100/150 → 80/180/320/500):
+     80개 👇추천 / 180개 가능 개수 / 320개 미리보기 / 500개 블랙처리(클릭 차단).
+     61판 1,575개 기준 진행도 약 5%/11%/20%/32% 지점이라 블랙처리는 후반에야 열린다.
+   추천은 상시 정답 표시가 되지 않게 출동 후 7초 쿨다운을 둔다 (튜토리얼 안내는 예외).
+   지속 방식은 "연속 유지 동안"을 유지한다 — 사용자가 그렇게 정했고, 기간 소모 방식은
+   잘하고 있는데 혜택이 꺼져 다시 얻으려면 연속을 일부러 끊어야 하는 역설이 생긴다.
+   대신 수치 상향+추천 쿨다운으로 혜택 범위를 줄인다.
+   2배속 2배 적립은 제거했다 — 해금이 너무 빨라지는 원인이었다. 2배속은 귀환 자체가
+   빨라져 연속이 시간상 빨리 쌓이는 것 자체가 보상이다.
+   끊김 조건: (1) 지금 닿지 않는 색 구멍을 출동시킴(잘못 보냄)
+              (2) 대기 5칸이 꽉 차고 움직이는 러너가 없어 교착(lost)
+              (3) 되돌리기·집어내기·섞기 같은 복구 아이템 사용
+   혜택은 연속 유지 동안만 켜지고 끊기면 꺼진다.
+   테스트 모드(bonusMode=false)에서는 혜택 전부 켜짐. 기본은 보너스 모드. */
+const STREAK_TIERS=[{at:80,key:"guide",label:"👇 추천",icon:"👇"},{at:180,key:"count",label:"가능 개수",icon:"🔢"},{at:320,key:"preview",label:"미리보기",icon:"👀"},{at:500,key:"black",label:"블랙처리",icon:"⬛"}];
+const GUIDE_COOLDOWN_MS=7000;let guideCooldownUntil=0,unlockTimer=null;
+let streakBlocks=0,bonusMode=true;
+try{bonusMode=localStorage.getItem("hpDemoBonusMode")!=="test";}catch(e){}
+function benefitOn(key){if(!bonusMode)return true;const t=STREAK_TIERS.find(x=>x.key===key);return !!t&&streakBlocks>=t.at;}
+function drawStreak(){
+  const el=$("streakText"),btn=$("bonusModeBtn");if(!el)return;
+  if(btn){btn.textContent=bonusMode?"🎁 보너스 모드":"🧪 테스트 전부 켜기";btn.setAttribute("aria-pressed",bonusMode?"false":"true");
+    btn.setAttribute("aria-label",bonusMode?"테스트 모드 전부 켜기로 전환":"보너스 모드 단계 해금으로 전환");}
+  if(!bonusMode){el.textContent=`🧪 테스트 모드 · 전부 켜짐 · 🔥 연속 귀환 ${streakBlocks}개`;return;}
+  const next=STREAK_TIERS.find(t=>streakBlocks<t.at);
+  const on=STREAK_TIERS.filter(t=>streakBlocks>=t.at).map(t=>t.label);
+  el.innerHTML=`🔥 연속 귀환 ${streakBlocks}개${on.length?` · <span class="tierOn">${on.join("·")} 켜짐</span>`:""}${next?` · ${next.label}까지 ${next.at-streakBlocks}개`:" · 전부 켜짐 🎉"}`;
+}
+function showCombo(){
+  const cb=$("combo");if(!cb)return;
+  // 구멍 귀환 팝업과 아래 카운터는 같은 숫자(연속 귀환 블록 수)를 보여준다.
+  if(streakBlocks>=2){cb.textContent=`연속 귀환 ${streakBlocks}개`;cb.classList.add("show");}
+  else cb.classList.remove("show");
+}
+function breakStreak(reason){
+  const had=bonusMode?STREAK_TIERS.filter(t=>streakBlocks>=t.at):[];
+  const was=streakBlocks;
+  streakBlocks=0;drawStreak();showCombo();colsDirty=true;
+  if(had.length){banner("💔 연속 끊김");SoundFX.play("stuck");
+    setStatus(`💔 연속 귀환이 끊겼어요 (${reason}). ${had.map(t=>t.label).join("·")} 혜택이 꺼졌어요`,true);}
+  else if(reason&&was>0)setStatus(`연속 귀환이 끊겼어요 (${reason})`);
+}
+function showUnlock(opened){
+  const pop=$("unlockPop");if(!pop)return;
+  const top=opened[opened.length-1],lv=STREAK_TIERS.indexOf(top)+1; // 1~4, 블랙처리가 가장 화려
+  $("unlockIcon").textContent=top.icon;
+  $("unlockTitle").textContent=`${opened.map(t=>t.label).join("·")} 해금!`;
+  $("unlockSub").textContent=`연속 귀환 ${streakBlocks}개 달성 · 연속 유지 동안 켜져요`;
+  pop.querySelectorAll(".confetti").forEach(e=>e.remove());
+  const colors=["#ffd23f","#ff6b9d","#69f0ae","#4dc3ff","#ff9d2e","#b388ff"];
+  const n=18+lv*16; // 단계마다 컨페티 증가, 블랙처리 82개
+  for(let i=0;i<n;i++){const c=document.createElement("div");c.className="confetti";
+    c.style.left=(Math.random()*100)+"%";c.style.background=colors[i%colors.length];
+    c.style.setProperty&&c.style.setProperty("--dx",(Math.random()*160-80)+"px");
+    c.style.setProperty&&c.style.setProperty("--rot",(Math.random()*720-360)+"deg");
+    c.style.setProperty&&c.style.setProperty("--dur",(1.1+Math.random()*.9)+"s");
+    c.style.animationDelay=(Math.random()*.35)+"s";pop.appendChild(c);}
+  ["lv1","lv2","lv3","lv4"].forEach(c=>pop.classList.remove(c));pop.classList.add("show");pop.classList.add("lv"+lv);
+  SoundFX.play("unlock",{level:lv});
+  if(unlockTimer)clearTimeout(unlockTimer);
+  unlockTimer=setTimeout(()=>{["show","lv1","lv2","lv3","lv4"].forEach(c=>pop.classList.remove(c));pop.querySelectorAll(".confetti").forEach(e=>e.remove());},1700+lv*350);
+}
+function addStreak(n){
+  const before=streakBlocks;
+  streakBlocks+=n; // 구멍으로 귀환한 블록 수 그대로 적립 (2배속 배율 없음)
+  streakPopupAt=performance.now();
+  const opened=bonusMode?STREAK_TIERS.filter(t=>before<t.at&&streakBlocks>=t.at):[];
+  drawStreak();showCombo();
+  if(opened.length){colsDirty=true;showUnlock(opened);
+    setStatus(`🎁 연속 귀환 ${streakBlocks}개! ${opened.map(t=>t.label).join("·")} 혜택이 켜졌어요 (연속 유지 동안)`,true);}
+}
+let items={hint:3,pickup:1,shuffle:1},pickMode=false,pairDone={},footprints=[],obstacleTold=false; // 레벨 시작 시 지급, 광고 없음
+let slotCd={},colsDirty=false,lastColsDraw=0,lastSlotsDraw=0,prevAccColors=new Set(),pendingPathColors=[],pathQueueTimer=null,pathGuideGen=0,lastPathBanner=0,lastMilestone=0,rectCache=null,pathGlowUntil={};
+let finishState=""; // "" | "lost" | "won" — 배너는 전이 시에만 띄운다
+let dailyDate=null,playCounted=false; // v3.6 오늘의 판 모드(레벨 진행과 분리), 판수 통계는 첫 출동 때 1회
+let pulledFrom=-1; // v3.2 열 당김 애니메이션 시작 열
+const canvas=$("board"),ctx=canvas.getContext("2d");
+function persist(){save.highestUnlocked=Math.max(99,HP2.unlockedLevel(save),level);save.level=level;save.speed=speed;try{localStorage.setItem("hpFullDemoSave",JSON.stringify(save));}catch(e){}}
+function drawMeta(){$("collectionCount").textContent=Object.keys(save.collection).length+"/"+HP2.PICTURES.length;
+  const today=HP2.dailyKey();
+  $("dailyBtn").textContent=save.daily[today]&&save.daily[today].cleared?"📅 오늘의 판 ✓":"📅 오늘의 판";}
+function closeOverlay(){$("overlay").classList.remove("show");}
+function openOverlay(html){$("overlayCard").innerHTML=html;$("overlay").classList.add("show");}
+// v3.6 액세서리 SVG: 러너 옆모습 머리(hx,hy,headR)와 집 문 얼굴(중심 50,64) 양쪽에 적용
+function accessoryRunnerSVG(id,hx,hy,headR){
+  switch(id){
+    case "ribbon":return `<g transform="translate(${hx-3} ${hy-headR-1})"><path d="M0 0 L-6 -4 L-6 4 Z M0 0 L6 -4 L6 4 Z" fill="#ff8fb3" stroke="#e56b8c"/><circle r="2.2" fill="#ff6b9d"/></g>`;
+    case "hat":return `<g transform="translate(${hx-1} ${hy-headR+1}) rotate(-8)"><ellipse rx="10" ry="2.6" fill="#f2d492" stroke="#c99a55"/><path d="M-6 0 a6 5 0 0 1 12 0 Z" fill="#f7e0a8" stroke="#c99a55"/><rect x="-6" y="-2.4" width="12" height="2.2" fill="#ff8fb3"/></g>`;
+    case "glasses":return `<g fill="none" stroke="#5a3423" stroke-width="1.4"><circle cx="${hx+1.5}" cy="${hy-2}" r="3.6"/><path d="M${hx-2} ${hy-3} L${hx-7} ${hy-5}"/></g>`;
+    case "flower":return `<g transform="translate(${hx-5} ${hy-headR+2})">${[0,72,144,216,288].map(a=>`<ellipse cx="${3*Math.cos(a*Math.PI/180)}" cy="${3*Math.sin(a*Math.PI/180)}" rx="2.6" ry="1.8" fill="#ffb7d5" transform="rotate(${a} ${3*Math.cos(a*Math.PI/180)} ${3*Math.sin(a*Math.PI/180)})"/>`).join("")}<circle r="1.8" fill="#ffd23f"/></g>`;
+    case "scarf":return `<path d="M${hx-8} ${hy+6} q8 5 15 1 l-1 4 q-7 3 -13 -1 Z" fill="#e01e37"/><rect x="${hx-9}" y="${hy+8}" width="4" height="8" rx="2" fill="#c91830" transform="rotate(14 ${hx-9} ${hy+8})"/>`;
+    case "crown":return `<g transform="translate(${hx-1} ${hy-headR-3}) rotate(-6)"><path d="M-6 4 L-6 -3 L-2 1 L0 -5 L2 1 L6 -3 L6 4 Z" fill="#ffd23f" stroke="#c99a2e"/><circle cx="0" cy="1.6" r="1.4" fill="#ff6b9d"/></g>`;
+    default:return "";
+  }
+}
+function accessoryFaceSVG(id){
+  // 집 문 얼굴 중심 (50,64), 머리 위쪽 y≈54
+  switch(id){
+    case "ribbon":return `<g transform="translate(41 54)"><path d="M0 0 L-7 -4.5 L-7 4.5 Z M0 0 L7 -4.5 L7 4.5 Z" fill="#ff8fb3" stroke="#e56b8c"/><circle r="2.6" fill="#ff6b9d"/></g>`;
+    case "hat":return `<g transform="translate(50 55) rotate(-5)"><ellipse rx="13" ry="3.2" fill="#f2d492" stroke="#c99a55"/><path d="M-8 0 a8 6.5 0 0 1 16 0 Z" fill="#f7e0a8" stroke="#c99a55"/><rect x="-8" y="-3" width="16" height="2.8" fill="#ff8fb3"/></g>`;
+    case "glasses":return `<g fill="none" stroke="#5a3423" stroke-width="1.6"><circle cx="46" cy="62" r="4.4"/><circle cx="54" cy="62" r="4.4"/><path d="M50.4 62 h-0.8"/></g>`;
+    case "flower":return `<g transform="translate(40 56)">${[0,72,144,216,288].map(a=>`<ellipse cx="${3.6*Math.cos(a*Math.PI/180)}" cy="${3.6*Math.sin(a*Math.PI/180)}" rx="3.1" ry="2.1" fill="#ffb7d5" transform="rotate(${a} ${3.6*Math.cos(a*Math.PI/180)} ${3.6*Math.sin(a*Math.PI/180)})"/>`).join("")}<circle r="2.1" fill="#ffd23f"/></g>`;
+    case "scarf":return `<path d="M40 71 q10 5 20 0 l-1 4.5 q-9 4 -18 0 Z" fill="#e01e37"/><rect x="39" y="73" width="4.6" height="7" rx="2.3" fill="#c91830"/>`;
+    case "crown":return `<g transform="translate(50 51) rotate(-4)"><path d="M-7.5 5 L-7.5 -4 L-2.5 1 L0 -6.5 L2.5 1 L7.5 -4 L7.5 5 Z" fill="#ffd23f" stroke="#c99a2e"/><circle cx="0" cy="2" r="1.7" fill="#ff6b9d"/></g>`;
+    default:return "";
+  }
+}
+function showDress(){
+  const unlocked=new Set(HP2.unlockedAccessories(save));
+  const cells=HP2.ACCESSORIES.map(a=>{
+    const open=unlocked.has(a.id), cur=save.accessory===a.id;
+    return `<button class="cell${open?"":" locked"}${cur?" cur":""}" data-acc="${a.id}" ${open?"":"disabled"}><div class="big">${open?a.emoji:"🔒"}</div>${a.name}${cur?" ✓":""}<small>${open?(cur?"착용 중":"눌러서 착용"):a.need}</small></button>`;
+  }).join("");
+  openOverlay(`<h2>🎀 햄스터 꾸미기</h2><p class="sub">클리어하고 그림을 모으면 해금돼요 · 과금/광고 없음</p><div class="grid">${cells}</div><div class="ovBtns"><button class="plain" id="ovClose">닫기</button></div>`);
+  $("ovClose").onclick=closeOverlay;
+  document.querySelectorAll("[data-acc]").forEach(b=>{b.onclick=()=>{save.accessory=b.dataset.acc;persist();closeOverlay();drawAll();setStatus("🎀 꾸미기 적용했어요");};});
+}
+function showStats(){
+  const st=save.stats, today=HP2.dailyKey();
+  const dailyClears=Object.values(save.daily).filter(e=>e.cleared).length;
+  const rows=[[st.plays,"플레이한 판"],[st.clears,"클리어"],[st.bestReturnStreak||0,"최고 연속 귀환 🐹"],
+    [st.cheekPops,"볼 빵빵 횟수 🐹"],[Object.keys(save.collection).length+"/"+HP2.PICTURES.length,"모은 그림"],
+    [dailyClears,"오늘의 판 클리어한 날"]];
+  const cells=rows.map(r=>`<div class="cell"><div class="big">${r[0]}</div><small>${r[1]}</small></div>`).join("");
+  openOverlay(`<h2>📊 통계</h2><p class="sub">오늘의 판 ${save.daily[today]&&save.daily[today].cleared?"클리어 완료 ✓":"아직 안 깼어요"}</p><div class="grid">${cells}</div><div class="ovBtns"><button id="ovDaily">📅 오늘의 판</button><button class="plain" id="ovClose">닫기</button></div>`);
+  $("ovClose").onclick=closeOverlay;
+  $("ovDaily").onclick=()=>{closeOverlay();startDaily();};
+}
+function startDaily(){dailyDate=HP2.dailyKey();setup();}
+function showCollection(){
+  const cells=HP2.PICTURES.map(pic=>{
+    const e=save.collection[pic.name];
+    if(!e)return `<div class="cell locked"><div class="big">❔</div>${pic.name}<small>아직 못 모았어요</small></div>`;
+    return `<div class="cell"><div class="big">${e.emoji}</div>${e.name}<small>${e.themes.join(" · ")||"테마 기록 없음"}<br>클리어 ${e.count}회 · Lv ${e.levels.map(n=>n+1).join(", ")}</small></div>`;
+  }).join("");
+  openOverlay(`<h2>📖 그림 도감</h2><p class="sub">${Object.keys(save.collection).length}/${HP2.PICTURES.length}종 수집 · 깬 레벨 ${save.cleared.length}개</p><div class="grid">${cells}</div><div class="ovBtns"><button class="plain" id="ovClose">닫기</button></div>`);
+  $("ovClose").onclick=closeOverlay;
+}
+function showLevelSelect(){
+  const unlocked=99; // v5.2 테스트: 1~100 전판 해금
+  const maxLv=100;
+  let cells="";
+  for(let lv=0;lv<maxLv;lv++){
+    const cleared=save.cleared.includes(lv), open=lv<=unlocked;
+    const pic=HP2.pictureForLevel(lv);
+    const tier=HP2.tierForLevel(lv);const tag=tier.special==="ribbon"?"🎀 짝꿍":tier.special==="smallcheek"?"⭐ 작은 볼":tier.name;
+    cells+=`<button class="cell${lv===level?" cur":""}" data-lv="${lv}"><div class="big">${pic.emoji}</div>Lv ${lv+1}${cleared?" ✓":""}<small>${tag}</small></button>`;
+  }
+  openOverlay(`<h2>🗺 레벨 선택</h2><p class="sub">테스트 빌드: 1~100 전판 해금 · 🧊61 · ❔71 · 🔢81 · 조합91</p><div class="grid">${cells}</div><div class="ovBtns"><button class="plain" id="ovClose">닫기</button></div>`);
+  $("ovClose").onclick=closeOverlay;
+  document.querySelectorAll("[data-lv]").forEach(b=>{b.onclick=()=>{level=+b.dataset.lv;dailyDate=null;persist();closeOverlay();setup();};});
+}
+function showClear(isNew){
+  const pic=g.picture;
+  const title=dailyDate?`📅 오늘의 판 ${dailyDate}`:`Level ${level+1}`;
+  openOverlay(`<h2>🎉 클리어!</h2><p class="sub">${title} · ${pic.emoji} ${pic.name} · ${g.theme.name} 배경</p>`
+    +(dailyDate?`<span class="newBadge">${isNew?"📅 오늘의 판 첫 클리어!":"📅 오늘의 판 기록 갱신"}</span>`
+      :(isNew?`<span class="newBadge">📖 도감에 새 그림 추가!</span>`:`<span class="newBadge">📖 도감 기록 갱신</span>`))
+    +`<canvas id="clearCanvas" width="560" height="440" style="margin-top:10px"></canvas>`
+    +`<div class="ovBtns"><button id="ovNext">${dailyDate?"레벨로 돌아가기":"다음 레벨 ▶"}</button><button class="sub2" id="ovBook">📖 도감 보기</button><button class="plain" id="ovClose">판 보기</button></div>`);
+  const cv=$("clearCanvas"),c2=cv.getContext("2d"),board=(g.originalBoard&&g.originalBoard.length?g.originalBoard:HP2.paint(g.level)),cw=cv.width/W,ch=cv.height/H; // v4.0: 오늘의 판도 시작 시 보관한 원본 그림으로 결과 표시
+  c2.fillStyle="#fff6e3";c2.fillRect(0,0,cv.width,cv.height);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=board[y*W+x];if(!c)continue;
+    c2.fillStyle=COLORS[c];c2.beginPath();c2.roundRect(x*cw+1,y*ch+1,cw-2,ch-2,4);c2.fill();
+    c2.fillStyle="rgba(40,25,15,.55)";c2.font=`900 ${Math.floor(cw*0.62)}px sans-serif`;
+    }
+  $("ovNext").onclick=()=>{if(dailyDate){dailyDate=null;}else{level++;}persist();closeOverlay();setup();};
+  $("ovBook").onclick=showCollection;
+  $("ovClose").onclick=closeOverlay;
+}
+let tutorialGuide=false; // 첫 출동까지 손가락 안내 (연속 보너스 추천과 별개, 초보 안내)
+function showTutorial(){$("tutorial").classList.add("show");}
+function maybeTutorial(){
+  // 데모는 61판부터 시작하므로 레벨 조건을 걸면 처음 하는 사람이 안내를 못 본다 (동료 피드백 원인)
+  if(!save.tutorialDone)showTutorial();else $("tutorial").classList.remove("show");
+}
+function dismissTutorial(withGuide){
+  save.tutorialDone=true;persist();$("tutorial").classList.remove("show");
+  if(withGuide){tutorialGuide=true;drawCols();setStatus("👆 반짝이는 구멍 햄스터를 눌러보세요!",true);}
+  else tutorialGuide=false;
+}
+const MODE_TEXT={open:"🌿 사방 길이 열려 있어요",sides:"🪵 좌우 울타리! 아래·위 길로만 들어가요",bottom:"🪵 아래 입구만 열렸어요. 블록을 운반해 길을 여세요"};
+let setupBusy=false;
+// v4.7 판 전환 로딩: 생성(특히 61판 이후/오늘의 판 검증 탐색)이 동기 작업이라
+// 로딩 표시를 먼저 그린 뒤 다음 프레임에 생성한다. 표시 없이 멈춘 것처럼 보이지 않게.
+function setup(){
+  if(!dailyDate&&level>=0&&level<100&&!sceneChunkReady(level)){
+    setStatus("🐹 그림 불러오는 중…",true);loadSceneChunk(Math.floor(level/25)*25);return;}
+  if(setupBusy)return;
+  setupBusy=true;paused=true;
+  const el=$("loading");if(el)el.classList.add("show");
+  setStatus("🐹 판 만드는 중…");
+  requestAnimationFrame(()=>setTimeout(()=>{
+    try{setupNow();}finally{
+      setupBusy=false;
+      const el2=$("loading");if(el2)el2.classList.remove("show");
+    }
+  },30));
+}
+function setupNow(){
+  clearPreview(); // 판 전환 시 미리보기 잔류 금지
+  g=dailyDate?HP2.makeDaily(dailyDate):HP2.make(level); W=HP2.W;H=HP2.H;
+  applySceneColors(); // 장면 판 집·헤드폰 색을 로직 팔레트 색으로 (표시/로직 불일치 수정)
+  // v4.1: 울타리가 있는 모드에서는 보드 바깥 여백을 확보해 끝 픽셀을 가리지 않는다
+  $("boardWrap").classList.toggle("fenceSides",g.mode!=="open");
+  $("boardWrap").classList.toggle("fenceTop",g.mode==="bottom");
+  resize();
+  g.originalBoard=g.board.slice(); // v4.0: 플레이 시작 시 원본 그림 보관 (결과 화면 재사용)
+  playCounted=false;runners=[];slotCd={};particles=[];history=[];reserved=new Set();paused=false;hintedCol=-1;hintedPartnerCol=-1;hintStatusUntil=0;streakBlocks=0;lastMilestone=0;progressPrevPct=0;rectCache=null;finishState="";
+  items={hint:3,pickup:1,shuffle:1};pickMode=false;pairDone={};footprints=[];obstacleTold=false;
+  $("fx").innerHTML="";
+  $("fenceLeft").style.display=g.mode==="open"?"none":"block";
+  $("fenceRight").style.display=g.mode==="open"?"none":"block";
+  $("fenceTop").style.display=g.mode==="bottom"?"block":"none";
+  // 배경 테마 교체 (레벨마다)
+  document.body.dataset.theme=g.theme.id;
+  const decorPos=[[4,6],[88,4],[8,34],[90,38],[3,64],[91,70]];
+  $("themeDecor").innerHTML=g.theme.decor.map((e,i)=>
+    `<span style="left:${decorPos[i%decorPos.length][0]}%;top:${decorPos[i%decorPos.length][1]}%">${e}</span>`).join("");
+  $("levelLabel").textContent=dailyDate?`📅 ${dailyDate.slice(5)}`:`Level ${level+1}`;
+  $("modeLabel").textContent=`${dailyDate?"📅 오늘의 판 · ":""}${g.picture.emoji} ${g.picture.name} · ${g.theme.name} 배경 · ${g.tier.name} (예상 ${g.tier.est}) — ${MODE_TEXT[g.mode]}`;
+  $("pauseBtn").textContent="⏸ 일시정지";$("nextBtn").hidden=true;
+  setStatus(level===60?"🧊 얼음 블록 등장! 주변 칸을 지우면 얼음이 녹아요"
+    :level===70?"❔ ? 블록 등장! 길이 닿으면 색이 공개돼요"
+    :level===80?"🔢 숫자 블록 등장! 주변을 지울 때마다 숫자가 줄고 0이면 열려요"
+    :level===90?"🧊❔🔢 세 장애물이 함께 나와요. 여는 순서를 고민해 보세요"
+    :g.tier.special==="smallcheek"?"⭐ 특별판: 볼이 작은 햄스터뿐이에요. 옆길(위 길)을 먼저 열지 고민해 보세요"
+    :g.tier.special==="ribbon"?"⭐ 특별판: 🎀 짝꿍이 많아요. 두 칸을 미리 비워둘지 고민해 보세요"
+    :level>=60?"👇 추천 구멍을 눌러보세요 · 길게 누르면 먹을 영역이 보여요":"집을 눌러 햄스터 떼를 보내세요");drawAll();drawStreak();resetFxState();drawMeta();maybeTutorial();if(typeof markShortcut==="function")markShortcut();
+}
+function setStatus(t,force){if(!force&&performance.now()<hintStatusUntil)return;$("status").textContent=t;}
+function banner(t){const b=$("banner");b.textContent=t;b.classList.add("show");clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>b.classList.remove("show"),1400);}
+// 스냅샷은 왕복 중인 운반 상태까지 포함한다. 안 그러면 마지막 햄스터가
+// 왕복 중일 때 찍힌 left=0 상자가 복원 후 러너 없이 되살아나 대기칸을 영구 점유한다.
+function snapshot(){
+  return JSON.stringify({board:g.board,layers:g.layers,cols:g.cols,slots:g.slots,obstacles:g.obstacles,items,pairDone,
+    runners:runners.map(r=>({slotId:r.slotId,color:r.color,target:r.target,phase:r.phase,t:r.len?r.dist/r.len:0,path:r.path,cap:r.cap,load:r.load,facing:r.facing||1})),
+    reserved:[...reserved]});
+}
+const SPRITES={"side": "data:image/webp;base64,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", "cheek": "data:image/webp;base64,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", "house": "data:image/webp;base64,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"};
+function hamSVG(color,cap,load,front,facing){
+  const c=COLORS[color]; cap=cap||10; load=load||0;
+  const fill=Math.min(1,load/cap);
+  const img=front?SPRITES.cheek:SPRITES.side;
+  const grow=front?1:0.92+fill*0.16;
+  const w=52*grow,h=34*grow,x=(56-w)/2,y=38-h;
+  facing=facing<0?-1:1; // 캐릭터만 반전, 볼 개수 숫자는 항상 정방향
+  const flip=(!front&&false)?` transform="translate(56 0) scale(-1 1)"`:"";
+  const ears=front?[[14.3,9.8],[41.7,9.8]]:[[23.3,10.6]];
+  const band=front?`M14.3 9.8 Q28 -6 41.7 9.8`:`M23.3 10.6 Q29.3 -3 34.3 6.5`;
+  const cups=ears.map(([ex,ey])=>`<ellipse cx="${ex}" cy="${ey}" rx="4.1" ry="5" fill="${c}" stroke="#fff" stroke-width="1.3"/><ellipse cx="${ex}" cy="${ey}" rx="2.1" ry="2.9" fill="#000" opacity=".28"/>`).join("");
+  return `<svg viewBox="0 0 56 40"><ellipse cx="28" cy="37" rx="17" ry="2.6" fill="#000" opacity=".16"/><g class="runnerFacing" transform="translate(28 0) scale(${facing} 1) translate(-28 0)"><g class="charWobble">`
+    +`<path d="${band}" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/><path d="${band}" fill="none" stroke="${c}" stroke-width="3.1" stroke-linecap="round"/>`
+    +`<g${flip}><image href="${img}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"/></g>`
+    +cups+`</g></g>`
+    +(load>0?`<g><rect x="12" y="0.5" width="32" height="11.5" rx="5.75" fill="#fff8e7" stroke="#a9714b" stroke-width="1.2"/><text x="28" y="9.3" text-anchor="middle" font-size="8.6" font-weight="900" fill="#5a3423" font-family="sans-serif">🐹${load}/${cap}</text></g>`:"")
+    +`</svg>`;
+}
+function houseSVG(color,n,symbol,cap,compact){
+  const c=COLORS[color];
+  return `<svg viewBox="0 0 100 88" aria-hidden="true">`
+    +`<ellipse cx="50" cy="83" rx="38" ry="4.5" fill="#1d4e2e" opacity=".22"/>`
+    +`<rect x="70" y="10" width="11" height="18" rx="3" fill="#a9714b"/><rect x="68" y="7" width="15" height="6" rx="3" fill="#8a5a3d"/>`
+    +`<rect x="18" y="36" width="64" height="44" rx="11" fill="${c}"/><rect x="18" y="36" width="64" height="44" rx="11" fill="#fff" opacity=".14"/>`
+    +`<path d="M6 40 L50 8 L94 40 L84 40 L50 17 L16 40 Z" fill="${c}"/><path d="M6 40 L50 8 L94 40 L84 40 L50 17 L16 40 Z" fill="#000" opacity=".28"/>`
+    +`<defs><clipPath id="doorClip${color}"><path d="M34 80 V52 a16 16 0 0 1 32 0 V80 Z"/></clipPath></defs>`
+    +`<path d="M34 80 V52 a16 16 0 0 1 32 0 V80 Z" fill="#4a2c1a"/>`
+    +`<image href="${SPRITES.house}" x="31" y="38" width="38" height="42" preserveAspectRatio="xMidYMax meet" clip-path="url(#doorClip${color})"/>`
+    +(compact
+      ?`<g><rect x="22" y="64" width="56" height="23" rx="11.5" fill="#fff8e7" stroke="#a9714b" stroke-width="2.4"/><text x="50" y="81.5" text-anchor="middle" font-size="19" font-weight="900" fill="#5a3423" font-family="sans-serif">${n}</text></g></svg>`
+      :`<g><rect x="1" y="65" width="98" height="22" rx="11" fill="#fff8e7" stroke="#a9714b" stroke-width="2.2"/><text x="29" y="81.5" text-anchor="middle" font-size="17" font-weight="900" fill="#5a3423" font-family="sans-serif">${n}</text><line x1="50" y1="69" x2="50" y2="83" stroke="#d9b98a" stroke-width="2"/><text x="74" y="80.5" text-anchor="middle" font-size="13" font-weight="900" fill="#5a3423" font-family="sans-serif">🐹${cap||10}</text></g></svg>`);
+}
+// 땅굴 구멍 표시 (2026-12-23 사용자 아이디어: 집 모양 말고 구멍 안에 햄스터).
+// 색 구분은 구멍 테두리 링 색 + 햄스터 헤드폰 색 + 기호 배지, 숫자(몫/용량)는
+// 구멍 아래 배지. 대기칸(slot)은 아래 얼굴 클로즈업으로 구분한다.
+function burrowSVG(color,n,symbol,cap,compact){
+  const c=COLORS[color],clipId="burrowClip"+color+(compact?"c":"f");
+  return `<svg viewBox="0 0 100 88" aria-hidden="true">`
+    +`<ellipse cx="50" cy="84" rx="40" ry="4" fill="#1d4e2e" opacity=".22"/>`
+    +`<ellipse cx="50" cy="60" rx="47" ry="26" fill="#a9714b"/>`
+    +`<ellipse cx="50" cy="56" rx="47" ry="26" fill="#8a5a3d"/>`
+    +`<path d="M4 52 Q26 30 50 30 Q74 30 96 52 Q74 42 50 42 Q26 42 4 52 Z" fill="#57b34a"/>`
+    +`<ellipse cx="50" cy="54" rx="35" ry="25" fill="#2a1608"/>`
+    +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="54" rx="33" ry="23"/></clipPath></defs>`
+    +`<g clip-path="url(#${clipId})"><image href="${SPRITES.house}" x="27" y="20" width="46" height="52" preserveAspectRatio="xMidYMax meet"/></g>`
+    +`<path d="M35 36 Q50 15 65 36" fill="none" stroke="#3d2b1a" stroke-width="9.5" stroke-linecap="round"/>`
+    +`<path d="M35 36 Q50 15 65 36" fill="none" stroke="${c}" stroke-width="6.5" stroke-linecap="round"/>`
+    +`<ellipse cx="35" cy="37" rx="6.8" ry="8.2" fill="${c}" stroke="#3d2b1a" stroke-width="2.2"/><ellipse cx="65" cy="37" rx="6.8" ry="8.2" fill="${c}" stroke="#3d2b1a" stroke-width="2.2"/>`
+    +`<ellipse cx="35" cy="37" rx="2.4" ry="3.4" fill="#000" opacity=".28"/><ellipse cx="65" cy="37" rx="2.4" ry="3.4" fill="#000" opacity=".28"/>`
+    +`<ellipse cx="50" cy="54" rx="35" ry="25" fill="none" stroke="#3d2b1a" stroke-width="13"/>`
+    +`<ellipse cx="50" cy="54" rx="35" ry="25" fill="none" stroke="${c}" stroke-width="9.5"/>`
+    +`<g><circle cx="14" cy="29" r="13" fill="${c}" stroke="#3d2b1a" stroke-width="2.6"/><text x="14" y="35.5" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" stroke="#3d2b1a" stroke-width="2.4" paint-order="stroke" font-family="sans-serif">${symbol||""}</text></g>`
+    +`<path d="M8 62 q2 -9 5 -11 M13 63 q4 -7 8 -8 M92 62 q-2 -9 -5 -11 M87 63 q-4 -7 -8 -8" stroke="#57b34a" stroke-width="2.6" fill="none" stroke-linecap="round"/>`
+    +(compact
+      ?`<g><rect x="22" y="64" width="56" height="23" rx="11.5" fill="${c}" stroke="#3d2b1a" stroke-width="2.4"/><text x="50" y="81.5" text-anchor="middle" font-size="19" font-weight="900" fill="#fff" stroke="#3d2b1a" stroke-width="2.6" paint-order="stroke" font-family="sans-serif">${n}</text></g></svg>`
+      :`<g><rect x="1" y="65" width="98" height="22" rx="11" fill="#fff8e7" stroke="#3d2b1a" stroke-width="2.4"/><path d="M12 65 h38 v22 h-38 a11 11 0 0 1 -11 -11 a11 11 0 0 1 11 -11z" fill="${c}"/><text x="26" y="81.5" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" stroke="#3d2b1a" stroke-width="2.6" paint-order="stroke" font-family="sans-serif">${n}</text><text x="74" y="80.5" text-anchor="middle" font-size="13" font-weight="900" fill="#5a3423" font-family="sans-serif">🐹${cap||10}</text></g></svg>`);
+}
+// 대기판 얼굴 클로즈업 (2026-12-23 사용자 제안: 하우스 모양 말고 클로즈된 얼굴).
+// 빈 칸은 연한 구멍 틀 + ＋, 출동한 칸은 헤드폰 색 링 안 햄스터 얼굴을 크게.
+// 볼주머니가 가득 찬 러너가 있으면 볼빵빵 정면 스프라이트로 바뀐다.
+function slotFaceSVG(color,n,symbol,cap,cheekFull){
+  const c=COLORS[color],clipId="slotFaceClip"+color+(cheekFull?"f":"n");
+  const img=cheekFull?SPRITES.cheek:SPRITES.house;
+  return `<svg viewBox="0 0 100 84" aria-hidden="true">`
+    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="#fff3df"/>`
+    +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="36" rx="36" ry="29"/></clipPath></defs>`
+    +`<g clip-path="url(#${clipId})"><image href="${img}" x="8" y="-20" width="84" height="94" preserveAspectRatio="xMidYMid slice"/></g>`
+    +`<path d="M24 24 Q50 -4 76 24" fill="none" stroke="#3d2b1a" stroke-width="11" stroke-linecap="round"/>`
+    +`<path d="M24 24 Q50 -4 76 24" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round"/>`
+    +`<ellipse cx="24" cy="26" rx="7.8" ry="9.5" fill="${c}" stroke="#3d2b1a" stroke-width="2.4"/><ellipse cx="76" cy="26" rx="7.8" ry="9.5" fill="${c}" stroke="#3d2b1a" stroke-width="2.4"/>`
+    +`<ellipse cx="24" cy="26" rx="2.8" ry="4" fill="#000" opacity=".28"/><ellipse cx="76" cy="26" rx="2.8" ry="4" fill="#000" opacity=".28"/>`
+    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="none" stroke="#3d2b1a" stroke-width="11"/>`
+    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="none" stroke="${c}" stroke-width="8"/>`
+    +`<g><circle cx="15" cy="16" r="13" fill="${c}" stroke="#3d2b1a" stroke-width="2.6"/><text x="15" y="22.5" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" stroke="#3d2b1a" stroke-width="2.4" paint-order="stroke" font-family="sans-serif">${symbol||""}</text></g>`
+    +(cheekFull?`<g><rect x="58" y="2" width="40" height="17" rx="8.5" fill="#ff8fb3" stroke="#fff" stroke-width="2"/><text x="78" y="14.5" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fff" font-family="sans-serif">볼빵빵</text></g>`:"")
+    +`<g><rect x="1" y="59" width="98" height="24" rx="12" fill="#fff8e7" stroke="#3d2b1a" stroke-width="2.4"/><path d="M13 59 h37 v24 h-37 a12 12 0 0 1 -12 -12 a12 12 0 0 1 12 -12z" fill="${c}"/><text x="26" y="77.5" text-anchor="middle" font-size="20" font-weight="900" fill="#fff" stroke="#3d2b1a" stroke-width="2.8" paint-order="stroke" font-family="sans-serif">${n}</text><text x="74" y="76.5" text-anchor="middle" font-size="15" font-weight="900" fill="#5a3423" font-family="sans-serif">🐹${cap||10}</text></g></svg>`;
+}
+function emptySlotSVG(){
+  return `<svg viewBox="0 0 100 88" aria-hidden="true">`
+    +`<ellipse cx="50" cy="44" rx="40" ry="34" fill="#ffffff55"/>`
+    +`<ellipse cx="50" cy="46" rx="30" ry="23" fill="#00000022"/>`
+    +`<ellipse cx="50" cy="44" rx="40" ry="34" fill="none" stroke="#ffffffcc" stroke-width="4" stroke-dasharray="7 6"/>`
+    +`<text x="50" y="58" text-anchor="middle" font-size="34" font-weight="900" fill="#ffffffdd" font-family="sans-serif">＋</text></svg>`;
+}
+function mysteryBurrowSVG(){
+  return `<svg viewBox="0 0 100 88" aria-hidden="true">`
+    +`<ellipse cx="50" cy="60" rx="47" ry="26" fill="#8d8578"/>`
+    +`<ellipse cx="50" cy="56" rx="47" ry="26" fill="#6f675c"/>`
+    +`<ellipse cx="50" cy="54" rx="35" ry="25" fill="#241a12"/>`
+    +`<ellipse cx="50" cy="54" rx="35" ry="25" fill="none" stroke="#9aa3b2" stroke-width="6.5"/>`
+    +`<text x="50" y="68" text-anchor="middle" font-size="36" font-weight="900" fill="#fff" font-family="sans-serif">?</text></svg>`;
+}
+const RUNNER_PX_PER_SEC=450; // v3.1 초반 수준으로 상향 (빈 볼 430~470). 2배속 아이템은 그대로 2배
+function gridPos(gx,gy){
+  const r=rectCache||measureRects();
+  // 판 바깥 경로는 화면 밖으로 나가지 않게 판 가장자리에 붙인다
+  const x=gx<0?r.cx+3:gx>=W?r.cx+r.cw-3:r.cx+(gx+0.5)*r.cw/W;
+  const y=gy<0?r.cy+3:r.cy+(gy+0.5)*r.ch/H;
+  return {x,y};
+}
+function polyline(points){
+  const cum=[0];let len=0;
+  for(let i=1;i<points.length;i++){
+    len+=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);
+    cum.push(len);
+  }
+  return {points,cum,len:Math.max(len,1)};
+}
+function posAt(line,dist){
+  // v3.3: 같은 칸의 다음 겹을 집으면 경로가 한 점뿐이라 points[1]이 없다.
+  // 닷찌 v3.2 검수 재현(7판 첫 픽업 후 매 프레임 TypeError) 수정 — 제자리 좌표 반환.
+  if(line.points.length<2){
+    const p=line.points[0]||{x:0,y:0};
+    return {x:p.x,y:p.y,dx:0,dy:0};
+  }
+  const d=Math.max(0,Math.min(line.len,dist));
+  let i=1;while(i<line.cum.length-1&&line.cum[i]<d)i++;
+  const segLen=line.cum[i]-line.cum[i-1]||1;
+  const f=(d-line.cum[i-1])/segLen;
+  const a=line.points[i-1],b=line.points[i];
+  return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,dx:b.x-a.x,dy:b.y-a.y};
+}
+function makeRunner(slotId,color,target,phase,t,path,cap,load,facing){
+  const el=document.createElement("div");el.className="runner";
+  cap=cap||10; load=load||0;
+  facing=facing<0?-1:1;
+  el.innerHTML=hamSVG(color,cap,load,(phase==="back"||phase==="wait")&&load>0,facing);
+  const sc=HP2.cheekScale(cap,load);
+  el.style.width=(62*sc)+"px";el.style.height=(45*sc)+"px";
+  el.style.margin=(-22*sc)+"px 0 0 "+(-31*sc)+"px";
+  el.querySelector("svg").style.width=(62*sc)+"px";
+  el.querySelector("svg").style.height=(45*sc)+"px";
+  $("fx").appendChild(el);
+  const gridPath=path||HP2.findPath(g.board,target,g.mode);
+  const hole=holePos(), targetPos=arenaPos(target);
+  const goPoints=gridPath?[hole,...gridPath.map(p=>gridPos(p.x,p.y))]:[hole,targetPos];
+  const goLine=polyline(goPoints);
+  const backLine=polyline([...goPoints].reverse());
+  const line=phase==="back"?backLine:goLine;
+  return {el,slotId,color,target,phase:phase||"go",path:gridPath,cap,load,facing,
+    goLine,backLine,line,len:line.len,dist:(t||0)*line.len,
+    from:hole,to:targetPos,trail:0};
+}
+function refreshRunnerSVG(r){
+  r.el.innerHTML=hamSVG(r.color,r.cap,r.load,((r.phase==="back"||r.phase==="wait")&&r.load>0)||(r.frontUntil&&Date.now()<r.frontUntil),r.facing||1); // 귀환 내내 볼빵빵 정면샷
+  const sc=HP2.cheekScale(r.cap,r.load);
+  r.el.style.width=(62*sc)+"px";r.el.style.height=(45*sc)+"px";
+  r.el.style.margin=(-22*sc)+"px 0 0 "+(-31*sc)+"px";
+  const svg=r.el.querySelector("svg");
+  svg.style.width=(62*sc)+"px";svg.style.height=(45*sc)+"px";
+}
+// 요청 수 0인데 왕복 햄스터도 없는 대기칸은 자동 해제 (영구 점유 방지 가드)
+function releaseStuckSlots(){
+  g.slots=g.slots.map(box=>
+    box&&box.left<=0&&!runners.some(r=>r.slotId===box.id)?null:box);
+}
+function restore(s){
+  const o=JSON.parse(s);g.board=o.board;if(o.layers)g.layers=o.layers;g.cols=o.cols;g.slots=o.slots;if(o.obstacles)g.obstacles=o.obstacles;if(o.items)items=o.items;pairDone=o.pairDone||{};pickMode=false;footprints=[];
+  particles=[];$("fx").innerHTML="";
+  runners=(o.runners||[]).map(r=>makeRunner(r.slotId,r.color,r.target,r.phase,r.t,r.path,r.cap,r.load,r.facing));
+  reserved=new Set(o.reserved||runners.filter(r=>r.phase==="go").map(r=>r.target));
+  releaseStuckSlots();resetFxState();
+}
+
+function cellW(){return canvas.width/W;}
+function cellH(){return canvas.height/H;}
+function cellSize(){return Math.min(cellW(),cellH());}
+function resize(){
+  // 보드를 화면 폭 가득, 세로로 길게 채운다. 그림은 이 비율로 크롭해
+  // 표시하므로 픽셀이 크게 보인다 (로직 판 W×H와 셀 매핑은 불변).
+  const bw=$("boardWrap"),bcs=getComputedStyle(bw);
+  const wAvail=bw.clientWidth-parseFloat(bcs.paddingLeft)-parseFloat(bcs.paddingRight);
+  const hAvail=bw.clientHeight-parseFloat(bcs.paddingTop)-parseFloat(bcs.paddingBottom);
+  const w=Math.max(120,wAvail),dpr=Math.min(2,window.devicePixelRatio||1);
+  const h=Math.max(w*H/W,Math.min(hAvail>40?hAvail:w*H/W,w*1.3));
+  canvas.width=w*dpr;canvas.height=h*dpr;
+  canvas.style.width=w+"px";canvas.style.height=h+"px";
+  rectCache=null;
+}
+// v5.2 스티치 질감: 칸 하나를 2x2 작은 스티치로 나눠 잘은 픽셀 느낌을 내고,
+// 세로 그라데이션 음영(위 밝게/아래 진하게)으로 하늘 같은 깊이를 만든다.
+// 색 판정(로직)은 그대로라 검증된 판이 깨지지 않는다.
+const shadeCache={};
+function shade(hex,f){
+  const k=hex+"|"+f.toFixed(2);
+  if(shadeCache[k])return shadeCache[k];
+  const n=parseInt(hex.slice(1),16);
+  const ch=v=>Math.max(0,Math.min(255,Math.round(f<1?v*f:v+(255-v)*(f-1))));
+  return shadeCache[k]=`rgb(${ch(n>>16&255)},${ch(n>>8&255)},${ch(n&255)})`;
+}
+function drawBlockCell(x,y,c,lay){
+  // v5.2 표시 레이어 (로직 색 불변): 로직 1칸을 3x3 서브칸으로 나눠
+  // 같은 색상 계열 안에서만 명암을 입힌다 — 세로 그라데이션 + 경계 베벨
+  // (위/왼쪽 경계는 밝게, 아래/오른쪽 경계는 어둡게) + 미세 디더링.
+  // 음영은 shade()의 RGB 배율이라 색상(hue)이 바뀌지 않아 먹는 색과 혼동되지 않는다.
+  const cw=cellW(),ch=cellH(),base=COLORS[c];
+  const grad=1.16-0.34*(H>1?y/(H-1):0); // 위 밝게 -> 아래 진하게 (하늘 그라데이션 체감)
+  const nb=(dx,dy)=>{const nx=x+dx,ny=y+dy;return (nx<0||ny<0||nx>=W||ny>=H)?null:g.board[ny*W+nx];};
+  const edgeT=nb(0,-1)!==c, edgeB=nb(0,1)!==c, edgeL=nb(-1,0)!==c, edgeR=nb(1,0)!==c;
+  const subx=cw/3,suby=ch/3;
+  for(let sy=0;sy<3;sy++)for(let sx=0;sx<3;sx++){
+    let f=grad*(1+ (1-sy)*0.045 + (1-sx)*0.02);       // 칸 안에서도 위/왼쪽이 밝은 입체감
+    if(sy===0&&edgeT)f*=1.13; if(sy===2&&edgeB)f*=0.86; // 경계 베벨
+    if(sx===0&&edgeL)f*=1.07; if(sx===2&&edgeR)f*=0.93;
+    if(((x*3+sx)+(y*3+sy))%2===0)f*=1.025; else f*=0.985; // 디더링 (스티치 결)
+    ctx.fillStyle=shade(base,f);
+    const px=(x*3+sx)*subx,py=(y*3+sy)*suby,p=Math.max(0.25,Math.min(subx,suby)*0.05);
+    ctx.beginPath();ctx.roundRect(px+p,py+p,subx-2*p,suby-2*p,Math.min(subx,suby)*0.3);ctx.fill();
+  }
+  // 스티치 하이라이트 점 (칸 왼쪽 위)
+  ctx.fillStyle="rgba(255,255,255,.30)";
+  ctx.beginPath();ctx.arc(x*cw+cw*0.3,y*ch+ch*0.26,Math.max(0.5,cw*0.09),0,7);ctx.fill();
+}
+// 색이 다른 이웃과의 경계에만 외곽선을 그어 주인공/영역이 또렷하게 갈린다.
+// 같은 색끼리는 선이 없어 영역이 부드럽게 이어진다.
+function drawColorEdges(){
+  const cs=cellSize(),cw=cellW(),ch=cellH();
+  ctx.strokeStyle="rgba(43,28,18,.55)";ctx.lineWidth=Math.max(0.8,cs*0.09);ctx.lineCap="round";
+  ctx.beginPath();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const c=g.board[y*W+x];if(!c)continue;
+    const hidden=i=>g.obstacles&&(g.obstacles[i]==="q"||typeof g.obstacles[i]==="number");
+    if(hidden(y*W+x))continue;
+    if(x+1<W&&g.board[y*W+x+1]!==c&&!hidden(y*W+x+1)){ctx.moveTo((x+1)*cw,y*ch);ctx.lineTo((x+1)*cw,(y+1)*ch);}
+    if(y+1<H&&g.board[(y+1)*W+x]!==c&&!hidden((y+1)*W+x)){ctx.moveTo(x*cw,(y+1)*ch);ctx.lineTo((x+1)*cw,(y+1)*ch);}
+  }
+  ctx.stroke();
+}
+// 픽셀 식별 보조: 장면 판에서 로직 색이 다른 경계에만 아주 옅은 흰 선.
+// 옛 진한 갈색 외곽선(그림을 미로처럼 쪼갬)으로 돌아가지 않는 수준으로만.
+// ?edges=0 으로 끄고 전/후 비교할 수 있다. 기본값은 켬 — 픽셀 색을
+// 정확히 알아보기 어렵다는 실기기 피드백(2026-12-23) 대응.
+const SHOW_CELL_EDGES=typeof location==="undefined"||!/[?&]edges=0/.test(location.search);
+function drawSceneCellEdges(){
+  if(!SHOW_CELL_EDGES)return;
+  const cw=cellW(),ch=cellH();
+  ctx.strokeStyle="rgba(255,255,255,.22)";ctx.lineWidth=1;ctx.lineCap="round";
+  ctx.beginPath();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const c=g.board[y*W+x];if(!c)continue;
+    const hidden=i=>g.obstacles&&(g.obstacles[i]==="q"||typeof g.obstacles[i]==="number");
+    if(hidden(y*W+x))continue;
+    if(x+1<W&&g.board[y*W+x+1]!==c&&!hidden(y*W+x+1)){ctx.moveTo((x+1)*cw,y*ch);ctx.lineTo((x+1)*cw,(y+1)*ch);}
+    if(y+1<H&&g.board[(y+1)*W+x]!==c&&!hidden((y+1)*W+x)){ctx.moveTo(x*cw,(y+1)*ch);ctx.lineTo((x+1)*cw,(y+1)*ch);}
+  }
+  ctx.stroke();
+}
+// v5.2 장애물 칸 그리기: 얼음=원래 색 위에 얼음막+금, ?=회색 물음표(색 숨김), 숫자=파란 칸+숫자(색 숨김)
+function drawObstacleCell(x,y){
+  const cs=cellSize(),cw=cellW(),ch=cellH(),o=g.obstacles?g.obstacles[y*W+x]:null;
+  if(!o)return false;
+  if(o==="ice"){
+    if(!g.display)drawBlockCell(x,y,g.board[y*W+x],1);
+    // 얼음: Y자 금으로 보이지 않게 눈꽃(6방향) 표시 + 진한 얼음색 테두리.
+    // 주변 칸을 지우면 녹는다 (범례·61판 안내 문구와 같은 표시).
+    ctx.fillStyle="rgba(125,211,252,.80)";ctx.beginPath();ctx.roundRect(x*cw+cw*0.04,y*ch+ch*0.04,cw*0.92,ch*0.92,cs*0.22);ctx.fill();
+    ctx.strokeStyle="rgba(224,242,254,.98)";ctx.lineWidth=Math.max(1,cs*0.10);ctx.stroke();
+    ctx.strokeStyle="rgba(255,255,255,.98)";ctx.lineWidth=Math.max(1,cs*0.09);ctx.lineCap="round";
+    {const cx=(x+0.5)*cw,cy=(y+0.5)*ch,r=Math.min(cw,ch)*0.30;ctx.beginPath();
+     for(let k=0;k<3;k++){const a=k*Math.PI/3+Math.PI/6;
+       ctx.moveTo(cx-Math.cos(a)*r,cy-Math.sin(a)*r);ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
+     ctx.stroke();}
+    return true;
+  }
+  if(o==="q"){
+    ctx.fillStyle="#8d99ae";ctx.beginPath();ctx.roundRect(x*cw+cw*0.05,y*ch+ch*0.05,cw*0.9,ch*0.9,cs*0.24);ctx.fill();
+    ctx.fillStyle="#ffffff";ctx.font="900 "+Math.max(8,cs*0.95)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText("?",(x+0.5)*cw,(y+0.54)*ch);
+    return true;
+  }
+  // 숫자 블록
+  ctx.fillStyle="#2b50e0";ctx.beginPath();ctx.roundRect(x*cw+cw*0.05,y*ch+ch*0.05,cw*0.9,ch*0.9,cs*0.24);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.35)";ctx.beginPath();ctx.arc(x*cw+cw*0.34,y*ch+ch*0.3,cs*0.16,0,7);ctx.fill();
+  ctx.fillStyle="#ffffff";ctx.font="900 "+Math.max(8,cs*0.95)+"px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(String(o),(x+0.5)*cw,(y+0.54)*ch);
+  return true;
+}
+// 장면 표시 레이어: 로직 1칸 = 표시 2x2 서브칸. 먹는 색 판정은 로직 판 그대로.
+// 팔레트는 상한을 둔 채도/대비 보정만 한다 (일괄 강한 보정은 원작 색을 뭉갠다 — Codex 검수).
+//
+// 표시 색/로직 색 불일치 수정 (2026-12-23 실기기 지적: "다른색 픽셀인데 그냥 들고 가넹"):
+// 표시 40색을 그대로 그리면 로직 색과 hue가 60도 이상 다른 서브칸이 61판 기준 7%,
+// 집 색(고정 COLORS 문자) 기준으로는 20도 이상 다른 서브칸이 48.7%였다.
+// 그래서 (1) 서브칸 hue를 로직 색 hue ±25도 안으로 구속하고 명도/채도만 살리며,
+// (2) 장면 판에서는 집·헤드폰 색 자체를 로직 팔레트 색으로 맞춘다 (applySceneColors).
+// 미리보기 하이라이트만으로는 상시 화면에서 다른 색으로 보이는 픽셀이 그대로 남는다.
+const displayPalCache=new WeakMap();
+function enhancedPalette(d){
+  let p=displayPalCache.get(d);if(p)return p;
+  p=d.palette.map(hex=>{
+    const n=parseInt(hex.slice(1),16);let r=n>>16&255,gg=n>>8&255,b=n&255;
+    const mean=(r+gg+b)/3,SAT=1.22,CON=1.07;
+    const f=v=>Math.max(0,Math.min(255,Math.round(128+((mean+(v-mean)*SAT)-128)*CON)));
+    return [f(r),f(gg),f(b)];
+  });
+  displayPalCache.set(d,p);return p;
+}
+function rgbToHsv(r,g,b){
+  r/=255;g/=255;b/=255;
+  const mx=Math.max(r,g,b),mn=Math.min(r,g,b),df=mx-mn;
+  let h=0;
+  if(df>0){
+    if(mx===r)h=((g-b)/df)%6; else if(mx===g)h=(b-r)/df+2; else h=(r-g)/df+4;
+    h*=60; if(h<0)h+=360;
+  }
+  return [h,mx?df/mx:0,mx];
+}
+function hsvToRgb(h,s,v){
+  const c=v*s,x=c*(1-Math.abs(((h/60)%2)-1)),m=v-c;
+  let r=0,g=0,b=0;
+  if(h<60){r=c;g=x;}else if(h<120){r=x;g=c;}else if(h<180){g=c;b=x;}
+  else if(h<240){g=x;b=c;}else if(h<300){r=x;b=c;}else{r=c;b=x;}
+  return [Math.round((r+m)*255),Math.round((g+m)*255),Math.round((b+m)*255)];
+}
+// 로직 색 계열로 구속한 서브칸 색. (표시 색 idx × 로직 문자) 단위 캐시.
+const constrainedCache=new WeakMap();
+function constrainedColor(d,letter,dispIdx){
+  let cache=constrainedCache.get(d);
+  if(!cache){cache={};constrainedCache.set(d,cache);}
+  const key=letter+"|"+dispIdx;
+  if(cache[key])return cache[key];
+  const dc=enhancedPalette(d)[dispIdx];
+  const li=d.map?d.map.indexOf(letter):-1;
+  if(li<0||!d.lp)return cache[key]=`rgb(${dc[0]},${dc[1]},${dc[2]})`;
+  const ref=d.lp[li];
+  const [dh,ds,dv]=rgbToHsv(dc[0],dc[1],dc[2]);
+  const [rh,rs]=rgbToHsv(ref[0],ref[1],ref[2]);
+  let nh,ns;
+  if(rs<0.3){ // 크림·검정처럼 채도 낮은 로직 색: hue를 로직 쪽으로 붙이고 채도를 눌러 틴트만 남긴다
+    nh=rh; ns=Math.min(ds,rs+0.18);
+  }else{
+    let diff=((dh-rh+540)%360)-180;
+    diff=Math.max(-25,Math.min(25,diff));
+    nh=(rh+diff+360)%360;
+    ns=ds*0.55+rs*0.45; // 명암 디테일은 유지하되 채도는 로직 색 쪽으로 당긴다
+    if(dv<=0.97)ns=Math.max(ns,Math.min(rs,0.42)); // 옅은 회색으로 보여 색을 못 알아보는 것 방지
+  }
+  const [r,g,b]=hsvToRgb(nh,ns,dv);
+  return cache[key]=`rgb(${r},${g},${b})`;
+}
+function drawDisplayCell(x,y){
+  // 보드 표시 비율에 맞게 그림을 중앙 크롭하되, 표시 원본(90×70) 픽셀을
+  // 전부 그린다. 로직 셀 매핑과 hue 구속(±25도)은 그대로다.
+  // 옛 방식은 로직 1칸당 2×2 점 샘플만 찍어, 로직이 45×35인 61~100판은
+  // 원본과 같았지만 28×22인 1~6판은 원본 픽셀의 39%만 남아 그림이 뭉개졌다
+  // (10판 58%, 30판 88%). 칸에 걸친 원본 픽셀을 겹친 면적만큼 그려 복원한다.
+  const cw=cellW(),ch=cellH(),d=g.display,letter=g.board[y*W+x];
+  const canvasAspect=canvas.width/canvas.height,dispAspect=d.w/d.h;
+  let srcW=d.w,srcH=d.h,ox=0,oy=0;
+  if(canvasAspect<dispAspect){srcW=d.h*canvasAspect;ox=(d.w-srcW)/2;}
+  else{srcH=d.w/canvasAspect;oy=(d.h-srcH)/2;}
+  const sx0=ox+x/W*srcW,sx1=ox+(x+1)/W*srcW,sy0=oy+y/H*srcH,sy1=oy+(y+1)/H*srcH;
+  for(let dy=Math.floor(sy0);dy<Math.ceil(sy1);dy++){
+    if(dy<0||dy>=d.h)continue;
+    const py=y*ch+(Math.max(dy,sy0)-sy0)/(sy1-sy0)*ch;
+    const ph=(Math.min(dy+1,sy1)-Math.max(dy,sy0))/(sy1-sy0)*ch;
+    for(let dx=Math.floor(sx0);dx<Math.ceil(sx1);dx++){
+      if(dx<0||dx>=d.w)continue;
+      const px=x*cw+(Math.max(dx,sx0)-sx0)/(sx1-sx0)*cw;
+      const pw=(Math.min(dx+1,sx1)-Math.max(dx,sx0))/(sx1-sx0)*cw;
+      ctx.fillStyle=constrainedColor(d,letter,d.rows[dy][dx]);
+      ctx.fillRect(px,py,pw+0.5,ph+0.5);
+    }
+  }
+}
+// 장면 판에서는 집·헤드폰 색을 로직 팔레트 실제 색으로 맞춘다.
+// 고정 COLORS 문자로 매핑하면 슬레이트색이 진보라 집이 되는 등 집 색과 그림이 어긋난다.
+// 비장면 판으로 돌아가면 원래 색으로 복원한다. 로직(문자 판정)은 불변.
+const ORIG_COLORS={...COLORS}, ORIG_NAMES={...NAMES};
+function sceneColorName(rgb){
+  const [h,s,v]=rgbToHsv(rgb[0],rgb[1],rgb[2]);
+  if(v<0.22)return "검정";
+  if(s<0.14)return v>0.85?"흰색":"회색";
+  if(s<0.32&&v>0.75)return "크림";
+  if(h<12||h>=345)return v<0.45?"자주":"빨강";
+  if(h<38)return v<0.5?"갈색":"주황";
+  if(h<68)return "노랑";
+  if(h<95)return "연두";
+  if(h<155)return "초록";
+  if(h<185)return "청록";
+  if(h<205)return "하늘";
+  if(h<255)return v<0.45?"남색":"파랑";
+  if(h<295)return "보라";
+  return "분홍";
+}
+function applySceneColors(){
+  for(const L in ORIG_COLORS){COLORS[L]=ORIG_COLORS[L];NAMES[L]=ORIG_NAMES[L];}
+  const d=g&&g.display;
+  if(d&&d.lp&&d.map){
+    d.map.forEach((letter,i)=>{
+      const [r,gg,b]=d.lp[i];
+      COLORS[letter]="#"+[r,gg,b].map(v=>v.toString(16).padStart(2,"0")).join("");
+      NAMES[letter]=sceneColorName(d.lp[i]); // 상태 문구 색 이름도 실제 색과 맞춘다
+    });
+  }
+}
+// 먹을 영역 미리보기: 집을 길게 누르거나 힌트를 쓰면 그 로직 색 칸을 표시한다.
+// 지금 닿는 칸은 밝은 테두리+흰 틴트, 아직 못 닿는 칸은 어둡게 눌러 구분한다.
+// ?/숫자 숨김 칸은 색을 드러내지 않는다.
+function drawPreviewOverlay(){
+  if(!previewColors||!previewColors.size||!g)return;
+  const cs=cellSize(),cw=cellW(),ch=cellH(),acc=HP2.accessible(g.board,g.mode,g.obstacles);
+  // 안내 강화: 미리보기 색이 아닌 영역 전체를 어둡게 눌러, 그 색 영역만
+  // 그림에서 또렷이 드러나게 한다. 닿는 칸은 밝게+굵은 노란 테두리,
+  // 아직 못 닿는 같은 색 칸은 눌린 채로 구분. ?/숫자 숨김은 드러내지 않음.
+  ctx.fillStyle="rgba(12,14,38,.38)";ctx.fillRect(0,0,canvas.width,canvas.height);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x,c=g.board[i];if(!c||!previewColors.has(c))continue;
+    const o=g.obstacles&&g.obstacles[i];
+    if(o==="q"||typeof o==="number")continue;
+    if(g.display){drawDisplayCell(x,y);if(o)drawObstacleCell(x,y);}
+    else if(!drawObstacleCell(x,y))drawBlockCell(x,y,c,g.layers?g.layers[i]:1);
+    if(acc.has(i)){
+      ctx.fillStyle="rgba(255,210,63,.42)";ctx.fillRect(x*cw,y*ch,cw,ch);
+      ctx.strokeStyle="rgba(255,210,63,.98)";ctx.lineWidth=Math.max(1.6,cs*0.18);
+      ctx.strokeRect(x*cw+cw*0.05,y*ch+ch*0.05,cw*0.9,ch*0.9);
+    }else{
+      ctx.fillStyle="rgba(20,16,40,.38)";ctx.fillRect(x*cw,y*ch,cw,ch);
+    }
+  }
+}
+function drawBoard(){
+  if(!g)return; // v4.7 로딩 중(첫 판 생성 전) resize 방어
+  const cs=cellSize(),cw=cellW(),ch=cellH();ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
+  const openPath=HP2.reachableEmpty(g.board,g.mode);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const c=g.board[y*W+x];
+    if(!c){
+      // 열린 길: 블록 팔레트에 없는 연한 시안으로 확실히 구분 (흙길 색 아님).
+      // 닫힌(닿지 않는) 빈 칸: 회색으로 구분.
+      if(openPath.has(y*W+x)){
+        ctx.fillStyle="#efe6d0";ctx.fillRect(x*cw,y*ch,cw+0.5,ch+0.5);
+        ctx.strokeStyle="rgba(160,130,80,.35)";ctx.lineWidth=Math.max(1,cs*0.07);
+        ctx.strokeRect(x*cw+cw*0.14,y*ch+ch*0.14,cw*0.72,ch*0.72);
+        ctx.fillStyle="rgba(160,130,80,.4)";
+        ctx.beginPath();ctx.arc((x+0.5)*cw,(y+0.5)*ch,cs*0.09,0,7);ctx.fill();
+      }else{
+        ctx.fillStyle="#c3ccd9";ctx.fillRect(x*cw,y*ch,cw+0.5,ch+0.5);
+        ctx.strokeStyle="rgba(90,105,130,.5)";ctx.lineWidth=Math.max(1,cs*0.06);
+        ctx.beginPath();ctx.moveTo(x*cw+cw*0.2,y*ch+ch*0.8);ctx.lineTo(x*cw+cw*0.8,y*ch+ch*0.2);ctx.stroke();
+      }
+      continue;
+    }
+    if(g.display){drawDisplayCell(x,y);if(g.obstacles&&g.obstacles[y*W+x])drawObstacleCell(x,y);}
+    else if(!drawObstacleCell(x,y))drawBlockCell(x,y,c,g.layers?g.layers[y*W+x]:1);
+  }
+  // 장면 판은 진한 로직 경계 외곽선을 그리지 않는다 — 양자화 경계가 그림을
+  // 미로처럼 쪼개 뭔지 알아볼 수 없게 만든다 (2026-12-22 실기기 판정).
+  // 대신 색이 다른 경계에만 옅은 흰 선으로 픽셀 식별만 돕는다 (2026-12-23).
+  if(g.display)drawSceneCellEdges();else drawColorEdges();
+  drawPreviewOverlay();
+}
+function clearCell(i){
+  // 겹이 남았으면 얇아진 블록으로 다시 그리고, 다 사라지면 열린 길(연한 시안)이 된다
+  const cs=cellSize(),cw=cellW(),ch=cellH(),x=i%W,y=Math.floor(i/W);
+  if(g.board[i]){
+    // 겹이 남은 블록: 그 칸만 얇아진 모습으로 다시 그린다 (전체 다시 그리기 방지)
+    ctx.fillStyle="#ffffff";ctx.fillRect(x*cw,y*ch,cw+0.5,ch+0.5);
+    if(g.display){drawDisplayCell(x,y);if(g.obstacles&&g.obstacles[i])drawObstacleCell(x,y);}
+    else if(!drawObstacleCell(x,y))drawBlockCell(x,y,g.board[i],g.layers?g.layers[i]:1);
+    // 겹이 벗겨진 순간 테두리 반짝임 — 그림이 드러나는 느낌
+    ctx.strokeStyle="rgba(255,210,63,.95)";ctx.lineWidth=Math.max(1.4,cs*0.1);
+    ctx.beginPath();ctx.roundRect(x*cw+cw*0.08,y*ch+ch*0.08,cw*0.84,ch*0.84,cs*0.2);ctx.stroke();
+    if(g.display)drawSceneCellEdges();
+    if(previewColors)previewDirty=true;
+    return;
+  }
+  ctx.fillStyle="#efe6d0";ctx.fillRect(x*cw,y*ch,cw+0.5,ch+0.5);
+  ctx.strokeStyle="rgba(160,130,80,.35)";ctx.lineWidth=Math.max(1,cs*0.07);
+  ctx.strokeRect(x*cw+cw*0.14,y*ch+ch*0.14,cw*0.72,ch*0.72);
+  ctx.fillStyle="rgba(160,130,80,.4)";
+  ctx.beginPath();ctx.arc((x+0.5)*cw,(y+0.5)*ch,cs*0.09,0,7);ctx.fill();
+  if(g.display)drawSceneCellEdges();
+  if(previewColors){ // 미리보기 어둠막에 밝은 구멍이 뚫리지 않게 그 칸만 다시 눌러 둔다
+    ctx.fillStyle="rgba(12,14,38,.38)";ctx.fillRect(x*cw,y*ch,cw+0.5,ch+0.5);
+    previewDirty=true;
+  }
+}
+function remaining(){return g.layers?g.layers.reduce((a,n)=>a+n,0):g.board.filter(Boolean).length;}
+function slotPickable(box){
+  return pickMode&&box&&box.left>0&&!box.pair&&!runners.some(r=>r.slotId===box.id);
+}
+
+// v4.1: 짝꿍 두 집을 리본 줄로 직접 연결한다 (열 당김/스크롤에도 따라감).
+// 열 영역과 대기칸 영역에 각각 SVG 오버레이를 두고, data-pair가 같은 집끼리 잇는다.
+let linkAnimUntil=0;
+function drawRibbonLinks(){
+  [["slots","slotLinks"],["cols","colLinks"]].forEach(([hostId,svgId])=>{
+    const host=$(hostId),svg=$(svgId);if(!host||!svg)return;
+    const wrap=host.parentElement,wr=wrap.getBoundingClientRect();
+    svg.setAttribute("viewBox",`0 0 ${Math.max(1,wrap.clientWidth)} ${Math.max(1,wrap.clientHeight)}`);
+    const groups={};
+    host.querySelectorAll("[data-pair]").forEach(el=>{
+      (groups[el.dataset.pair]=groups[el.dataset.pair]||[]).push(el);
+    });
+    let out="";
+    Object.values(groups).forEach(els=>{
+      if(els.length!==2)return;
+      const pts=els.map(el=>{
+        const r=el.getBoundingClientRect();
+        return {x:r.left-wr.left+r.width/2,y:r.top-wr.top+Math.min(20,r.height*0.3)};
+      });
+      const [a,b]=pts,dist=Math.hypot(b.x-a.x,b.y-a.y);
+      // 같은 열 위아래면 옆으로, 나란하면 위로 볼록하게 — 집 숫자를 가리지 않게
+      const vertical=Math.abs(b.x-a.x)<30;
+      const cx=(a.x+b.x)/2+(vertical?Math.min(52,26+dist*0.16):0);
+      const cy=(a.y+b.y)/2-(vertical?0:Math.min(48,20+dist*0.22));
+      const d=`M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+      const hx=(a.x+2*cx+b.x)/4,hy=(a.y+2*cy+b.y)/4;
+      out+=`<path class="linkUnder" d="${d}"/><path class="linkLine" d="${d}"/>`
+        +`<circle class="linkKnot" cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="5.5"/>`
+        +`<circle class="linkKnot" cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="5.5"/>`
+        +`<text class="linkHeart" x="${hx.toFixed(1)}" y="${hy.toFixed(1)}">🎀</text>`;
+    });
+    svg.innerHTML=out;
+  });
+}
+function drawSlots(){
+  $("slots").innerHTML=g.slots.map((box,i)=>{
+    if(!box)return `<div class="slot empty" aria-label="빈 대기 칸">${emptySlotSVG()}</div>`;
+    const slotRunners=runners.filter(r=>r.slotId===box.id);
+    const carrying=slotRunners.reduce((a,r)=>a+r.load,0);
+    const cheekFull=slotRunners.some(r=>r.load>0&&r.load>=(r.cap||box.cap||10));
+    const pick=slotPickable(box);
+    return `<button type="button" class="slot${pick?" pickable":""}${box.pair?" ribbon":""}" data-slot="${i}"${box.pair?` data-pair="${box.pair}"`:""} ${pick?"":"disabled"} title="${NAMES[box.c]} 볼주머니 ${box.cap||10}개${box.pair?" 🎀 짝꿍":""}" aria-label="${NAMES[box.c]} 대기 햄스터 남은 ${box.left+carrying}개 볼 용량 ${box.cap||10}${cheekFull?", 볼빵빵":""}${box.pair?", 짝꿍 리본":""}${pick?", 눌러서 집어내기":""}">${slotFaceSVG(box.c,box.left+carrying,SYMBOLS[box.c],box.cap,cheekFull)}</button>`;
+  }).join("");
+  document.querySelectorAll(".slot[data-slot]").forEach(btn=>{
+    btn.onclick=()=>usePickup(+btn.dataset.slot);
+  });
+  drawRibbonLinks();
+}
+function accessibleCounts(){
+  const acc=HP2.accessible(g.board,g.mode,g.obstacles),cnt={};
+  acc.forEach(i=>{const c=g.board[i];cnt[c]=(cnt[c]||0)+1;});
+  return cnt;
+}
+function drawCols(){
+  const cnt=accessibleCounts();
+  const slotFree=g.slots.includes(null);
+  // 상시 추천 안내: 힌트 정책(chooseHint)이 고르는 집 1채(짝꿍이면 2채)에
+  // 👇 추천 표시. 기다려야 하는 상태(wait-*)에서는 추천을 띄우지 않는다.
+  const guide=(!paused&&slotFree&&((benefitOn("guide")&&Date.now()>=guideCooldownUntil)||tutorialGuide))?HP2.chooseHint(g,cnt,{reserveLast:true}):null;
+  const guideCols=new Set();
+  if(guide&&guide.col>=0&&(guide.reason==="dispatch"||guide.reason==="open")){
+    guideCols.add(guide.col);
+    if(guide.box&&guide.box.pair){
+      const pc=g.cols.findIndex(c=>c[0]&&c[0].id===guide.box.partner);
+      if(pc>=0)guideCols.add(pc);
+    }
+  }
+  // v3.2: 남은 열 수만큼만 칸을 나눠 당겨 붙은 형태로 보인다
+  $("cols").style.gridTemplateColumns=`repeat(${Math.max(1,g.cols.length)},1fr)`;
+  $("cols").innerHTML=g.cols.map((col,ci)=>
+    `<div class="col${pulledFrom>=0&&ci>=pulledFrom?" pull":""}">`+col.slice(0,4).map((box,ri)=>{
+      if(ri===0){
+        const reach=cnt[box.c]||0;
+        let ribbonCls="",ribbonBadge="";
+        if(box.pair){
+          const pcol=g.cols.findIndex(c=>c[0]&&c[0].id===box.partner);
+          ribbonCls=" ribbon"+(pcol>ci?" ribbonRight":pcol>=0&&pcol<ci?" ribbonLeft":"");
+          ribbonBadge='<span class="ribbonBadge">🎀</span>';
+        }
+        const locked=HP2.isLocked(g,box);
+        const canReach=reach>0&&!locked,isGuide=guideCols.has(ci);
+        // 블랙처리(500개) 전에는 닿음/안 닿음 시각 구분도 주지 않는다 (그 자체가 큰 혜택)
+        const reachCls=!benefitOn("black")?"":canReach?" reach":" noReach blackout";
+        return `<button class="box${reachCls}${isGuide?(tutorialGuide?" guide tutGuide":" guide"):""}${locked?" lockedHouse":""}${hintedCol===ci||hintedPartnerCol===ci?" hinted":""}${pathGlowUntil[box.id]&&Date.now()<pathGlowUntil[box.id]?" pathGlow":""}${ribbonCls}" data-col="${ci}"${box.pair?` data-pair="${box.pair}"`:""} ${!slotFree||paused?"disabled":""} aria-label="${NAMES[box.c]} 남은 ${box.n}개 볼 용량 ${box.cap||10} 출동${benefitOn("count")?", 지금 먹을 수 있는 것 "+reach+"개":""}${isGuide?", 추천 구멍":""}${locked?", 잠김: 남은 블록 "+box.lockUntil+"개 이하가 되면 열림":""}${box.pair?", 짝꿍 리본으로 함께 출동":""}">${burrowSVG(box.c,box.n,SYMBOLS[box.c],box.cap)}${locked?'<span class="lockBadge">🔒</span>':benefitOn("count")?`<span class="reachBadge">가능 ${reach}개</span>`:""}${ribbonBadge}${hintedCol===ci||hintedPartnerCol===ci?'<span class="hintBadge">💡 여기!</span>':isGuide?(tutorialGuide?'<span class="tutBadge">👆 여기 눌러보세요</span>':'<span class="guideBadge">👇 추천</span>'):""}</button>`;
+      }
+      if(box.mystery)return `<button class="box behind" disabled aria-hidden="true">${mysteryBurrowSVG()}</button>`;
+      return `<button class="box behind${box.pair?" ribbon":""}"${box.pair?` data-pair="${box.pair}"`:""} disabled aria-hidden="true">${burrowSVG(box.c,box.n,SYMBOLS[box.c],box.cap,true)}${box.lockUntil!==undefined?'<span class="lockBadge">🔒</span>':""}${box.pair?'<span class="ribbonBadge">🎀</span>':""}</button>`;
+    }).join("")+"</div>"
+  ).join("");
+  document.querySelectorAll(".box[data-col]").forEach(btn=>{
+    let holdTimer=null,held=false;
+    btn.onclick=()=>{if(held){held=false;return;}dispatch(+btn.dataset.col);};
+    btn.onpointerdown=()=>{
+      held=false;
+      const seq=pointerSeq;
+      holdTimer=setTimeout(()=>{
+        // 같은 눌림이 이어질 때만 켠다. 짧게 눌러 출동한 뒤 다른 곳을 누르면
+        // pointerIsDown만으로는 옛 타이머가 운반 중에 미리보기를 켜 버린다.
+        if(!pointerIsDown||seq!==pointerSeq)return;
+        const col0=g.cols[+btn.dataset.col],box0=col0&&col0[0];if(!box0)return;
+        if(!benefitOn("preview")){held=true;SoundFX.play("denied");
+          setStatus(`👀 미리보기는 연속 귀환 ${STREAK_TIERS.find(t=>t.key==="preview").at}개부터 열려요 (지금 ${streakBlocks}개)`,true);return;}
+        held=true;
+        const col=col0,box=box0;
+        const colors=new Set([box.c]);
+        if(box.pair){const p=g.cols.find(c=>c[0]&&c[0].id===box.partner);if(p)colors.add(p[0].c);}
+        showPreview(colors,true,4000);
+        {const cc=accessibleCounts();let rn=0;previewColors.forEach(c=>rn+=cc[c]||0);setStatus(`👀 노란 테두리 = 지금 먹을 수 있는 칸 ${rn}개예요`,true);}
+      },220);
+    };
+    const endHold=()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null;
+      if(held)clearPreview();};
+    btn.onpointerup=endHold;btn.onpointerleave=endHold;btn.onpointercancel=endHold;
+  });
+  if(pulledFrom>=0)linkAnimUntil=performance.now()+460; // 열 당김 애니메이션 동안 연결선이 따라가게
+  pulledFrom=-1;
+  drawRibbonLinks();
+}
+let progressPrevPct=0,progressFlashTimer=null;
+function drawProgress(){
+  const total=g&&g.total?g.total:0,rem=total?remaining():0,taken=Math.max(0,total-rem);
+  const pct=total?Math.round(100*taken/total):0;
+  const bar=$("progressBar"),wrap=$("progress"),txt=$("progressText");
+  if(!bar||!wrap||!txt)return;
+  bar.style.width=pct+"%";
+  // 차오를수록 색 변화: 주황 → 노랑 → 연두 → 초록 → (100% 금색 반짝임)
+  bar.style.background=pct>=100?"":pct>=75?"linear-gradient(90deg,#2ecc71,#1f9d55)":pct>=50?"linear-gradient(90deg,#a3d653,#5cb85c)":pct>=25?"linear-gradient(90deg,#ffd23f,#ffb84d)":"linear-gradient(90deg,#ff9d2e,#ffb84d)";
+  wrap.classList.toggle("full",pct>=100&&total>0);
+  txt.textContent=`가져온 ${taken.toLocaleString()}/${total.toLocaleString()} · ${pct}% · 남은 ${rem.toLocaleString()}개`;
+  wrap.setAttribute("aria-valuenow",pct);
+  wrap.setAttribute("aria-valuetext",`진행도 ${pct}%, 가져온 블록 ${taken}개, 남은 블록 ${rem}개`);
+  // 25/50/75/100% 도달 연출: 바 반짝임 (되돌리기로 내려갈 때는 안 켜짐)
+  const crossed=[25,50,75,100].some(m=>progressPrevPct<m&&pct>=m);
+  if(crossed&&total>0){wrap.classList.remove("flash");void wrap.offsetWidth;wrap.classList.add("flash");
+    if(progressFlashTimer)clearTimeout(progressFlashTimer);
+    progressFlashTimer=setTimeout(()=>wrap.classList.remove("flash"),750);}
+  progressPrevPct=pct;
+}
+function drawAll(){
+  drawBoard();drawSlots();drawCols();
+  $("levelLabel").textContent=dailyDate?`📅 ${dailyDate.slice(5)}`:`Level ${level+1}`;
+  $("remainLabel").textContent="남은 블록 "+remaining(); // 숨김 유지(호환용), 표시는 진행도 바가 담당
+  drawProgress();
+  drawItems();
+}
+function drawItems(){
+  $("hintCount").textContent=items.hint;
+  $("hintBtn").disabled=false;
+  $("undoCount").textContent=history.length;
+  $("undoBtn").disabled=!history.length||runners.some(r=>r.phase!=="wait"); // 전부 기다리는 중이면 되돌리기 허용 (막힘 복구)
+  $("speedState").textContent=speed===2?"ON":"OFF";
+  $("speedBtn").classList.toggle("active",speed===2);
+  $("pickupCount").textContent=items.pickup;
+  $("pickupBtn").disabled=paused||items.pickup<=0;
+  $("pickupBtn").classList.toggle("active",pickMode);
+  $("shuffleCount").textContent=items.shuffle;
+  $("shuffleBtn").disabled=paused||items.shuffle<=0||runners.length>0;
+}
+function measureRects(){
+  const arena=$("arena").getBoundingClientRect(),cv=canvas.getBoundingClientRect(),hole=$("hole").getBoundingClientRect();
+  rectCache={ax:arena.left,ay:arena.top,cx:cv.left-arena.left,cy:cv.top-arena.top,cw:cv.width,ch:cv.height,
+    hx:hole.left-arena.left+hole.width/2,hy:hole.top-arena.top+hole.height/2};
+  return rectCache;
+}
+function arenaPos(cellIdx){
+  const r=rectCache||measureRects(),x=cellIdx%W,y=Math.floor(cellIdx/W);
+  return {x:r.cx+(x+0.5)*r.cw/W,y:r.cy+(y+0.5)*r.ch/H};
+}
+function holePos(){
+  const r=rectCache||measureRects();
+  return {x:r.hx,y:r.hy};
+}
+// 대기(wait) 햄스터 주차 위치: 보드 아래 구멍 줄 좌우 대기 띠.
+// 그림 위에 서서 배경을 가리지 않는다 (2026-12-23 실기기 피드백).
+function parkPos(r){
+  const rc=rectCache||measureRects();
+  const waiters=runners.filter(x=>x.phase==="wait");
+  const idx=Math.max(0,waiters.indexOf(r));
+  const offs=[-0.36,-0.22,-0.11,0.11,0.22,0.36];
+  return {x:rc.hx+offs[idx%offs.length]*rc.cw,y:rc.hy};
+}
+function burst(x,y,color,n){
+  for(let i=0;i<n&&particles.length<90;i++){
+    const el=document.createElement("div");el.className="particle";
+    el.style.background=color;el.style.left=x+"px";el.style.top=y+"px";
+    $("fx").appendChild(el);
+    particles.push({el,x,y,vx:(Math.random()-0.5)*160,vy:-40-Math.random()*110,life:0.55});
+  }
+}
+function popRing(x,y,color){
+  if(particles.length>85)return;
+  const el=document.createElement("div");el.className="ring";
+  el.style.left=x+"px";el.style.top=y+"px";el.style.borderColor=color;
+  $("fx").appendChild(el);setTimeout(()=>el.remove(),400);
+}
+function floatNum(x,y,text){
+  if(particles.length>85)return;
+  const el=document.createElement("div");el.className="floatNum";el.textContent=text;
+  el.style.left=x+"px";el.style.top=y+"px";$("fx").appendChild(el);
+  setTimeout(()=>el.remove(),820);
+}
+function resetFxState(){
+  pathGlowUntil={};pendingPathColors=[];lastPathBanner=0;pathGuideGen++;
+  if(pathQueueTimer){clearTimeout(pathQueueTimer);pathQueueTimer=null;}
+  prevAccColors=new Set(Object.keys(accessibleCounts()));
+  lastMilestone=g&&g.total?Math.floor(100*(1-remaining()/g.total)/25):0;
+  const cb=$("combo");if(cb)cb.classList.remove("show");
+}
+function countPlayOnce(){if(!playCounted){playCounted=true;save=HP2.bumpStat(save,"plays",1);persist();}}
+function dispatch(col){
+  if(paused||!g.cols[col].length)return;
+  const box=g.cols[col][0];
+  if(HP2.isLocked(g,box)){SoundFX.play("denied");setStatus(`🔒 잠긴 집이에요. 남은 블록이 ${box.lockUntil}개 이하가 되면 열려요 (지금 ${remaining()}개)`);return;}
+  { // 연속 귀환 보너스: 블랙처리 해금 시 닿지 않는 구멍 클릭 차단, 해금 전 잘못 보내면 연속 끊김
+    const cnt0=accessibleCounts();
+    const boxes=[box];
+    if(box.pair){const pc=g.cols.findIndex(c=>c[0]&&c[0].id===box.partner);if(pc>=0)boxes.push(g.cols[pc][0]);}
+    const wrong=boxes.some(b=>(cnt0[b.c]||0)<=0);
+    if(wrong&&benefitOn("black")){SoundFX.play("denied");
+      setStatus("⬛ 지금 닿지 않는 구멍이에요. 블랙처리로 막아뒀어요",true);return;}
+    if(wrong)breakStreak("닿지 않는 구멍을 보냄");
+  }
+  if(box.pair){
+    const pcol=g.cols.findIndex(c=>c[0]&&c[0].id===box.partner);
+    if(pcol<0){SoundFX.play("denied");setStatus("🎀 짝꿍이 아직 맨 앞에 없어요. 짝꿍 열 앞 집부터 보내세요");return;}
+    if(g.slots.filter(x=>!x).length<2){SoundFX.play("denied");setStatus("🎀 짝꿍은 대기칸 2개가 필요해요!");return;}
+    history.push(snapshot());if(history.length>60)history.shift();
+    const partner=g.cols[pcol].shift();g.cols[col].shift();
+    const s1=g.slots.indexOf(null);g.slots[s1]={...box,left:box.n,col};
+    const s2=g.slots.indexOf(null);g.slots[s2]={...partner,left:partner.n,col:pcol};
+    pulledFrom=-1;
+    [Math.max(col,pcol),Math.min(col,pcol)].forEach(c=>{if(HP2.collapseCol(g,c))pulledFrom=c;});
+    hintedCol=-1;hintedPartnerCol=-1;hintStatusUntil=0;pickMode=false;rectCache=null;clearPreview();
+    tutorialGuide=false;dismissTutorial();countPlayOnce();guideCooldownUntil=Date.now()+GUIDE_COOLDOWN_MS;SoundFX.play("dispatch");setStatus(`🎀 짝꿍 출동! ${NAMES[box.c]} 볼주머니 ${box.cap}개 + ${NAMES[partner.c]} 볼주머니 ${partner.cap}개`);
+    drawAll();finishCheck();
+    const slotEls=$("slots").children;
+    [s1,s2].forEach(s=>{if(slotEls[s])slotEls[s].classList.add("pop");});
+    finishCheck(); // 귀환이 없어도 출동 직후 막힘을 판정한다
+    checkPathOpened(); // 새 맨 앞 집이 출동 가능해졌으면 길 안내 재평가
+    return;
+  }
+  if(!g.slots.includes(null)){SoundFX.play("denied");return;}
+  history.push(snapshot());if(history.length>60)history.shift();
+  g.cols[col].shift();
+  const slot=g.slots.indexOf(null);
+  g.slots[slot]={...box,left:box.n,col};
+  pulledFrom=HP2.collapseCol(g,col)?col:-1;
+  hintedCol=-1;hintedPartnerCol=-1;hintStatusUntil=0;pickMode=false;rectCache=null;clearPreview();
+  tutorialGuide=false;dismissTutorial();countPlayOnce();guideCooldownUntil=Date.now()+GUIDE_COOLDOWN_MS;SoundFX.play("dispatch",{pan:(col/Math.max(1,g.cols.length-1))*1.2-.6});setStatus(`${NAMES[box.c]} 볼주머니 ${box.cap}개 햄스터 출동! 남은 ${box.n}개`);
+  drawAll();finishCheck();
+  const slotEls=$("slots").children;if(slotEls[slot])slotEls[slot].classList.add("pop");
+  finishCheck(); // 닿지 않는 색으로 대기칸을 채우면 러너 0이어도 바로 막힘 안내
+  checkPathOpened();
+}
+function spawnStep(){
+  if(runners.length>=(g.tier?g.tier.cap:100))return;
+  const now=performance.now();
+  for(let s=0;s<5;s++){
+    const box=g.slots[s];if(!box||box.left<=0)continue;
+    const active=runners.filter(r=>r.slotId===box.id).length;
+    if(active>=(g.tier?g.tier.perSlot:1))continue;
+    // 쿼터 예약: 이미 가는 중인 러너가 가져올 몫을 빼고 남은 수가 있을 때만 추가 출동.
+    // 안 그러면 남은 수보다 많이 가져가 다른 집 몫을 훔치고 그 집이 영구히 막힌다.
+    const goR=runners.filter(r=>r.slotId===box.id&&r.phase!=="back");
+    if(box.left>0&&box.left<(box.cap||10)&&!goR.length)box.cap=box.left; // 잔량 가드
+    const cap0=box.cap||10;
+    if(box.left+goR.reduce((a,r)=>a+r.load,0)<(goR.length+1)*cap0)continue; // 가득 찬 귀환만 출동
+    if(slotCd[box.id]&&now<slotCd[box.id])continue;
+    const target=HP2.pickSafeCell(g.board,g.layers,box.c,g.mode,reserved,null,g.obstacles);
+    if(target<0)continue;
+    const path=HP2.findPath(g.board,target,g.mode);
+    if(!path)continue;
+    reserved.add(target);
+    slotCd[box.id]=now+(g.tier?g.tier.tripCdMs:400)/speed;
+    runners.push(makeRunner(box.id,box.c,target,"go",0,path,box.cap||10,0));SoundFX.play("launch",{pan:((target%HP2.W)/HP2.W)*1.4-.7});
+  }
+}
+function nextTargetFor(r){
+  const box=g.slots.find(b=>b&&b.id===r.slotId);
+  if(!box||box.left<=0||r.load>=r.cap)return null;
+  // 다른 러너가 이미 가져오는 몫까지 세어 쿼터를 넘기지 않는다
+  const cell=HP2.pickSafeCell(g.board,g.layers,r.color,g.mode,reserved,r.target,g.obstacles);
+  if(cell<0)return "wait"; // 덜 차면 귀환하지 않고 길이 열릴 때까지 기다린다
+  const path=HP2.findPathBetween(g.board,r.target,cell,g.mode);
+  // v4.6: 닿는 칸이 있어도 현재 위치에서 길이 없으면 덜 찬 채 귀환하지 않는다.
+  // (null 귀환은 잔량<용량을 만들어 영구 막힘이 될 수 있다 — 닷찌 v4.3 P1)
+  return path?{cell,path}:"wait";
+}
+function popFx(){const fx=$("fx");if(!fx)return;const d=document.createElement("div");d.textContent="✨ 팝!";d.style.cssText="position:absolute;left:50%;top:8px;transform:translateX(-50%);font-weight:900;color:#e01e37;pointer-events:none;transition:all .7s";fx.appendChild(d);requestAnimationFrame(()=>{d.style.top="-18px";d.style.opacity="0";});setTimeout(()=>d.remove(),750);}
+// v4.6 길 안내 (닷찌 v4.3 검수): 새로 열린 색은 pending에 쌓아 두고,
+// 지금 실제로 출동 가능한 맨 앞 집(일반 빈칸>=1, 짝꿍 양쪽 맨 앞+빈칸>=2)이
+// 있을 때만 그 집(짝꿍은 양쪽)을 밝히며 안내한다. 출동 불가/스로틀 중이면
+// 안내를 소모하지 않고 큐에 남겨, 가능해지거나 2.6초가 지나면 다시 안내한다.
+function checkPathOpened(){
+  if(!g)return;
+  const cnt=accessibleCounts(),now=performance.now();
+  for(const c of Object.keys(cnt)){
+    if(!prevAccColors.has(c)&&!pendingPathColors.includes(c))pendingPathColors.push(c);
+    prevAccColors.add(c);
+  }
+  let announced=false;
+  if(pendingPathColors.length&&!paused){
+    const cand=HP2.pathOpenedCandidates(g,pendingPathColors)[0];
+    if(cand){
+      const waitMs=lastPathBanner?2600-(now-lastPathBanner):0;
+      if(waitMs>0){
+        if(!pathQueueTimer){const gen=pathGuideGen;
+          pathQueueTimer=setTimeout(()=>{pathQueueTimer=null;if(gen===pathGuideGen&&g)checkPathOpened();},waitMs+30);}
+      }else{
+        lastPathBanner=now;announced=true;SoundFX.play("path");
+        const colors=[cand.box.c,...(cand.partner?[cand.partner.c]:[])];
+        pendingPathColors=pendingPathColors.filter(c=>!colors.includes(c));
+        const houses=[cand.box,...(cand.partner?[cand.partner]:[])];
+        houses.forEach(b=>{pathGlowUntil[b.id]=Date.now()+1600;});
+        setStatus(cand.partner
+          ?`새 길이 열렸어요! 🎀 ${NAMES[cand.box.c]}·${NAMES[cand.partner.c]} 짝꿍 집을 보낼 수 있어요 ✨`
+          :`새 길이 열렸어요! ${NAMES[cand.box.c]} 집을 보낼 수 있어요 ✨`);
+        drawCols();
+        const ids=houses.map(b=>b.id);
+        setTimeout(()=>{let dirty=false;
+          ids.forEach(id=>{if(pathGlowUntil[id]&&Date.now()>=pathGlowUntil[id]){delete pathGlowUntil[id];dirty=true;}});
+          if(dirty&&g)drawCols();},1650);
+        // 다음 색 안내도 스로틀 뒤에 이어지도록 예약 (영구 누락 방지)
+        if(pendingPathColors.length&&HP2.pathOpenedCandidates(g,pendingPathColors).length&&!pathQueueTimer){
+          const gen=pathGuideGen;
+          pathQueueTimer=setTimeout(()=>{pathQueueTimer=null;if(gen===pathGuideGen&&g)checkPathOpened();},2630);
+        }
+      }
+    }
+  }
+  const pct=g.total?100*(1-remaining()/g.total):100,m=Math.floor(pct/25);
+  if(m>lastMilestone&&m<4){lastMilestone=m;if(!announced)setStatus(`그림 ${m*25}% 운반 완료!`);}
+}
+// 막혔을 때 실제로 쓸 수 있는 복구 수단만 골라 안내한다.
+function recoveryOptions(){
+  const opts=[];
+  if(history.length)opts.push("↩ 되돌리기");
+  const pickable=g.slots.some(box=>box&&box.left>0&&!box.pair&&!runners.some(r=>r.slotId===box.id));
+  if(items.pickup>0&&pickable)opts.push("🏠 집어내기");
+  return opts;
+}
+// 출동·아이템 사용·되돌리기 등 상태가 바뀔 때마다 호출한다.
+// 러너가 왕복 중이면 아직 길이 열릴 수 있어 막힘/클리어를 확정하지 않는다.
+// 배너는 전이 시에만 띄우고, 상태 문구는 복구 수단이 바뀌면 갱신한다.
+function finishCheck(){
+  if(!g)return;
+  const st=HP2.status(g);
+  if(runners.some(r=>r.phase!=="wait")){
+    if(st==="playing"){finishState="";$("nextBtn").hidden=true;}
+    return;
+  }
+  if(st==="won"&&runners.length)return; // 기다리던 러너가 귀환을 마칠 때까지 클리어 확정 보류
+  if(st==="won"){
+    if(finishState!=="won"){
+      finishState="won";
+      banner("🎉 클리어!");SoundFX.play("clear");
+      const h=holePos();burst(h.x,h.y,"#ffd23f",26);burst(h.x,h.y,"#ff8fb3",18);
+      const rec=dailyDate?HP2.recordDailyClear(save,dailyDate):HP2.recordClear(save,level,g.picture,g.theme);
+      save=rec.save;persist();drawMeta();
+      setTimeout(()=>{if(finishState==="won")showClear(rec.isNew);},650);
+    }
+    setStatus("그림을 다 운반했어요!");$("nextBtn").hidden=false;
+    $("nextBtn").textContent=dailyDate?"레벨로 돌아가기":"다음 레벨 ▶";
+  }else if(st==="lost"){
+    if(finishState!=="lost"){finishState="lost";banner("막혔어요 😢");SoundFX.play("stuck");breakStreak("대기칸 교착");}
+    const opts=recoveryOptions();
+    setStatus(opts.length
+      ? `대기 칸이 막혔어요. ${opts.join(" 또는 ")}로 빠져나올 수 있어요.`
+      : "대기 칸이 막혔어요. 다시 시작해 주세요.");
+    $("nextBtn").hidden=true;
+  }else{
+    finishState="";
+    $("nextBtn").hidden=true;
+  }
+}
+
+/* ===== 효과음 v2: WebAudio 합성 레이어드 SFX, 파일 없음, 오프라인 동작 =====
+   A/B: prefs.sfxStyle "new"(기본, 레이어드 액션 SFX) / "old"(기존 단음 5종 그대로).
+   BGM은 CC0 5곡(아래 TRACKS, Ogg Opus 임베드). 효과음만 합성이다. */
+const SoundFX=(()=>{
+  let ctx=null,sfxGain=null,bgmAudio=null,bgmAudioTrackId=null,lastPickupAt=0;
+  let pageActive=true; // 화면을 벗어나면 false: 스케줄러 정지 + resume 금지 (게임 꺼도 음악 계속 피드백)
+  let noiseBuf=null,voices=0,pickupStreak=0,lastStreakAt=0,lastLaunchAt=0,lastIceAt=0,lastRevealAt=0;
+  let prefs={bgm:true,sfx:true,sfxStyle:"new",bgmTrack:"banana",bgmShuffle:false};
+  try{prefs={...prefs,...JSON.parse(localStorage.getItem("hpSoundPrefs")||"{}")};}catch(e){}
+  prefs.bgm=!!prefs.bgm;prefs.sfx=!!prefs.sfx;
+  prefs.sfxStyle=prefs.sfxStyle==="old"?"old":"new";
+  // 옛 절차적 곡/3종 설정 마이그레이션: 비슷한 분위기의 CC0 곡으로 잇는다
+  const oldTrackMap={kickoff:"banana",house:"party",hiphop:"happy",drive:"lasso"};
+  if(oldTrackMap[prefs.bgmTrack])prefs.bgmTrack=oldTrackMap[prefs.bgmTrack];
+  else if(!["banana","happy","party","shopping","lasso"].includes(prefs.bgmTrack))prefs.bgmTrack="banana";
+  delete prefs.bgmStyle;
+  prefs.bgmShuffle=!!prefs.bgmShuffle;
+  function savePrefs(){try{localStorage.setItem("hpSoundPrefs",JSON.stringify(prefs));}catch(e){}}
+  function pageHidden(){return typeof document!=="undefined"&&!!document.hidden;}
+  function ensure(){
+    if(!pageActive||pageHidden())return false; // 숨김/블러 상태에서는 컨텍스트를 깨우지 않는다
+    if(!ctx){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return false;
+      ctx=new AC();
+      // 리미터(컴프레서): 동시 재생이 몰려도 찢어지지 않게 눌러준다
+      const comp=ctx.createDynamicsCompressor();
+      comp.threshold.value=-18;comp.knee.value=24;comp.ratio.value=8;
+      comp.attack.value=.003;comp.release.value=.18;
+      comp.connect(ctx.destination);
+      sfxGain=ctx.createGain();sfxGain.gain.value=.55;sfxGain.connect(comp);
+      noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
+      const d=noiseBuf.getChannelData(0);
+      for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    }
+    if(ctx.state!=="running"){const r=ctx.resume();if(r&&r.catch)r.catch(()=>{});} // suspended/interrupted 모두
+    return true;
+  }
+  function out(pan){
+    if(pan&&ctx.createStereoPanner){
+      const p=ctx.createStereoPanner();
+      p.pan.value=Math.max(-.85,Math.min(.85,pan));
+      p.connect(sfxGain);return p;
+    }
+    return sfxGain;
+  }
+  function tone(freq,dur=.12,type="sine",vol=.16,delay=0,slideTo=null,dest=null,pan=0){
+    if(!ctx||voices>42)return;
+    const t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();
+    o.type=type;o.frequency.setValueAtTime(Math.max(30,freq),t);
+    if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol,t+.008); // 빠른 어택 = 액션감
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g);g.connect(dest||out(pan));
+    voices++;o.onended=()=>{voices--;};
+    o.start(t);o.stop(t+dur+.03);
+  }
+  function noiseHit(dur,vol,delay=0,type="bandpass",freq=1200,q=1,pan=0,slideFreq=null,dest=null){
+    if(!ctx||!noiseBuf||voices>42)return;
+    const t=ctx.currentTime+delay,src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
+    src.buffer=noiseBuf;src.loop=true;
+    f.type=type;f.frequency.setValueAtTime(freq,t);f.Q.value=q;
+    if(slideFreq)f.frequency.exponentialRampToValueAtTime(Math.max(40,slideFreq),t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol,t+.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    src.connect(f);f.connect(g);g.connect(dest||out(pan));
+    voices++;src.onended=()=>{voices--;};
+    src.start(t,Math.random()*.5);src.stop(t+dur+.03);
+  }
+  const SCALE=[0,2,4,7,9]; // 펜타토닉 — 어떻게 겹쳐도 안 부딪힌다
+  const semi=n=>Math.pow(2,n/12);
+  function playOld(name,opt={}){
+    // 기존 단음 5종 — A/B 비교용으로 원래 그대로 유지
+    if(name==="pickup"){
+      const now=performance.now();
+      if(now-lastPickupAt<75)return;
+      lastPickupAt=now;
+      const fill=Math.min(1,(opt.load||0)/Math.max(1,opt.cap||10));
+      tone(520+fill*360,.07,"triangle",.10,0,430+fill*300);
+    }else if(name==="full"){
+      tone(620,.18,"sine",.20,0,980);
+      tone(1240,.12,"triangle",.07,.03,1560);
+    }else if(name==="pair"){
+      tone(784,.16,"triangle",.16);tone(1046,.24,"triangle",.16,.13);
+    }else if(name==="path"){
+      tone(587,.14,"triangle",.13);tone(880,.20,"triangle",.13,.10);
+    }else if(name==="clear"){
+      [523,659,784,1046].forEach((f,i)=>tone(f,.24,"triangle",.16,i*.13));
+    }else if(name==="unlock"){
+      [659,880,1175].forEach((f,i)=>tone(f,.22,"triangle",.16,i*.11));
+    }
+  }
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  // 악기 레이어: 같은 음정도 질감이 매번 달라진다 (마림바/벨/플럭/팝 순환+랜덤)
+  function instrument(kind,f,vol,pan,delay=0){
+    const d=delay,det=rnd(.985,1.015);f*=det; // 미세 디튠으로 기계적 반복 제거
+    if(kind==="marimba"){tone(f,.16,"sine",vol,d,null,null,pan);tone(f*4,.05,"sine",vol*.35,d,null,null,pan);}
+    else if(kind==="bell"){tone(f,.22,"sine",vol*.8,d,null,null,pan);tone(f*2.76,.14,"sine",vol*.4,d,null,null,pan);tone(f*5.4,.06,"sine",vol*.16,d,null,null,pan);}
+    else if(kind==="pluck"){tone(f,.12,"triangle",vol,d,f*.98,null,pan);tone(f*2,.06,"square",vol*.18,d,null,null,pan);}
+    else{tone(f,.09,"sine",vol*1.15,d,f*.52,null,pan);tone(f*2,.05,"triangle",vol*.4,d,f*1.35,null,pan);}
+  }
+  function squeak(pan,vol=.05){ // 햄스터 찍찍: 짧은 고음 치프, 가끔만
+    const f=rnd(1700,2300);tone(f,.07,"sine",vol,0,f*rnd(1.25,1.5),null,pan);
+    if(Math.random()<.5)tone(f*1.1,.06,"sine",vol*.8,.09,f*1.45,null,pan);
+  }
+  function chew(pan){ // 볼주머니 오물오물 ASMR: 저역 노이즈 버스트 3연타
+    for(let i=0;i<3;i++)noiseHit(.045,rnd(.05,.09),i*rnd(.07,.11),"lowpass",rnd(500,900),1,pan+rnd(-.08,.08));
+  }
+  function playNew(name,opt={}){
+    const pan=opt.pan||0,now=performance.now();
+    if(name==="pickup"){
+      if(now-lastPickupAt<42)return; // 너무 빠른 겹침만 컷, 콤보는 살린다
+      lastPickupAt=now;
+      if(now-lastStreakAt>900)pickupStreak=0;
+      lastStreakAt=now;
+      pickupStreak=Math.min(pickupStreak+1,20);
+      // 콤보 피치 래더: 연속으로 먹을수록 펜타토닉 계단을 오른다
+      const ladder=SCALE[pickupStreak%5]+12*Math.min(2,Math.floor(pickupStreak/5));
+      // 색마다 음색/기본음 차이: 색 문자 해시로 계단 시작점 이동
+      const colorDeg=SCALE[((opt.color||"G").charCodeAt(0))%5];
+      const fill=Math.min(1,(opt.load||0)/Math.max(1,opt.cap||10));
+      const f=523*semi(colorDeg+ladder)*(.94+fill*.12); // CC0 곡이라 키 연동 없이 기본 키 고정
+      // 단조로움 방지: 악기 순환(콤보 구간마다 질감 변화)+랜덤, 고빈도라 볼륨은 콤보가 길수록 살짝 낮춰 피로 관리
+      const kinds=["pop","marimba","pluck","bell"];
+      const kind=Math.random()<.25?pick(kinds):kinds[Math.floor(pickupStreak/4)%4];
+      const vol=.30*(pickupStreak>12?.72:pickupStreak>7?.86:1)*rnd(.9,1.08);
+      instrument(kind,f,vol,pan+rnd(-.06,.06));
+      noiseHit(.03,rnd(.03,.06),0,"highpass",rnd(2200,3200),.7,pan); // 먹는 질감 클릭
+      if(pickupStreak%4===0)tone(f*semi(7),.14,"triangle",.09,.02,null,null,pan); // 4연속마다 5도 화음
+      if(pickupStreak%8===0)[0,4,7].forEach((n,i)=>instrument("bell",f*semi(n),.10,pan,.03+i*.045)); // 8연속 아르페지오 보상
+      if(Math.random()<.03){squeak(pan,.045);[1568,2093].forEach((x,i)=>tone(x,.12,"sine",.06,.05+i*.05,null,null,pan));} // 레어 변주
+    }else if(name==="full"){
+      // 볼빵빵: 팝 + 반짝임 아르페지오
+      tone(520,.18,"sine",.34,0,1040,null,pan);
+      tone(260,.14,"triangle",.16,0,520,null,pan);
+      [1568,2093,2637].forEach((f,i)=>tone(f,.14,"triangle",.11,.05+i*.05,null,null,pan));
+      noiseHit(.22,.05,.04,"highpass",4200,.7,pan,7200);chew(pan);if(Math.random()<.6)squeak(pan,.05);
+    }else if(name==="dispatch"){
+      // 출동: 휙 whoosh + 종종 발소리 + 삑 상승
+      noiseHit(.30,.20,0,"bandpass",620,1.1,pan,2600);
+      for(let i=0;i<4;i++)noiseHit(.035,.09,i*.055,"lowpass",900,1,pan+(i%2?.12:-.12));
+      tone(rnd(640,760),.16,"triangle",.12,.02,rnd(1150,1320),null,pan);if(Math.random()<.45)squeak(pan,.04);
+    }else if(name==="launch"){
+      if(now-lastLaunchAt<320)return; // 러너 출동은 자주라 스로틀+작게
+      lastLaunchAt=now;
+      noiseHit(.16,.06,0,"bandpass",900,1.2,pan,1900);
+      noiseHit(.03,.04,.05,"lowpass",800,1,pan);
+      noiseHit(.03,.04,.11,"lowpass",800,1,pan);
+    }else if(name==="return"){
+      // 귀환 착지: 쿵 + 코인, 연속 귀환일수록 음정 상승
+      const up=semi(Math.min(opt.combo||1,10));
+      tone(170,.18,"sine",.36,0,68,null,pan);
+      noiseHit(.07,.10,0,"lowpass",500,1,pan);
+      instrument(pick(["bell","marimba","pluck"]),988*up*rnd(.99,1.01),.16,pan,.05);chew(pan);
+      tone(1319*up,.18,"triangle",.15,.13,null,null,pan);
+    }else if(name==="houseDone"){
+      tone(150,.16,"sine",.30,0,64,null,pan);
+      [659,784,988,1319].forEach((f,i)=>tone(f,.18,"triangle",.17,i*.07,null,null,pan));
+      noiseHit(.30,.05,.10,"highpass",4600,.7,pan,7600);
+    }else if(name==="pair"){
+      // 짝꿍 완료: 집 완료보다 크게
+      tone(131,.30,"sine",.34,0,58,null,pan);
+      [523,659,784,1046,1319,1568].forEach((f,i)=>tone(f,.24,"triangle",.18,i*.08,null,null,pan));
+      [1046,1319,1568].forEach(f=>tone(f,.55,"sine",.09,.48,null,null,pan));
+      noiseHit(.55,.06,.15,"highpass",4200,.7,pan,8200);
+    }else if(name==="ice"){
+      if(now-lastIceAt<130)return;
+      lastIceAt=now;
+      // 쨍그랑 크랙: 고역 노이즈 버스트 3연타 + 유리음
+      for(let i=0;i<3;i++)noiseHit(.06,.13,i*.045,"highpass",3100,.8,pan);
+      [2093,2637,3136].forEach((f,i)=>tone(f,.20,"sine",.07,i*.04,f*.97,null,pan));
+    }else if(name==="reveal"){
+      if(now-lastRevealAt<200)return;
+      lastRevealAt=now;
+      // ? 공개: 두근 + 반짝
+      tone(92,.16,"sine",.30,0,58,null,pan);
+      tone(92,.16,"sine",.26,.17,58,null,pan);
+      [1046,1568,2093].forEach((f,i)=>tone(f,.18,"triangle",.12,.30+i*.07,null,null,pan));
+      noiseHit(.35,.05,.30,"highpass",4800,.7,pan,8000);
+    }else if(name==="numtick"){
+      const left=Math.max(0,opt.left||0);
+      noiseHit(.04,.09,0,"bandpass",1900,2,pan);
+      tone(760+(5-Math.min(left,5))*110,.07,"square",.055,0,null,null,pan);
+      if(left===0){tone(1175,.16,"triangle",.14,.06,1568,null,pan);noiseHit(.18,.05,.06,"highpass",4200,.7,pan);}
+    }else if(name==="click"){
+      const m=opt.pitch||1;
+      noiseHit(.025,.06,0,"highpass",2400,.8,pan);
+      tone(1250*m*rnd(.94,1.06),.05,"triangle",.09,0,920*m,null,pan);
+    }else if(name==="hint"){
+      [1319,1760,2349].forEach((f,i)=>tone(f,.20,"sine",.13,i*.06,null,null,pan));
+      noiseHit(.32,.04,.05,"highpass",5200,.7,pan,8600);
+    }else if(name==="denied"){
+      tone(220,.20,"square",.06,0,147,null,pan);
+      tone(110,.18,"sine",.16,0,82,null,pan);
+    }else if(name==="stuck"){
+      [392,330,262].forEach((f,i)=>tone(f,.24,"triangle",.15,i*.15,null,null,pan));
+      tone(98,.5,"sine",.18,.30,65,null,pan);
+    }else if(name==="path"){
+      noiseHit(.24,.07,0,"bandpass",800,1.1,pan,2200);
+      [587,740,880,1175].forEach((f,i)=>tone(f,.18,"triangle",.14,i*.06,null,null,pan));
+    }else if(name==="clear"){
+      // 클리어 팡파레: 멜로디 + 코드 + 반짝임
+      [523,659,784,1046,784,1046,1319].forEach((f,i)=>tone(f,.30,"triangle",.20,i*.12,null,null,pan));
+      [523,659,784,1046].forEach(f=>tone(f,.80,"sine",.10,.84,null,null,pan));
+      tone(131,.5,"sine",.30,.84,65,null,pan);
+      noiseHit(.9,.06,.20,"highpass",4400,.7,pan,8800);
+      for(let i=0;i<5;i++)noiseHit(.05,.08,.84+i*.09,"highpass",3400,.8,(i%2?.5:-.5));
+    }else if(name==="unlock"){
+      // 혜택 해금 팡파레: 단계(level 1~4)가 높을수록 길고 화려하게, 블랙처리가 최대
+      const lv=Math.max(1,Math.min(4,opt.level||1));
+      const notes=[523,659,784,1046,1319,1568,2093].slice(0,3+lv);
+      notes.forEach((f,i)=>{tone(f,.26,"triangle",.20,i*.09,null,null,pan);
+        instrument("bell",f*2,.07,pan,i*.09);});
+      tone(131,.5,"sine",.30,notes.length*.09,65,null,pan);
+      [523,659,784,1046].slice(0,2+Math.ceil(lv/2)).forEach(f=>tone(f,.7,"sine",.10,notes.length*.09,null,null,pan));
+      noiseHit(.7+lv*.15,.06,.1,"highpass",4400,.7,pan,8800);
+      for(let i=0;i<3+lv*3;i++)noiseHit(.05,.09,.15+i*.08,"highpass",3400,.8,(i%2?.55:-.55)); // 컨페티 팡팡
+      if(lv>=4){[1046,1319,1568,2093].forEach((f,i)=>tone(f,.4,"triangle",.16,.75+i*.1,null,null,pan));squeak(pan,.06);}
+    }else if(name==="undo"){
+      tone(880,.18,"triangle",.12,0,440,null,pan);
+      noiseHit(.16,.05,0,"bandpass",1800,1.2,pan,700);
+    }else if(name==="shuffle"){
+      for(let i=0;i<5;i++)noiseHit(.04,.08,i*.05,"bandpass",1200+i*300,1.6,pan);
+      tone(659,.16,"triangle",.11,.26,988,null,pan);
+    }else if(name==="speedup"){
+      noiseHit(.28,.10,0,"bandpass",700,1.2,pan,3200);
+      tone(587,.24,"triangle",.12,0,1175,null,pan);
+    }
+  }
+  function play(name,opt={}){
+    if(!prefs.sfx||!ensure())return;
+    if(prefs.sfxStyle==="old")playOld(name,opt);
+    else playNew(name,opt);
+  }
+  /* ===== BGM: CC0 5곡 (2026-12-24 교체) =====
+     OpenGameArt CC0 1.0 곡을 마디 단위 루프 구간으로 줄이고 Opus 저비트레이트로
+     압축해 base64 임베드했다 (2026-12-24 크기 최적화, bgm_cc0/LICENSES.md).
+     전곡 -18 LUFS 정규화, Shopping Time!만 구간 음량 차가 커서 볼륨을 낮게 잡았다.
+     선택한 곡만 Audio 객체를 만들어 재생한다 (디코딩 메모리 절약).
+     기본은 loop 반복, 랜덤 재생일 때만 loop를 끄고 ended에서 다음 곡으로 넘어간다
+     (loop=true면 ended 이벤트가 오지 않는다). */
+  const TRACKS=[
+   {id:"banana",title:"🍌 Banana Track",artist:"skrjablin",genre:"펀 재즈",mood:"웃기고 신나는 레벨곡",volume:.55,src:"bgm/banana_track.js"},
+   {id:"happy",title:"👏 Happy Clappy Loop",artist:"OwlishMedia",genre:"핸드클랩 팝",mood:"귀엽고 가벼운 루프",volume:.55,src:"bgm/happy_clappy_loop.js"},
+   {id:"party",title:"🪩 Party Sector",artist:"Joth",genre:"댄스 일렉트로닉",mood:"신나는 파티 무드",volume:.55,src:"bgm/party_sector.js"},
+   {id:"shopping",title:"🛍️ Shopping Time!",artist:"SkyleTheFrench",genre:"8비트 숍 테마",mood:"픽셀 게임 쇼핑 무드",volume:.45,src:"bgm/shopping_time_loop.js"},
+   {id:"lasso",title:"🤠 Lasso Lady",artist:"congusbongus",genre:"칩튠 웨스턴",mood:"NES 웨스턴 액션",volume:.55,src:"bgm/lasso_lady.js"}
+  ];
+  const trackById=id=>TRACKS.find(t=>t.id===id)||TRACKS[0];
+  function disposeBgmAudio(){
+    if(!bgmAudio)return;
+    try{bgmAudio.onended=null;bgmAudio.onerror=null;bgmAudio.pause();
+        bgmAudio.removeAttribute("src");bgmAudio.load();}catch(e){}
+    bgmAudio=null;bgmAudioTrackId=null;
+  }
+  function startBgm(){
+    if(!pageActive||pageHidden()||!prefs.bgm)return; // 켜둔 설정은 복귀 시 resumeAudio가 살린다
+    ensure(); // 효과음 컨텍스트도 같이 깨운다 (실패해도 BGM 재생은 시도)
+    const tr=trackById(prefs.bgmTrack);
+    if(bgmAudio&&bgmAudioTrackId===tr.id){ // 같은 곡: 위치 유지하고 재개/설정만 반영
+      bgmAudio.volume=tr.volume;
+      bgmAudio.loop=!prefs.bgmShuffle;
+      if(bgmAudio.paused){const p=bgmAudio.play();if(p&&p.catch)p.catch(()=>{});}
+      return;
+    }
+    disposeBgmAudio();
+    if(typeof Audio==="undefined")return;
+    const key=tr.src.split("/").pop().replace(".js","");
+    const begin=()=>{if(!prefs.bgm||trackById(prefs.bgmTrack).id!==tr.id)return;
+      bgmAudio=new Audio(window.__BGM_DATA__[key]);bgmAudioTrackId=tr.id;
+      bgmAudio.loop=!prefs.bgmShuffle;bgmAudio.volume=tr.volume;bgmAudio.preload="auto";
+      bgmAudio.onended=()=>{if(!prefs.bgm||!prefs.bgmShuffle||!pageActive||pageHidden())return;
+        const others=TRACKS.filter(t=>t.id!==prefs.bgmTrack);
+        const nx=others[Math.floor(Math.random()*others.length)];playTrack(nx.id);
+        setStatus("🔀 다음 곡: "+nx.title+" — "+nx.artist);};
+      bgmAudio.onerror=()=>setStatus("⚠️ 이 브라우저에서는 배경음악 재생이 안 돼요 (효과음은 나와요)");
+      const p=bgmAudio.play();if(p&&p.catch)p.catch(()=>{});};
+    if(window.__BGM_DATA__&&window.__BGM_DATA__[key]){begin();return;}
+    const sc=document.createElement("script");sc.src=tr.src;sc.onload=begin;
+    sc.onerror=()=>setStatus("⚠️ 배경음악을 불러오지 못했어요");document.head.appendChild(sc);
+    return;
+    bgmAudio=new Audio(tr.src); // 선택한 곡만 생성
+    bgmAudioTrackId=tr.id;
+    bgmAudio.loop=true;
+    if(prefs.bgmShuffle)bgmAudio.loop=false; // ended로 다음 곡 전환
+    bgmAudio.volume=tr.volume;
+    bgmAudio.preload="auto";
+    bgmAudio.onended=()=>{ // 랜덤 재생: 다른 곡으로 자동 전환
+      if(!prefs.bgm||!prefs.bgmShuffle||!pageActive||pageHidden())return;
+      const others=TRACKS.filter(t=>t.id!==prefs.bgmTrack);
+      const nx=others[Math.floor(Math.random()*others.length)];
+      playTrack(nx.id);
+      setStatus("🔀 다음 곡: "+nx.title+" — "+nx.artist);
+    };
+    bgmAudio.onerror=()=>{ // 코덱 미지원 등: 효과음은 그대로 나온다고 알린다
+      setStatus("⚠️ 이 브라우저에서는 배경음악 재생이 안 돼요 (효과음은 나와요)");
+    };
+    // 자동재생 정책: 첫 터치/클릭 뒤에만 성공한다. 실패하면 다음 터치(unlock)에서 재시도.
+    const p=bgmAudio.play();
+    if(p&&p.catch)p.catch(()=>{});
+  }
+  function stopBgm(){if(bgmAudio&&!bgmAudio.paused)bgmAudio.pause();}
+  // 화면 이탈(숨김/pagehide/blur): BGM을 멈추고 효과음 컨텍스트를 suspend한다.
+  function suspendAudio(){
+    pageActive=false;stopBgm();
+    if(ctx&&ctx.state!=="suspended"&&ctx.state!=="closed"){const r=ctx.suspend();if(r&&r.catch)r.catch(()=>{});}
+  }
+  // 복귀(보임/pageshow/focus): 사용자가 켜둔 경우에만, 멈췄던 위치에서 재개한다.
+  function resumeAudio(){
+    if(pageHidden())return;
+    pageActive=true;
+    if(prefs.bgm)startBgm();
+    else if(prefs.sfx)ensure();
+  }
+  function playTrack(id){
+    prefs.bgmTrack=trackById(id).id;
+    if(!prefs.bgm)prefs.bgm=true;
+    savePrefs();refresh();startBgm();
+    const tr=trackById(prefs.bgmTrack);
+    setStatus("🎧 "+tr.title+" 재생 중 — "+tr.artist+" · "+tr.genre+", "+tr.mood);
+  }
+  function nextTrack(){
+    const i=TRACKS.findIndex(t=>t.id===prefs.bgmTrack);
+    playTrack(TRACKS[(i+1)%TRACKS.length].id);
+  }
+  function refresh(){
+    const b=$("bgmBtn"),s=$("sfxBtn"),t=$("sfxStyleBtn"),bs=$("bgmStyleBtn");
+    if(bs)bs.textContent=prefs.bgm?"🎶 곡 목록":"🎶 곡 켜기";
+    TRACKS.forEach((t,i)=>{const el=$("trackBtn"+i);if(el)el.setAttribute("aria-pressed",String(prefs.bgm&&t.id===prefs.bgmTrack));});
+    const sh=$("bgmShuffleBtn");if(sh){sh.setAttribute("aria-pressed",String(prefs.bgmShuffle));sh.textContent=prefs.bgmShuffle?"🔀 랜덤 재생 중":"🔀 랜덤 재생";}
+    if(b){b.textContent=prefs.bgm?"🎵 BGM 끄기":"🎵 BGM 켜기";b.setAttribute("aria-pressed",String(prefs.bgm));b.setAttribute("aria-label",prefs.bgm?"배경음악 끄기":"배경음악 켜기");}
+    if(s){s.textContent=prefs.sfx?"🔊 효과 끄기":"🔊 효과 켜기";s.setAttribute("aria-pressed",String(prefs.sfx));s.setAttribute("aria-label",prefs.sfx?"효과음 끄기":"효과음 켜기");}
+    if(t){const isNew=prefs.sfxStyle==="new";t.textContent=isNew?"🎛 새 효과음":"🎛 옛 효과음";t.setAttribute("aria-pressed",String(isNew));t.setAttribute("aria-label",isNew?"옛 효과음으로 바꾸기":"새 효과음으로 바꾸기");}
+  }
+  function toggle(kind){
+    prefs[kind]=!prefs[kind];savePrefs();refresh();
+    if(kind==="bgm"){if(prefs.bgm)startBgm();else stopBgm();}
+    if(kind==="sfx"&&prefs.sfx){ensure();play("path");}
+    setStatus(kind==="bgm"?(prefs.bgm?"🎵 "+trackById(prefs.bgmTrack).title+" 재생 중":"🎵 배경음악을 껐어요"):(prefs.sfx?"🔊 효과음을 켰어요":"🔊 효과음을 껐어요"));
+  }
+  function toggleStyle(){
+    prefs.sfxStyle=prefs.sfxStyle==="new"?"old":"new";
+    if(!prefs.sfx)prefs.sfx=true; // 비교하려면 소리가 나야 하니 같이 켠다
+    savePrefs();refresh();ensure();
+    // 짧은 시연: 출동 → 먹기 콤보 → 볼빵빵 (옛 모드에선 출동 무음, 먹기 단음)
+    play("dispatch");
+    setTimeout(()=>play("pickup",{load:3,cap:10,color:"G"}),220);
+    setTimeout(()=>play("pickup",{load:6,cap:10,color:"R",pan:.3}),380);
+    setTimeout(()=>play("full"),560);
+    setStatus(prefs.sfxStyle==="new"
+      ?"🎛 새 효과음이에요. 출동·먹기·볼빵빵 소리를 들어보세요"
+      :"🎛 옛 효과음이에요. 같은 순서로 비교해 보세요");
+  }
+  function init(){
+    refresh();
+    $("bgmBtn").onclick=()=>toggle("bgm");
+    const bs=$("bgmStyleBtn"),panel=$("bgmPanel");
+    if(bs)bs.onclick=()=>{if(panel)panel.hidden=!panel.hidden;};
+    TRACKS.forEach((t,i)=>{const el=$("trackBtn"+i);if(el)el.onclick=()=>playTrack(t.id);});
+    const nb=$("bgmNextBtn");if(nb)nb.onclick=nextTrack;
+    const sh=$("bgmShuffleBtn");if(sh)sh.onclick=()=>{
+      prefs.bgmShuffle=!prefs.bgmShuffle;
+      if(prefs.bgmShuffle&&!prefs.bgm)prefs.bgm=true;
+      savePrefs();refresh();if(prefs.bgm)startBgm();
+      setStatus(prefs.bgmShuffle?"🔀 랜덤 재생을 켰어요. 곡이 끝나면 다음 곡이 나와요":"🔀 랜덤 재생을 껐어요. 지금 곡이 반복돼요");
+    };
+    const cb=$("bgmCloseBtn");if(cb)cb.onclick=()=>{if(panel)panel.hidden=true;};
+    $("sfxBtn").onclick=()=>toggle("sfx");
+    const t=$("sfxStyleBtn");if(t)t.onclick=toggleStyle;
+    // 버튼 클릭음 (힌트/출동은 전용 소리가 있어 제외)
+    const clickMap={undoBtn:"undo",shuffleBtn:"shuffle",speedBtn:"speedup"};
+    ["undoBtn","pauseBtn","speedBtn","pickupBtn","shuffleBtn","resetBtn","nextBtn",
+     "collectionBtn","levelBtn","dressBtn","dailyBtn","statsBtn","tutorialOk"].forEach(id=>{
+      const el=$(id);
+      if(el&&el.addEventListener)el.addEventListener("click",()=>play(clickMap[id]||"click"));
+    });
+    // 자동재생 정책: 첫 터치 뒤에야 소리가 난다. once로 소비하면 컨텍스트가
+    // interrupted로 멈춘 뒤 다시 깨울 기회가 없어 매 터치마다 확인한다.
+    const unlock=()=>{
+      if(pageHidden())return;
+      pageActive=true; // 화면을 직접 누른 경우에만 활성으로 본다
+      if(prefs.bgm){if(!bgmAudio||bgmAudio.paused||!ctx||ctx.state!=="running")startBgm();}
+      else if(prefs.sfx)ensure();
+    };
+    document.addEventListener&&document.addEventListener("pointerdown",unlock);
+    // 게임 화면을 닫거나 벗어나면 음악이 계속 나오지 않게 확실히 멈춘다
+    document.addEventListener&&document.addEventListener("visibilitychange",()=>{
+      if(document.hidden)suspendAudio();
+      else resumeAudio();
+    });
+    if(typeof window!=="undefined"&&window.addEventListener){
+      window.addEventListener("pagehide",suspendAudio);
+      window.addEventListener("pageshow",resumeAudio);
+      window.addEventListener("blur",suspendAudio);
+      window.addEventListener("focus",resumeAudio);
+    }
+  }
+  return {init,play,get prefs(){return {...prefs};},debug(){return {ctxState:ctx?ctx.state:null,bgmVolume:bgmAudio?bgmAudio.volume:null,bgmPlaying:!!(bgmAudio&&!bgmAudio.paused),bgmTrack:prefs.bgmTrack,bgmAudioTrackId,bgmLoop:bgmAudio?bgmAudio.loop:null,pageActive,voices};}};
+})();
+function frame(ts){
+  requestAnimationFrame(frame);
+  if(lastTs===null)lastTs=ts;
+  const dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;
+  if(previewColors&&previewExpiresAt&&performance.now()>previewExpiresAt)clearPreview(); // 일시정지/changed와 무관하게 만료
+  if(paused||!g)return;
+  spawnTimer-=dt;
+  if(spawnTimer<=0){spawnStep();spawnTimer=((g.tier?g.tier.spawnMs:90)/1000)/speed;drawItems();}
+  let changed=false;
+  for(const r of [...runners]){
+    if(r.phase==="wait"){
+      // 덜 찬 볼로는 귀환하지 않는다. 길이 열리면 이어서 먹고, 다 차거나 집 몫이 끝나면 귀환.
+      // 대기 중에는 그림 위가 아니라 보드 아래 대기 띠에 주차한다.
+      const park=parkPos(r);
+      if(r.px===undefined){const pos=posAt(r.line,r.len);r.px=pos.x;r.py=pos.y;}
+      r.px+=(park.x-r.px)*0.14;r.py+=(park.y-r.py)*0.14;
+      r.el.style.left=r.px+"px";r.el.style.top=(r.py-Math.abs(Math.sin(Date.now()/180))*2)+"px";
+      if(!r.waitRetry||Date.now()>=r.waitRetry){
+        r.waitRetry=Date.now()+250;
+        const next=nextTargetFor(r);
+        if(next&&next!=="wait"){
+          reserved.add(next.cell);r.target=next.cell;r.path=next.path;r.to=arenaPos(next.cell);
+          r.line=polyline([{x:r.px,y:r.py},...next.path.map(pt=>gridPos(pt.x,pt.y))]);r.len=r.line.len;r.dist=0;r.phase="go";r.px=undefined;r.py=undefined;refreshRunnerSVG(r);
+        }else if(next===null){
+          r.phase="back";refreshRunnerSVG(r);
+          r.line=polyline([{x:r.px,y:r.py},holePos()]);r.len=r.line.len;r.dist=0;r.px=undefined;r.py=undefined;
+        }else if(Date.now()-(r.waitSince||0)>6000&&!runners.some(x=>x.phase==="go")){
+          // v4.4: 덜 찬 채 귀환하면 남은 수가 용량 미만이 돼 영구히 막힌다(2/8 오류).
+          // 귀환시키지 않고 복구 수단(되돌리기 등)을 안내한다.
+          if(!r.stuckTold){r.stuckTold=true;SoundFX.play("stuck");setStatus("길이 막혔어요. ↩ 되돌리기나 🔄 다시로 빠져나올 수 있어요");}
+        }
+      }
+      continue;
+    }
+    r.dist+=dt*HP2.cheekSpeed(r.cap,r.load)*speed; // 빠르게 종종걸음, 볼 차도 완만하게만 감속
+    const pos=posAt(r.line,r.dist);
+    const x=pos.x,y=pos.y-Math.abs(Math.sin(r.dist*0.11))*3; // 종종걸음: 작고 잦은 바운스
+    r.el.style.left=x+"px";r.el.style.top=y+"px";
+    if(Math.abs(pos.dx)>0.5){const facing=pos.dx<0?-1:1;if(r.facing!==facing){r.facing=facing;const fg=r.el.querySelector(".runnerFacing");if(fg)fg.setAttribute("transform",`translate(28 0) scale(${facing} 1) translate(-28 0)`);}}
+    // 발자국: 일정 거리마다 좌우 번갈아 찍고 잠깐 남았다 사라진다
+    if(r.dist-(r.lastStep||0)>16&&footprints.length<50){
+      r.lastStep=r.dist;r.stepSide=-(r.stepSide||1);
+      const ang=Math.atan2(pos.dy,pos.dx);
+      const fp=document.createElement("div");fp.className="footprint";
+      fp.style.left=(x+Math.cos(ang+Math.PI/2)*4*r.stepSide)+"px";
+      fp.style.top=(y+20+Math.sin(ang+Math.PI/2)*4*r.stepSide)+"px";
+      fp.style.transform=`rotate(${ang}rad)`;
+      $("fx").appendChild(fp);footprints.push(fp);
+      setTimeout(()=>{fp.remove();footprints=footprints.filter(e=>e!==fp);},1300);
+    }
+    r.trail-=dt; if(r.trail<=0){r.trail=0.16;if(particles.length<55)burst(x,y+20,"#d9b078",2);} // 발밑 먼지
+    if(r.dist>=r.len){
+      if(r.phase==="go"){
+        // 볼에 먹이 하나 넣기
+        const box=g.slots.find(b=>b&&b.id===r.slotId);
+        let obChanged=[];const prevObs=g.obstacles?g.obstacles.slice():null;
+        const eatPan=((r.target%HP2.W)/HP2.W)*1.6-.8;
+        if(g.layers){g.layers[r.target]--;if(g.layers[r.target]<=0){g.board[r.target]=null;obChanged=HP2.onCellCleared(g,r.target);}}
+        else{g.board[r.target]=null;obChanged=HP2.onCellCleared(g,r.target);}
+        if(obChanged.length){obChanged.forEach(ci=>clearCell(ci));colsDirty=true;
+          if(prevObs){let iceHit=false,qHit=false,numLeft=null;
+            for(const ci of obChanged){const pv=prevObs[ci],nv=g.obstacles[ci];
+              if(pv==="ice"&&!nv)iceHit=true;
+              else if(pv==="q"&&!nv)qHit=true;
+              else if(typeof pv==="number")numLeft=nv===null?0:nv;}
+            if(iceHit)SoundFX.play("ice",{pan:eatPan});
+            if(qHit)SoundFX.play("reveal",{pan:eatPan});
+            if(numLeft!==null)SoundFX.play("numtick",{left:numLeft,pan:eatPan});}
+          if(!obstacleTold){obstacleTold=true;setStatus("🧊 주변을 지우면 얼음이 녹고 ?·숫자 블록이 열려요!");}}
+        if(box&&box.left>0)box.left--;
+        r.load++;SoundFX.play("pickup",{load:r.load,cap:r.cap,color:r.color,pan:eatPan});
+        reserved.delete(r.target);clearCell(r.target);colsDirty=true;
+        refreshRunnerSVG(r);
+        burst(r.to.x,r.to.y,COLORS[r.color],4);
+        popRing(r.to.x,r.to.y,g.board[r.target]?"#ffffff":COLORS[r.color]);
+        if(r.load>=r.cap){ // 볼 가득 팝 연출
+          r.frontUntil=Date.now()+300;refreshRunnerSVG(r);setTimeout(()=>{if(runners.includes(r))refreshRunnerSVG(r);},320);r.el.classList.remove("cheekpop");void r.el.offsetWidth;r.el.classList.add("cheekpop");
+          SoundFX.play("full",{pan:eatPan});popRing(r.to.x,r.to.y,"#ffd23f");floatNum(r.to.x,r.to.y-14,"볼 빵빵! 🐹");
+          save=HP2.bumpStat(save,"cheekPops",1);persist();
+        }
+        if(!g.board[r.target])checkPathOpened(); // 칸이 비워졌을 때만 길 열림 검사 (성능)
+        const next=nextTargetFor(r);
+        if(next==="wait"){
+          r.phase="wait";r.waitSince=Date.now();r.dist=r.len;r.px=pos.x;r.py=pos.y;refreshRunnerSVG(r);
+          setStatus(`볼이 덜 찼어요. ${NAMES[r.color]} 햄스터가 길이 열리길 기다려요 🐹`);
+        }else if(next){
+          reserved.add(next.cell);
+          r.target=next.cell;r.path=next.path;r.to=arenaPos(next.cell);
+          r.line=polyline(next.path.map(pt=>gridPos(pt.x,pt.y)));
+          r.len=r.line.len;r.dist=0;
+        }else{
+          // 볼이 가득 찼거나 더 닿는 먹이가 없으면 구멍으로 돌아간다
+          r.phase="back";refreshRunnerSVG(r); // 귀환 시작부터 볼빵빵 정면샷, 구멍 도착까지 유지
+          const backPath=HP2.findPathToHole(g.board,r.target,g.mode);
+          const pts=backPath?backPath.map(pt=>gridPos(pt.x,pt.y)):[arenaPos(r.target)];
+          pts.push(holePos());
+          r.line=polyline(pts);r.len=r.line.len;r.dist=0;
+          if(r.load>=r.cap)setStatus(`볼이 빵빵해요! ${NAMES[r.color]} 햄스터 ${r.load}개 들고 돌아와요`);
+        }
+      }else{
+        r.el.remove();runners=runners.filter(x=>x!==r);changed=true;
+        addStreak(r.load); // 구멍으로 귀환한 블록 수 — 팝업과 카운터가 같은 숫자를 쓴다
+        SoundFX.play("return",{combo:Math.ceil(streakBlocks/15),load:r.load});
+        // 연속 귀환 블록 수 최고 기록 저장
+        if(streakBlocks>(save.stats.bestReturnStreak||0)){save=HP2.bumpStat(save,"bestReturnStreak",streakBlocks);persist();}
+        const hole=$("hole");hole.classList.add("gulp");setTimeout(()=>hole.classList.remove("gulp"),130);
+        {const h=holePos();floatNum(h.x,h.y-22,"+"+r.load+" 🐹");burst(h.x,h.y,COLORS[r.color],Math.min(10,3+r.load));}
+        // 상자 완료 시 대기 칸 비우기
+        const s=g.slots.findIndex(box=>box&&box.id===r.slotId);
+        if(s>=0&&g.slots[s].left<=0&&!runners.some(x=>x.slotId===r.slotId)){
+          const doneBox=g.slots[s];
+          setStatus("상자 완료! 다음 상자를 고르세요");
+          const h=holePos();burst(h.x,h.y,COLORS[r.color],14);popRing(h.x,h.y,"#ffd23f");
+          if(doneBox.pair){
+            pairDone[doneBox.pair]=pairDone[doneBox.pair]||[];
+            if(!pairDone[doneBox.pair].includes(doneBox.id))pairDone[doneBox.pair].push(doneBox.id);
+            if(pairDone[doneBox.pair].length>=2){
+              banner("짝꿍 완료 🎀");SoundFX.play("pair");setStatus("🎀 짝꿍 완료! 두 칸이 비었어요");
+              burst(h.x,h.y,"#ff8fb3",22);burst(h.x,h.y,"#ffc7d9",16);popRing(h.x,h.y,"#ff8fb3");
+              delete pairDone[doneBox.pair];
+            }else{SoundFX.play("houseDone");setStatus("🎀 짝꿍 한쪽 완료! 다른 쪽도 힘내요");}
+          }else SoundFX.play("houseDone");
+        }
+        releaseStuckSlots();
+      }
+    }
+  }
+  for(const p of [...particles]){
+    p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=320*dt;
+    p.el.style.left=p.x+"px";p.el.style.top=p.y+"px";p.el.style.opacity=Math.max(0,p.life*2);
+    if(p.life<=0){p.el.remove();particles=particles.filter(x=>x!==p);}
+  }
+  if(changed){drawAll();finishCheck();checkPathOpened();} // 슬롯이 비면 길 안내 재평가
+  else{
+    const nowMs=performance.now();
+    if(runners.length&&nowMs-lastSlotsDraw>260){lastSlotsDraw=nowMs;drawSlots();}
+    if(colsDirty&&nowMs-lastColsDraw>320){lastColsDraw=nowMs;colsDirty=false;drawCols();}
+    if(previewColors&&previewDirty&&nowMs-lastPreviewDraw>240){lastPreviewDraw=nowMs;previewDirty=false;drawBoard();}
+  }
+  if(streakPopupAt&&performance.now()-streakPopupAt>1700){streakPopupAt=0;$("combo").classList.remove("show");} // 팝업만 사라지고 연속 숫자는 유지
+  if(performance.now()<linkAnimUntil)drawRibbonLinks();
+}
+$("hintBtn").onclick=()=>{
+  // v5.2: 눌렀는데 아무 반응 없어 보이던 문제 수정 — 어떤 경우에도 배너+문구로
+  // 즉시 반응하고, 추천 집은 💡 여기! 배지+강한 펄스로 표시한다.
+  // 힌트 문구는 5초간 다른 상태 문구에 덮이지 않는다.
+  const say=(t,b)=>{hintStatusUntil=performance.now()+5000;setStatus(t,true);banner(b||t);};
+  if(paused){SoundFX.play("denied");say("💡 일시정지 중이에요. 계속을 눌러주세요");return;}
+  if(items.hint<=0){SoundFX.play("denied");say("💡 힌트를 다 썼어요");return;}
+  if(!g||!g.cols.some(c=>c.length)){say("💡 보낼 집이 없어요");return;}
+  const pick=HP2.chooseHint(g,accessibleCounts(),{reserveLast:true});
+  if(pick.col>=0){
+    SoundFX.play("hint");
+    hintedCol=pick.col;items.hint--;
+    {const colors=new Set([pick.box.c]);
+     if(pick.box.pair){const p=g.cols.find(c=>c[0]&&c[0].id===pick.box.partner);if(p)colors.add(p[0].c);}
+     showPreview(colors,false,2500);}
+    hintedPartnerCol=pick.box.pair?g.cols.findIndex(c=>c[0]&&c[0].id===pick.box.partner):-1;
+    say(pick.reason==="open"
+      ?`💡 ${NAMES[pick.box.c]} 집부터 열어 뒤를 드러내세요 (여유칸 1개 남기기)`
+      :`💡 ${NAMES[pick.box.c]} 볼주머니 ${pick.box.cap}개 집${pick.box.pair?" 🎀 짝꿍과 함께":""}부터 보내세요`,
+      `💡 ${NAMES[pick.box.c]} 집 여기!`);
+  }else{
+    SoundFX.play("denied");
+    hintedCol=-1;hintedPartnerCol=-1;
+    if(pick.reason==="wait-eat")say("💡 지금은 기다리세요. 대기 집이 길을 여는 중이에요 (힌트 안 줄어요)","💡 지금은 기다리세요");
+    else if(pick.reason==="wait-reserve")say("💡 마지막 여유칸을 채우면 막혀요. 되돌리기/집어내기를 권합니다");
+    else if(pick.reason==="pair-slots")say("💡 🎀 짝꿍 차례예요. 대기칸 2개를 비우세요");
+    else if(pick.reason==="pair-wait")say("💡 🎀 짝꿍 열 앞 집부터 보내세요");
+    else say("💡 대기 칸이 막혔어요. 되돌리기를 권합니다");
+  }
+  drawCols();drawItems();
+};
+$("undoBtn").onclick=()=>{if(!history.length||runners.some(r=>r.phase!=="wait"))return;breakStreak("되돌리기 사용");restore(history.pop());hintedCol=-1;setStatus("되돌렸어요");drawAll();finishCheck();};
+$("pauseBtn").onclick=()=>{paused=!paused;$("pauseBtn").textContent=paused?"▶ 계속":"⏸ 일시정지";drawCols();if(!paused)checkPathOpened();};
+$("speedBtn").onclick=()=>{speed=speed===1?2:1;persist();setStatus(speed===2?"⏩ 2배속 ON! 귀환이 빨라져 연속 귀환도 빨리 쌓여요 (실수하면 끊겨요)":"2배속 OFF");drawAll();drawStreak();};
+$("pickupBtn").onclick=()=>{
+  if(paused||items.pickup<=0)return;
+  pickMode=!pickMode;
+  setStatus(pickMode?"🏠 되돌릴 대기 집을 누르세요 (왕복 중인 집은 제외)":"집어내기 취소");
+  drawSlots();drawItems();
+};
+function usePickup(slotIdx){
+  if(!pickMode||items.pickup<=0)return;
+  const box=g.slots[slotIdx];
+  if(!slotPickable(box)){setStatus("그 집은 지금 집어낼 수 없어요");return;}
+  history.push(snapshot());if(history.length>60)history.shift();
+  if(HP2.pickup(g,slotIdx)){
+    items.pickup--;pickMode=false;hintedCol=-1;breakStreak("집어내기 사용");
+    banner("🏠 집어냈어요!");setStatus(`${NAMES[box.c]} 집을 열 맨 앞으로 되돌렸어요`);
+  }else{history.pop();setStatus("집어낼 수 없어요");}
+  drawAll();finishCheck();checkPathOpened();
+}
+$("shuffleBtn").onclick=()=>{
+  if(paused||items.shuffle<=0||runners.length)return;
+  history.push(snapshot());if(history.length>60)history.shift();
+  if(HP2.shuffleFronts(g)){
+    items.shuffle--;hintedCol=-1;breakStreak("섞기 사용");
+    banner("🔀 섞었어요!");setStatus("맨 앞 집들의 자리를 바꿨어요");
+  }else{history.pop();setStatus("지금은 섞어도 클리어가 보장되지 않아 섞지 않았어요");}
+  drawAll();finishCheck();checkPathOpened();
+};
+$("resetBtn").onclick=()=>setup();
+$("nextBtn").onclick=()=>{if(dailyDate){dailyDate=null;}else{level++;}persist();setup();};
+$("collectionBtn").onclick=showCollection;
+$("levelBtn").onclick=showLevelSelect;
+$("dressBtn").onclick=showDress;
+$("dailyBtn").onclick=startDaily;
+$("statsBtn").onclick=showStats;
+$("tutorialOk").onclick=()=>dismissTutorial(true);
+$("tutorialSkip").onclick=()=>dismissTutorial(false);
+$("helpBtn").onclick=()=>{showTutorial();};
+$("overlay").addEventListener("click",e=>{if(e.target.id==="overlay")closeOverlay();});
+window.addEventListener("pointerdown",()=>{pointerIsDown=true;pointerSeq++;if(previewColors&&!previewHold)clearPreview();},true);
+["pointerup","pointercancel"].forEach(ev=>window.addEventListener(ev,()=>{pointerIsDown=false;pointerSeq++;if(previewColors&&previewHold)clearPreview();},true));
+window.addEventListener("blur",()=>{pointerIsDown=false;clearPreview();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){pointerIsDown=false;clearPreview();}});
+document.querySelectorAll("[data-shortcut]").forEach(b=>{b.onclick=()=>{level=+b.dataset.shortcut;dailyDate=null;paused=false;persist();setup();};});
+function markShortcut(){document.querySelectorAll("[data-shortcut]").forEach(b=>b.classList.toggle("cur",+b.dataset.shortcut===level&&!dailyDate));}
+window.addEventListener("resize",()=>{rectCache=null;resize();drawBoard();drawRibbonLinks();});
+if(window.visualViewport)visualViewport.addEventListener("resize",()=>{rectCache=null;resize();drawBoard();drawRibbonLinks();});
+const scw=$("shortcutWrap");if(scw)scw.addEventListener("toggle",()=>{rectCache=null;resize();drawBoard();drawRibbonLinks();});
+$("bonusModeBtn").onclick=()=>{bonusMode=!bonusMode;streakBlocks=0;showCombo();
+  try{localStorage.setItem("hpDemoBonusMode",bonusMode?"bonus":"test");}catch(e){}
+  clearPreview();drawStreak();drawCols();
+  setStatus(bonusMode?"🎁 보너스 모드: 연속 귀환 80·180·320·500개로 혜택이 열려요":"🧪 테스트 모드: 추천·가능 개수·미리보기·블랙처리 전부 켜짐",true);};
+window.__hpLevel=()=>level;window.__hpSetup=()=>setup();
+SoundFX.init();resize();
+loadSceneChunk(Math.floor(level/25)*25).then(()=>{
+  window.__hpBooted=true;setup();resize();drawBoard();
+  const rest=[0,25,50,75].filter(s=>s!==Math.floor(level/25)*25);
+  const idle=window.requestIdleCallback||(fn=>setTimeout(fn,1500));
+  idle(()=>{let i=0;const next=()=>{if(i<rest.length)loadSceneChunk(rest[i++]).then(()=>setTimeout(next,300));};next();});
+});
+/* 집/대기칸이 채워지며 보드 영역이 줄어들면 캔버스를 다시 맞춘다 (그림 넘침 방지) */
+if(typeof ResizeObserver!=="undefined"){
+  let lastBW=0,lastBH=0;
+  new ResizeObserver(es=>{
+    const r=es[0].contentRect;
+    if(Math.abs(r.width-lastBW)<1&&Math.abs(r.height-lastBH)<1)return;
+    lastBW=r.width;lastBH=r.height;
+    rectCache=null;resize();drawBoard();drawRibbonLinks();
+  }).observe($("boardWrap"));
+}
+requestAnimationFrame(frame);
+}
