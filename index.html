@@ -92,24 +92,38 @@
 <div class="tutSound">🔊 소리는 첫 터치부터 나와요 · 아래 BGM/효과 버튼으로 켜고 끌 수 있어요</div>
 </div></div>
 
+<style>#updateBanner[hidden]{display:none!important}</style>
 <div id="updateBanner" hidden style="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:99;background:#fffdf5;color:#3d2b1a;border:2px solid #f0b429;border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px;box-shadow:0 6px 20px #0006;display:flex;gap:10px;align-items:center">
   <span>🐹 새 버전이 있어요</span>
   <button id="updateBtn" style="border:0;border-radius:999px;background:#f0b429;color:#3d2b1a;font-weight:900;padding:6px 12px">업데이트</button>
+  <button id="updateCloseBtn" aria-label="닫기" style="border:0;border-radius:999px;background:transparent;color:#3d2b1a;font-weight:900;padding:6px 8px">✕</button>
 </div>
 <script>
 if ("serviceWorker" in navigator) {
+  const banner = document.getElementById("updateBanner");
+  let waitingWorker = null;
+  const showBanner = worker => {
+    if (!navigator.serviceWorker.controller) return; // 첫 설치 때는 안 띄움
+    waitingWorker = worker;
+    banner.hidden = false;
+  };
+  document.getElementById("updateCloseBtn").onclick = () => { banner.hidden = true; };
+  document.getElementById("updateBtn").onclick = () => {
+    banner.hidden = true;
+    if (waitingWorker) {
+      waitingWorker.postMessage("SKIP_WAITING");
+      setTimeout(() => location.reload(), 1500); // controllerchange가 안 와도 새로고침
+    } else {
+      location.reload();
+    }
+  };
   navigator.serviceWorker.register("sw.js").then(reg => {
+    if (reg.waiting) showBanner(reg.waiting);
     reg.addEventListener("updatefound", () => {
       const nw = reg.installing;
       if (!nw) return;
       nw.addEventListener("statechange", () => {
-        if (nw.state === "installed" && navigator.serviceWorker.controller) {
-          const b = document.getElementById("updateBanner");
-          b.hidden = false;
-          document.getElementById("updateBtn").onclick = () => {
-            nw.postMessage("SKIP_WAITING");
-          };
-        }
+        if (nw.state === "installed") showBanner(nw);
       });
     });
   }).catch(() => {});
