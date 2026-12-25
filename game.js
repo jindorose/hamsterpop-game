@@ -3096,7 +3096,7 @@ function finishCheck(){
 
 /* ===== 효과음 v2: WebAudio 합성 레이어드 SFX, 파일 없음, 오프라인 동작 =====
    A/B: prefs.sfxStyle "new"(기본, 레이어드 액션 SFX) / "old"(기존 단음 5종 그대로).
-   BGM은 CC0 5곡(아래 TRACKS, Ogg Opus 임베드). 효과음만 합성이다. */
+   BGM은 CC0 12곡(아래 TRACKS, Ogg Opus 임베드). 효과음만 합성이다. */
 const SoundFX=(()=>{
   let ctx=null,sfxGain=null,bgmAudio=null,bgmAudioTrackId=null,lastPickupAt=0;
   let bgmGen=0;const bgmLoadPromises={}; // 곡 전환 경합 방지 세대 + base64 곡 파일 로딩 캐시
@@ -3109,7 +3109,7 @@ const SoundFX=(()=>{
   // 옛 절차적 곡/3종 설정 마이그레이션: 비슷한 분위기의 CC0 곡으로 잇는다
   const oldTrackMap={kickoff:"banana",house:"party",hiphop:"happy",drive:"lasso"};
   if(oldTrackMap[prefs.bgmTrack])prefs.bgmTrack=oldTrackMap[prefs.bgmTrack];
-  else if(!["banana","happy","party","shopping","lasso"].includes(prefs.bgmTrack))prefs.bgmTrack="banana";
+  else if(!["banana","happy","party","shopping","lasso","funked","bossa","circus","disco","ukelele","funkyhouse","applecider"].includes(prefs.bgmTrack))prefs.bgmTrack="banana";
   delete prefs.bgmStyle;
   prefs.bgmShuffle=!!prefs.bgmShuffle;
   function savePrefs(){try{localStorage.setItem("hpSoundPrefs",JSON.stringify(prefs));}catch(e){}}
@@ -3197,6 +3197,10 @@ const SoundFX=(()=>{
     if(kind==="marimba"){tone(f,.16,"sine",vol,d,null,null,pan);tone(f*4,.05,"sine",vol*.35,d,null,null,pan);}
     else if(kind==="bell"){tone(f,.22,"sine",vol*.8,d,null,null,pan);tone(f*2.76,.14,"sine",vol*.4,d,null,null,pan);tone(f*5.4,.06,"sine",vol*.16,d,null,null,pan);}
     else if(kind==="pluck"){tone(f,.12,"triangle",vol,d,f*.98,null,pan);tone(f*2,.06,"square",vol*.18,d,null,null,pan);}
+    else if(kind==="kalimba"){tone(f,.20,"sine",vol,d,null,null,pan);tone(f*3.01,.08,"sine",vol*.30,d,null,null,pan);noiseHit(.02,vol*.18,d,"highpass",3600,.8,pan);}
+    else if(kind==="wood"){tone(f,.07,"triangle",vol*1.1,d,f*.72,null,pan);noiseHit(.025,vol*.35,d,"bandpass",1800,2.2,pan);}
+    else if(kind==="brass"){tone(f,.16,"sawtooth",vol*.42,d,f*1.01,null,pan);tone(f*2,.12,"triangle",vol*.30,d,null,null,pan);}
+    else if(kind==="pizz"){tone(f,.14,"triangle",vol,d,f*.94,null,pan);tone(f*3,.05,"sine",vol*.22,d,null,null,pan);}
     else{tone(f,.09,"sine",vol*1.15,d,f*.52,null,pan);tone(f*2,.05,"triangle",vol*.4,d,f*1.35,null,pan);}
   }
   function squeak(pan,vol=.05){ // 햄스터 찍찍: 짧은 고음 치프, 가끔만
@@ -3221,8 +3225,8 @@ const SoundFX=(()=>{
       const fill=Math.min(1,(opt.load||0)/Math.max(1,opt.cap||10));
       const f=523*semi(colorDeg+ladder)*(.94+fill*.12); // CC0 곡이라 키 연동 없이 기본 키 고정
       // 단조로움 방지: 악기 순환(콤보 구간마다 질감 변화)+랜덤, 고빈도라 볼륨은 콤보가 길수록 살짝 낮춰 피로 관리
-      const kinds=["pop","marimba","pluck","bell"];
-      const kind=Math.random()<.25?pick(kinds):kinds[Math.floor(pickupStreak/4)%4];
+      const kinds=["pop","marimba","pluck","bell","kalimba","wood","pizz","brass"];
+      const kind=Math.random()<.3?pick(kinds):kinds[Math.floor(pickupStreak/3)%kinds.length];
       const vol=.30*(pickupStreak>12?.72:pickupStreak>7?.86:1)*rnd(.9,1.08);
       instrument(kind,f,vol,pan+rnd(-.06,.06));
       noiseHit(.03,rnd(.03,.06),0,"highpass",rnd(2200,3200),.7,pan); // 먹는 질감 클릭
@@ -3239,7 +3243,7 @@ const SoundFX=(()=>{
       // 출동: 휙 whoosh + 종종 발소리 + 삑 상승
       noiseHit(.30,.20,0,"bandpass",620,1.1,pan,2600);
       for(let i=0;i<4;i++)noiseHit(.035,.09,i*.055,"lowpass",900,1,pan+(i%2?.12:-.12));
-      tone(rnd(640,760),.16,"triangle",.12,.02,rnd(1150,1320),null,pan);if(Math.random()<.45)squeak(pan,.04);
+      if(Math.random()<.35)instrument(pick(["brass","kalimba","wood"]),rnd(660,880),.14,pan,.02);else tone(rnd(640,760),.16,"triangle",.12,.02,rnd(1150,1320),null,pan);if(Math.random()<.45)squeak(pan,.04);
     }else if(name==="launch"){
       if(now-lastLaunchAt<320)return; // 러너 출동은 자주라 스로틀+작게
       lastLaunchAt=now;
@@ -3300,7 +3304,7 @@ const SoundFX=(()=>{
       [587,740,880,1175].forEach((f,i)=>tone(f,.18,"triangle",.14,i*.06,null,null,pan));
     }else if(name==="clear"){
       // 클리어 팡파레: 멜로디 + 코드 + 반짝임
-      [523,659,784,1046,784,1046,1319].forEach((f,i)=>tone(f,.30,"triangle",.20,i*.12,null,null,pan));
+      const clearKind=pick(["bell","brass","kalimba"]);[523,659,784,1046,784,1046,1319].forEach((f,i)=>{tone(f,.30,"triangle",.20,i*.12,null,null,pan);instrument(clearKind,f*2,.06,pan,i*.12);});
       [523,659,784,1046].forEach(f=>tone(f,.80,"sine",.10,.84,null,null,pan));
       tone(131,.5,"sine",.30,.84,65,null,pan);
       noiseHit(.9,.06,.20,"highpass",4400,.7,pan,8800);
@@ -3332,7 +3336,7 @@ const SoundFX=(()=>{
     if(prefs.sfxStyle==="old")playOld(name,opt);
     else playNew(name,opt);
   }
-  /* ===== BGM: CC0 5곡 (2026-12-24 교체) =====
+  /* ===== BGM: CC0 12곡 (2026-12-24 교체, 2026-12-25 다양화 +7곡) =====
      OpenGameArt CC0 1.0 곡을 마디 단위 루프 구간으로 줄이고 Opus 저비트레이트로
      압축해 base64 임베드했다 (2026-12-24 크기 최적화, bgm_cc0/LICENSES.md).
      전곡 -18 LUFS 정규화, Shopping Time!만 구간 음량 차가 커서 볼륨을 낮게 잡았다.
@@ -3344,7 +3348,14 @@ const SoundFX=(()=>{
    {id:"happy",title:"👏 Happy Clappy Loop",artist:"OwlishMedia",genre:"핸드클랩 팝",mood:"귀엽고 가벼운 루프",volume:.55,src:"bgm/happy_clappy_loop.js"},
    {id:"party",title:"🪩 Party Sector",artist:"Joth",genre:"댄스 일렉트로닉",mood:"신나는 파티 무드",volume:.55,src:"bgm/party_sector.js"},
    {id:"shopping",title:"🛍️ Shopping Time!",artist:"SkyleTheFrench",genre:"8비트 숍 테마",mood:"픽셀 게임 쇼핑 무드",volume:.45,src:"bgm/shopping_time_loop.js"},
-   {id:"lasso",title:"🤠 Lasso Lady",artist:"congusbongus",genre:"칩튠 웨스턴",mood:"NES 웨스턴 액션",volume:.55,src:"bgm/lasso_lady.js"}
+   {id:"lasso",title:"🤠 Lasso Lady",artist:"congusbongus",genre:"칩튠 웨스턴",mood:"NES 웨스턴 액션",volume:.55,src:"bgm/lasso_lady.js"},
+   {id:"funked",title:"🕺 Funked Up",artist:"Joth",genre:"펑크 그루브",mood:"70년대 펑크, 대표곡 후보",volume:.55,src:"bgm/funked_up.js"},
+   {id:"disco",title:"🪩 Funky Disco Beats",artist:"Fupi",genre:"디스코 펑크",mood:"색소폰·브라스 디스코",volume:.55,src:"bgm/funky_disco_beats.js"},
+   {id:"funkyhouse",title:"🏖️ Funky House",artist:"Of Far Different Nature",genre:"트로피컬 하우스",mood:"비치파티 하우스",volume:.55,src:"bgm/funky_house.js"},
+   {id:"bossa",title:"🌴 Bossa Nova",artist:"Joth",genre:"보사노바 라운지",mood:"여유로운 보사 그루브",volume:.55,src:"bgm/bossa_nova.js"},
+   {id:"circus",title:"🎪 Taking you to the Circus",artist:"Pro Sensory",genre:"서커스 재즈",mood:"카니발 재즈",volume:.55,src:"bgm/taking_you_to_the_circus.js"},
+   {id:"ukelele",title:"🏄 Happy Ukelele Island Surfing",artist:"Tarush Singhal",genre:"우쿨렐레 서프",mood:"어쿠스틱 섬 무드",volume:.55,src:"bgm/happy_ukelele_island_surfing.js"},
+   {id:"applecider",title:"🍎 Apple Cider",artist:"Zane Little Music",genre:"코지 어쿠스틱",mood:"포근한 동숲풍 퓨전",volume:.55,src:"bgm/apple_cider.js"}
   ];
   const trackById=id=>TRACKS.find(t=>t.id===id)||TRACKS[0];
   function disposeBgmAudio(){

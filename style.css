@@ -248,7 +248,7 @@ header{flex:0 0 24px}
 }
 
 /* BGM 곡 목록 패널 (2026-12-24 CC0 5곡): 골라 듣기 + 작곡자 호의 표기 */
-#bgmPanel{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;background:#1d1b4bee;border:2px solid #ffd23f;border-radius:16px;padding:10px;box-shadow:0 10px 30px #0008;color:#fff}
+#bgmPanel{max-height:72vh;overflow-y:auto;position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;background:#1d1b4bee;border:2px solid #ffd23f;border-radius:16px;padding:10px;box-shadow:0 10px 30px #0008;color:#fff}
 #bgmPanel[hidden]{display:none}
 .bgmPanelTitle{font-weight:900;font-size:14px;margin:0 2px 8px}
 .bgmTrackBtn{display:flex;width:100%;align-items:center;gap:8px;border:0;border-radius:12px;padding:9px 11px;margin:0 0 6px;background:#ffffff22;color:#fff;font-weight:800;font-size:13.5px;text-align:left;cursor:pointer}
