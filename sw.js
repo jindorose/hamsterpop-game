@@ -1,18 +1,18 @@
 /* HAMSTER POP service worker — 오프라인 캐시 + 업데이트 감지 */
-const VERSION = "20261225-music-panel12";
+const VERSION = "20261225-panel-fix";
 const CACHE = "hamster-pop-" + VERSION;
 const PRECACHE = [
-  "./", "./index.html", "./style.css", "./game.js",
+  "./", "./index.html", "./style.css?v=20261225-panel-fix", "./game.js?v=20261225-panel-fix",
   "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png",
 ];
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting())); // 대기 없이 즉시 활성화 — 옛 SW가 옛 game.js를 계속 주는 문제 방지
 });
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith("hamster-pop-") && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -29,8 +29,8 @@ self.addEventListener("fetch", e => {
   if (core) {
     e.respondWith(
       fetch(e.request)
-        .then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request.mode === "navigate" ? "./index.html" : e.request, c)); return r; })
-        .catch(() => caches.match(e.request.mode === "navigate" ? "./index.html" : e.request))
+        .then(r => { if (!r.ok) throw new Error("http " + r.status); const c = r.clone(); e.waitUntil(caches.open(CACHE).then(x => x.put(e.request.mode === "navigate" ? "./index.html" : e.request, c))); return r; })
+        .catch(() => caches.open(CACHE).then(c => c.match(e.request.mode === "navigate" ? "./index.html" : e.request)))
     );
     return;
   }

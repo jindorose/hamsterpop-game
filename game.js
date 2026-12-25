@@ -3489,7 +3489,7 @@ const SoundFX=(()=>{
     $("bgmBtn").onclick=()=>toggle("bgm");
     const bs=$("bgmStyleBtn"),panel=$("bgmPanel");
     if(bs)bs.onclick=()=>{if(panel)panel.hidden=!panel.hidden;};
-    TRACKS.forEach((t,i)=>{const el=$("trackBtn"+i);if(el)el.onclick=()=>playTrack(t.id);});
+    if(panel)panel.addEventListener("click",e=>{const btn=e.target.closest(".bgmTrackBtn[data-track]");if(btn)playTrack(btn.dataset.track);}); // 이벤트 위임: 곡 수/버튼 순서와 무관하게 클릭
     const nb=$("bgmNextBtn");if(nb)nb.onclick=nextTrack;
     const sh=$("bgmShuffleBtn");if(sh)sh.onclick=()=>{
       prefs.bgmShuffle=!prefs.bgmShuffle;
