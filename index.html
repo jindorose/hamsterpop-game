@@ -63,8 +63,8 @@
     <button id="nextBtn" hidden>다음 레벨 ▶</button>
   </div>
   <div id="bgmPanel" hidden role="dialog" aria-label="배경음악 곡 목록">
-    <div class="bgmPanelTitle">🎧 HAMSTER POP BGM — 골라서 들어보세요</div>
-    <button class="bgmTrackBtn" id="trackBtn0" data-track="banana" aria-pressed="true">🍌 Banana Track<span class="sub">skrjablin · 펀 재즈</span></button>
+    <div class="bgmPanelTitle">🎧 HAMSTER POP BGM 12곡 — 골라서 들어보세요</div>
+    <div class="bgmTrackGrid"><button class="bgmTrackBtn" id="trackBtn0" data-track="banana" aria-pressed="true">🍌 Banana Track<span class="sub">skrjablin · 펀 재즈</span></button>
     <button class="bgmTrackBtn" id="trackBtn1" data-track="happy" aria-pressed="false">👏 Happy Clappy Loop<span class="sub">OwlishMedia · 핸드클랩</span></button>
     <button class="bgmTrackBtn" id="trackBtn2" data-track="party" aria-pressed="false">🪩 Party Sector<span class="sub">Joth · 댄스 일렉트로닉</span></button>
     <button class="bgmTrackBtn" id="trackBtn3" data-track="shopping" aria-pressed="false">🛍️ Shopping Time!<span class="sub">SkyleTheFrench · 8비트</span></button>
@@ -75,7 +75,7 @@
     <button class="bgmTrackBtn" id="trackBtn8" data-track="bossa" aria-pressed="false">🌴 Bossa Nova<span class="sub">Joth · 보사노바</span></button>
     <button class="bgmTrackBtn" id="trackBtn9" data-track="circus" aria-pressed="false">🎪 Taking you to the Circus<span class="sub">Pro Sensory · 서커스 재즈</span></button>
     <button class="bgmTrackBtn" id="trackBtn10" data-track="ukelele" aria-pressed="false">🏄 Happy Ukelele Island Surfing<span class="sub">Tarush Singhal · 우쿨렐레</span></button>
-    <button class="bgmTrackBtn" id="trackBtn11" data-track="applecider" aria-pressed="false">🍎 Apple Cider<span class="sub">Zane Little Music · 코지 어쿠스틱</span></button>
+    <button class="bgmTrackBtn" id="trackBtn11" data-track="applecider" aria-pressed="false">🍎 Apple Cider<span class="sub">Zane Little Music · 코지 어쿠스틱</span></button></div>
     <div class="bgmPanelRow">
       <button id="bgmNextBtn">⏭ 다음 곡</button>
       <button id="bgmShuffleBtn" aria-pressed="false">🔀 랜덤 재생</button>
@@ -126,6 +126,7 @@ if ("serviceWorker" in navigator) {
     }
   };
   navigator.serviceWorker.register("sw.js").then(reg => {
+    reg.update().catch(()=>{}); // 새 버전 즉시 확인 (캐시된 옛 곡 목록 방지)
     if (reg.waiting) showBanner(reg.waiting);
     reg.addEventListener("updatefound", () => {
       const nw = reg.installing;

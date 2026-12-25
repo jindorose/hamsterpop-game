@@ -248,11 +248,12 @@ header{flex:0 0 24px}
 }
 
 /* BGM 곡 목록 패널 (2026-12-24 CC0 5곡): 골라 듣기 + 작곡자 호의 표기 */
-#bgmPanel{max-height:72vh;overflow-y:auto;position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;background:#1d1b4bee;border:2px solid #ffd23f;border-radius:16px;padding:10px;box-shadow:0 10px 30px #0008;color:#fff}
+#bgmPanel{max-height:86vh;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;background:#1d1b4bee;border:2px solid #ffd23f;border-radius:16px;padding:10px;box-shadow:0 10px 30px #0008;color:#fff}
 #bgmPanel[hidden]{display:none}
 .bgmPanelTitle{font-weight:900;font-size:14px;margin:0 2px 8px}
-.bgmTrackBtn{display:flex;width:100%;align-items:center;gap:8px;border:0;border-radius:12px;padding:9px 11px;margin:0 0 6px;background:#ffffff22;color:#fff;font-weight:800;font-size:13.5px;text-align:left;cursor:pointer}
-.bgmTrackBtn .sub{margin-left:auto;font-weight:600;font-size:11.5px;opacity:.85;white-space:nowrap}
+.bgmTrackGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 6px}
+.bgmTrackBtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;border-radius:12px;padding:8px 10px;margin:0;background:#ffffff22;color:#fff;font-weight:800;font-size:13.5px;text-align:left;cursor:pointer}
+.bgmTrackBtn .sub{margin-left:0;font-weight:600;font-size:11.5px;opacity:.85;white-space:normal;word-break:keep-all}
 .bgmTrackBtn[aria-pressed="true"]{background:linear-gradient(180deg,#ffe9a8,#ffc94d);color:#4a2c00}
 .bgmPanelRow{display:flex;gap:6px}
 .bgmPanelRow button{flex:1;border:0;border-radius:999px;padding:8px 6px;background:#7b4dff;color:#fff;font-weight:800;font-size:12.5px;cursor:pointer}
