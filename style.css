@@ -389,3 +389,10 @@ header{flex:0 0 24px}
 }
 
 .chainShake{animation:chainShake .45s ease}@keyframes chainShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+
+.grid.lvGrid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.grid .cell.lvCell{padding:6px 6px 8px}
+.lvThumb{display:block;width:100%;height:auto;aspect-ratio:90/70;border-radius:9px;background:linear-gradient(135deg,#ffe9c4,#ffd9a0);box-shadow:inset 0 0 0 2px #ffffff;margin-bottom:5px;image-rendering:pixelated}
+.lvThumb:not(.loaded){opacity:.55}
+.grid .cell.lvCell.cleared{box-shadow:inset 0 0 0 2px #7ed37e}
+.grid .cell .lvName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

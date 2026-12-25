@@ -146,6 +146,11 @@ const HP2 = (() => {
     return sceneCache[level]={title:raw.title,board,lw:raw.lw,lh:raw.lh,
       display:{w:raw.dw,h:raw.dh,palette:raw.dp,rows:decodeRLE(raw.dr,raw.dw,raw.dh),lp:raw.lp,map}};
   }
+  // 레벨 선택 썸네일용: 로직 디코드 없이 표시 픽셀만 반환 (지연 로딩)
+  function sceneThumb(level){
+    const raw=SCENE_DATA[level]; if(!raw)return null;
+    return {title:raw.title,w:raw.dw,h:raw.dh,palette:raw.dp,rows:decodeRLE(raw.dr,raw.dw,raw.dh)};
+  }
   function paint(level){
     const sc=sceneData(level);
     if(sc){W=sc.lw;H=sc.lh;return sc.board.slice();}
@@ -1846,7 +1851,7 @@ const HP2 = (() => {
     pool.sort((a,b)=>b.score-a.score||a.n-b.n||a.col-b.col);
     return {col:pool[0].col,box:pool[0].box,reason:"open",reach:0};
   }
-  return {get W(){return W;},get H(){return H;},COLORS,NAMES,SYMBOLS,PICTURES,THEMES,ACCESSORIES,defaultSave,sanitizeSave,recordClear,unlockedLevel,unlockedAccessories,dailyKey,makeDaily,recordDailyClear,bumpStat,paint,pictureForLevel,pictureIndex,themeForLevel,cycleLevel,tierForLevel,modeForLevel,outsidePassable,accessible,reachableEmpty,findPath,findPathBetween,findPathToHole,cheekSpeed,cheekScale,cheekSize,pickSafeCell,make,makeOnce,PROVEN_SEEDS,DIFF_WINDOWS,diffWindowFor,clearVerified,dispatchSim,settle,status,pickup,shuffleFronts,clearBySolution,clearConcurrent,clearWave,clearGreedy,clearRealPlay,randomWinRate,policyWinRate,collapseCol,chooseHint,dispatchableFronts,pathOpenedCandidates,isLocked,remainingBlocks,obstaclePlan,placeObstacles,onCellCleared,refreshQuestion,applyLockVerified,sceneData,holeCols,loadSceneChunk,sceneChunkReady};
+  return {get W(){return W;},get H(){return H;},COLORS,NAMES,SYMBOLS,PICTURES,THEMES,ACCESSORIES,defaultSave,sanitizeSave,recordClear,unlockedLevel,unlockedAccessories,dailyKey,makeDaily,recordDailyClear,bumpStat,paint,pictureForLevel,pictureIndex,themeForLevel,cycleLevel,tierForLevel,modeForLevel,outsidePassable,accessible,reachableEmpty,findPath,findPathBetween,findPathToHole,cheekSpeed,cheekScale,cheekSize,pickSafeCell,make,makeOnce,PROVEN_SEEDS,DIFF_WINDOWS,diffWindowFor,clearVerified,dispatchSim,settle,status,pickup,shuffleFronts,clearBySolution,clearConcurrent,clearWave,clearGreedy,clearRealPlay,randomWinRate,policyWinRate,collapseCol,chooseHint,dispatchableFronts,pathOpenedCandidates,isLocked,remainingBlocks,obstaclePlan,placeObstacles,onCellCleared,refreshQuestion,applyLockVerified,sceneData,sceneThumb,holeCols,loadSceneChunk,sceneChunkReady};
 })();
 if(typeof module!=="undefined")module.exports=HP2;
 
@@ -1861,7 +1866,7 @@ try{ // v3.5 저장(hp35save), 없으면 구 hp21save에서 마이그레이션
   save=HP2.sanitizeSave(raw);save.highestUnlocked=Math.max(save.highestUnlocked,99);level=(raw&&Number.isInteger(raw.level))?Math.max(0,Math.min(99,raw.level)):60;speed=save.speed;
 }catch(e){}
 let g,runners=[],particles=[],history=[],reserved=new Set(),spawnTimer=0,lastTs=null,streakPopupAt=0,hintedCol=-1,hintedPartnerCol=-1,hintStatusUntil=0,bannerTimer=null;
-let previewColors=null,previewDirty=false,lastPreviewDraw=0,previewExpiresAt=0,previewHold=false,previewTimer=null,pointerIsDown=false,pointerSeq=0;
+let previewColors=null,previewDirty=false,edgesDirty=false,lastPreviewDraw=0,previewExpiresAt=0,previewHold=false,previewTimer=null,pointerIsDown=false,pointerSeq=0;
 // 멀티터치: 포인터별로 추적한다. 한 손가락을 떼도 다른 손가락의 길게누르기/미리보기가
 // 꺼지지 않고, 옛 타이머가 새 입력을 지우지 않는다 (닷찌/Codex 필수 지적).
 const activePointers=new Map(); // pointerId -> {seq,col,timer}
@@ -2061,6 +2066,26 @@ function showCollection(){
   openOverlay(`<h2>📖 그림 도감</h2><p class="sub">${Object.keys(save.collection).length}/${HP2.PICTURES.length}종 수집 · 깬 레벨 ${save.cleared.length}개</p><div class="grid">${cells}</div><div class="ovBtns"><button class="plain" id="ovClose">닫기</button></div>`);
   $("ovClose").onclick=closeOverlay;
 }
+function drawLevelThumb(cv,tries){
+  const lv=+cv.dataset.lvthumb;
+  loadSceneChunk(Math.floor(lv/25)*25).then(ok=>{
+    if(!cv.isConnected)return;
+    const th=ok?HP2.sceneThumb(lv):null;
+    if(!th){ // 로딩 실패 시 재시도 (Codex 검수 지적)
+      if((tries||0)<3)setTimeout(()=>{if(cv.isConnected)drawLevelThumb(cv,(tries||0)+1);},800);
+      return;}
+    cv.width=th.w; cv.height=th.h;
+    const c2=cv.getContext("2d"), img=c2.createImageData(th.w,th.h);
+    const pal=th.palette.map(hex=>{const n=parseInt(hex.slice(1),16);return [n>>16&255,n>>8&255,n&255];});
+    for(let y=0;y<th.h;y++){const row=th.rows[y]||[];
+      for(let x=0;x<th.w;x++){const rgb=pal[row[x]]||[255,246,227],i=(y*th.w+x)*4;
+        img.data[i]=rgb[0];img.data[i+1]=rgb[1];img.data[i+2]=rgb[2];img.data[i+3]=255;}}
+    c2.putImageData(img,0,0);
+    cv.classList.add("loaded");
+    const nameEl=cv.closest(".cell")&&cv.closest(".cell").querySelector(".lvName");
+    if(nameEl&&th.title)nameEl.textContent=th.title;
+  }).catch(()=>{if((tries||0)<3&&cv.isConnected)setTimeout(()=>drawLevelThumb(cv,(tries||0)+1),800);});
+}
 function showLevelSelect(){
   const unlocked=99; // v5.2 테스트: 1~100 전판 해금
   const maxLv=100;
@@ -2069,11 +2094,18 @@ function showLevelSelect(){
     const cleared=save.cleared.includes(lv), open=lv<=unlocked;
     const pic=HP2.pictureForLevel(lv);
     const tier=HP2.tierForLevel(lv);const tag=tier.special==="ribbon"?"🎀 짝꿍":tier.special==="smallcheek"?"⭐ 작은 볼":tier.name;
-    cells+=`<button class="cell${lv===level?" cur":""}" data-lv="${lv}"><div class="big">${pic.emoji}</div>Lv ${lv+1}${cleared?" ✓":""}<small>${tag}</small></button>`;
+    cells+=`<button class="cell lvCell${lv===level?" cur":""}${cleared?" cleared":""}" data-lv="${lv}" aria-label="레벨 ${lv+1} ${pic.name} 미리보기"><canvas class="lvThumb" data-lvthumb="${lv}" width="90" height="70"></canvas>Lv ${lv+1}${cleared?" ✓":""}<small class="lvName">${pic.name}</small><small>${tag}</small></button>`;
   }
-  openOverlay(`<h2>🗺 레벨 선택</h2><p class="sub">테스트 빌드: 1~100 전판 해금 · 🧊61 · ❔71 · 🔢81 · 조합91</p><div class="grid">${cells}</div><div class="ovBtns"><button class="plain" id="ovClose">닫기</button></div>`);
+  openOverlay(`<h2>🗺 레벨 선택</h2><p class="sub">그림 미리보기 · 테스트 빌드: 1~100 전판 해금 · 🧊61 · ❔71 · 🔒81 · 조합91</p><div class="grid lvGrid">${cells}</div><div class="ovBtns"><button class="plain" id="ovClose">닫기</button></div>`);
   $("ovClose").onclick=closeOverlay;
   document.querySelectorAll("[data-lv]").forEach(b=>{b.onclick=()=>{level=+b.dataset.lv;dailyDate=null;persist();closeOverlay();setup();};});
+  // 썸네일 지연 로딩: 화면에 보이는 셀만 장면 청크를 불러 그린다
+  const thumbs=document.querySelectorAll("canvas[data-lvthumb]");
+  if(typeof IntersectionObserver!=="undefined"){
+    const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);drawLevelThumb(e.target);}});},
+      {root:$("overlayCard"),rootMargin:"240px"});
+    thumbs.forEach(cv=>io.observe(cv));
+  }else thumbs.forEach(drawLevelThumb);
 }
 function showClear(isNew){
   const pic=g.picture;
@@ -2651,7 +2683,7 @@ function clearCell(i){
     // 겹이 벗겨진 순간 테두리 반짝임 — 그림이 드러나는 느낌
     ctx.strokeStyle="rgba(255,210,63,.95)";ctx.lineWidth=Math.max(1.4,cs*0.1);
     ctx.beginPath();ctx.roundRect(x*cw+cw*0.08,y*ch+ch*0.08,cw*0.84,ch*0.84,cs*0.2);ctx.stroke();
-    if(g.display)drawSceneCellEdges();
+    if(g.display)edgesDirty=true;
     if(previewColors)previewDirty=true;
     return;
   }
@@ -2660,7 +2692,7 @@ function clearCell(i){
   ctx.strokeRect(x*cw+cw*0.14,y*ch+ch*0.14,cw*0.72,ch*0.72);
   ctx.fillStyle="rgba(160,130,80,.4)";
   ctx.beginPath();ctx.arc((x+0.5)*cw,(y+0.5)*ch,cs*0.09,0,7);ctx.fill();
-  if(g.display)drawSceneCellEdges();
+  if(g.display)edgesDirty=true;
   if(previewColors){ // 미리보기 어둠막에 밝은 구멍이 뚫리지 않게 그 칸만 다시 눌러 둔다
     ctx.fillStyle="rgba(12,14,38,.38)";ctx.fillRect(x*cw,y*ch,cw+0.5,ch+0.5);
     previewDirty=true;
@@ -3341,7 +3373,7 @@ const SoundFX=(()=>{
   }
   function preloadBgm(){ // 랜덤 재생 전환이 끊기지 않게 나머지 곡을 유휴 시간에 미리 받는다
     if(!prefs.bgmShuffle)return;
-    const load=()=>TRACKS.forEach(t=>loadBgmData(t).catch(()=>{}));
+    const load=()=>{}; // 전곡 프리로드는 base64 파싱으로 메인 스레드를 막아 멈춤처럼 느껴진다
     if(typeof requestIdleCallback==="function")requestIdleCallback(load,{timeout:4000});
     else setTimeout(load,2500);
   }
@@ -3489,6 +3521,7 @@ const SoundFX=(()=>{
 })();
 function frame(ts){
   requestAnimationFrame(frame);
+  if(edgesDirty&&g&&g.display){edgesDirty=false;drawSceneCellEdges();}
   if(lastTs===null)lastTs=ts;
   const dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;
   if(previewColors&&previewExpiresAt&&performance.now()>previewExpiresAt)clearPreview(); // 일시정지/changed와 무관하게 만료
