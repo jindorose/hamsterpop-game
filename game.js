@@ -3,15 +3,15 @@
 const HP2 = (() => {
   let W = 28, H = 22; const VW=28, VH=22; // v4.0 보드 크기 구간별 (픽셀 수로 난이도)
   const COLORS = {
-    L:"#29b6f6", E:"#f7e3b8", N:"#7c3f21", C:"#0277bd", G:"#2eab2e",
+    L:"#29b6f6", E:"#e8a33d", N:"#7c3f21", C:"#0277bd", G:"#2eab2e",
     Y:"#ffd400", R:"#d81b3a", B:"#1a35c9", P:"#b01fd6", K:"#ff5f96",
     D:"#20242f", W:"#ffffff", O:"#ff7300", T:"#00a878", S:"#5e35d6",
-    M:"#d3a6ff", Q:"#7fe3c0", Z:"#ffcf87", V:"#ffb7cd",
+    M:"#a855f7", Q:"#00c853", Z:"#ffb300", V:"#ff4d8d",
     U:"#12294d", X:"#341a7d", J:"#0f4d24", F:"#8e1458",
     A:"#e09a5a", I:"#fff6dd"
   };
   const NAMES = {L:"하늘",E:"크림",N:"갈색",C:"청록파랑",G:"초록",Y:"노랑",R:"빨강",B:"파랑",P:"보라",K:"분홍",D:"검정",W:"흰색",O:"주황",T:"민트",S:"남보라",M:"연보라",Q:"연민트",Z:"연주황",V:"연분홍",U:"남색",X:"진보라",J:"진초록",F:"자주",A:"살구",I:"아이보리"};
-  const SYMBOLS = {L:"●",E:"○",N:"■",C:"◆",G:"▲",Y:"★",R:"♥",B:"⬟",P:"✿",K:"♡",D:"✚",W:"□",O:"☀",T:"⬢",S:"☾",M:"◐",Q:"◑",Z:"◒",V:"◓",U:"✦",X:"✧",J:"⬣",F:"❀",A:"◍",I:"◎"};
+  const SYMBOLS = {L:"●",E:"▽",N:"■",C:"◆",G:"▲",Y:"★",R:"♥",B:"⬟",P:"✿",K:"♡",D:"✖",W:"□",O:"☀",T:"⬢",S:"☾",M:"♣",Q:"♠",Z:"♦",V:"✚",U:"✦",X:"✧",J:"⬣",F:"❀",A:"◍",I:"◎"}; // 2026-12-26: ◐◑◒◓처럼 닮은 기호 제거, 모양이 확실히 다른 기호만
 
   // 그림 20종 (레벨마다 교체, 수집 이름 표시). v3.7에서 6종 추가, 기존 도감 이름은 그대로 유지.
   const PICTURES=[
@@ -271,7 +271,7 @@ const HP2 = (() => {
       const s=document.createElement("script");
       s.src="scene_"+start+".js";s.async=true;
       s.onload=()=>resolve(__sceneLoaded.has(start));
-      s.onerror=()=>{delete __sceneLoading[start];resolve(false);};
+      s.onerror=()=>{delete __sceneLoading[start];if(typeof setStatus==="function")setStatus("⚠️ 이 구간 그림을 불러오지 못했어요. 연결을 확인하고 다시 열어 주세요");resolve(false);};
       document.head.appendChild(s);
     });
     return __sceneLoading[start];
@@ -2310,11 +2310,13 @@ function faceCloseup(color,clipId,img){
   return `<ellipse cx="50" cy="36" rx="40" ry="33" fill="#fff3df"/>`
     +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="36" rx="36" ry="29"/></clipPath></defs>`
     +`<g clip-path="url(#${clipId})"><image href="${img||SPRITES.house}" x="8" y="-20" width="84" height="94" preserveAspectRatio="xMidYMid slice"/></g>`
-    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="none" stroke="${c}" stroke-width="6"/>`;
+    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="none" stroke="${c}" stroke-width="7.5"/>`;
 }
 function faceSymbolBadge(color,symbol,cy){
-  const c=COLORS[color]; cy=cy||42;
-  return `<g><circle cx="12" cy="${cy}" r="11" fill="#fff" stroke="${c}" stroke-width="2.4"/><text x="12" y="${cy+6}" text-anchor="middle" font-size="15" font-weight="900" fill="${c}" font-family="sans-serif">${symbol||""}</text></g>`;
+  // 기호 배지 확대 (2026-12-26: 기호조차 구분 안 감) r11→15, 글자 15→21,
+  // 진한 갈색 외곽선으로 파스텔 색 위에서도 기호가 읽히게.
+  const c=COLORS[color]; cy=cy||40;
+  return `<g><circle cx="15" cy="${cy}" r="15" fill="#fff" stroke="#3d2b1a" stroke-width="3"/><circle cx="15" cy="${cy}" r="15" fill="none" stroke="${c}" stroke-width="1.6"/><text x="15" y="${cy+7.5}" text-anchor="middle" font-size="21" font-weight="900" fill="${c}" stroke="#3d2b1a" stroke-width="0.7" paint-order="stroke" font-family="sans-serif">${symbol||""}</text></g>`;
 }
 // 땅굴 구멍 표시 (2026-12-23 사용자 아이디어: 집 모양 말고 구멍 안에 햄스터).
 // 색 구분은 구멍 테두리 링 색 + 기호 배지, 숫자(몫/용량)는
@@ -2519,7 +2521,7 @@ const SHOW_CELL_EDGES=typeof location==="undefined"||!/[?&]edges=0/.test(locatio
 function drawSceneCellEdges(){
   if(!SHOW_CELL_EDGES)return;
   const cw=cellW(),ch=cellH();
-  ctx.strokeStyle="rgba(255,255,255,.13)";ctx.lineWidth=1;ctx.lineCap="round";
+  ctx.strokeStyle="rgba(43,28,18,.34)";ctx.lineWidth=1.3; // 색 경계 또렷하게 (2026-12-26 색 구분 피드백)ctx.lineCap="round";
   ctx.beginPath();
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const c=g.board[y*W+x];if(!c)continue;
@@ -2577,7 +2579,7 @@ function enhancedPalette(d){
   let p=displayPalCache.get(d);if(p)return p;
   p=d.palette.map(hex=>{
     const n=parseInt(hex.slice(1),16);let r=n>>16&255,gg=n>>8&255,b=n&255;
-    const mean=(r+gg+b)/3,SAT=1.22,CON=1.07;
+    const mean=(r+gg+b)/3,SAT=1.5,CON=1.1;
     const f=v=>Math.max(0,Math.min(255,Math.round(128+((mean+(v-mean)*SAT)-128)*CON)));
     return [f(r),f(gg),f(b)];
   });
@@ -2620,8 +2622,8 @@ function constrainedColor(d,letter,dispIdx){
     let diff=((dh-rh+540)%360)-180;
     diff=Math.max(-25,Math.min(25,diff));
     nh=(rh+diff+360)%360;
-    ns=ds*0.55+rs*0.45; // 명암 디테일은 유지하되 채도는 로직 색 쪽으로 당긴다
-    if(dv<=0.97)ns=Math.max(ns,Math.min(rs,0.42)); // 옅은 회색으로 보여 색을 못 알아보는 것 방지
+    ns=Math.max(ds*0.55+rs*0.45,0.72); // 명암 디테일은 유지하되 채도는 로직 색 쪽으로 당긴다
+    if(dv<=0.97)ns=Math.max(ns,0.72); // 파스텔 방지 (2026-12-26): 표시 칸도 채도 하한 0.72
   }
   const [r,g,b]=hsvToRgb(nh,ns,dv);
   return cache[key]=`rgb(${r},${g},${b})`;
@@ -2676,7 +2678,12 @@ function applySceneColors(){
   const d=g&&g.display;
   if(d&&d.lp&&d.map){
     d.map.forEach((letter,i)=>{
-      const [r,gg,b]=d.lp[i];
+      // 파스텔톤 제거 (2026-12-26 오너 피드백: 색 구분이 안 돼 감으로 누름):
+      // hue는 그대로 두고 채도를 최소 0.78까지 끌어올리고 명도를 눌러
+      // 연보라/연민트/연분홍이 서로 확실히 갈리게 한다. 무채색(흰/검정/회색)만 유지.
+      let [r,gg,b]=d.lp[i];
+      const [hh,ss,vv]=rgbToHsv(r,gg,b);
+      if(ss>=0.14){[r,gg,b]=hsvToRgb(hh,Math.max(ss,0.78),Math.max(0.5,Math.min(0.95,vv)));}
       COLORS[letter]="#"+[r,gg,b].map(v=>v.toString(16).padStart(2,"0")).join("");
       NAMES[letter]=sceneColorName(d.lp[i]); // 상태 문구 색 이름도 실제 색과 맞춘다
     });
@@ -2784,6 +2791,19 @@ function drawRibbonLinks(){
     });
     let out="";
     Object.values(groups).forEach(els=>{
+      if(els.length===1){
+        // 짝꿍이 대기열 깊숙이(표시 4칸 뒤) 있어 화면에 없는 경우 (2026-12-26
+        // "멀리 있는 짝꿍 연결선 안보임"): 위쪽으로 굵은 점선 + 🎀+깊이 표시를
+        // 그어 짝꿍이 뒤에 있음을 한눈에 알게 한다.
+        const el=els[0],r=el.getBoundingClientRect();
+        const x=r.left-wr.left+r.width/2,y=r.top-wr.top+Math.min(20,r.height*0.3);
+        const depth=el.dataset.pairDepth||"";
+        const d=`M${x.toFixed(1)} ${y.toFixed(1)} Q${(x+26).toFixed(1)} ${(y-34).toFixed(1)} ${(x+8).toFixed(1)} 2`;
+        out+=`<path class="linkUnder" d="${d}"/><path class="linkLine" d="${d}"/>`
+          +`<circle class="linkKnot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"/>`
+          +`<text class="linkHeart" x="${(x+16).toFixed(1)}" y="12">🎀${depth?" 뒤 "+depth+"번째":""}</text>`;
+        return;
+      }
       if(els.length!==2)return;
       const pts=els.map(el=>{
         const r=el.getBoundingClientRect();
@@ -2797,8 +2817,8 @@ function drawRibbonLinks(){
       const d=`M${a.x.toFixed(1)} ${a.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
       const hx=(a.x+2*cx+b.x)/4,hy=(a.y+2*cy+b.y)/4;
       out+=`<path class="linkUnder" d="${d}"/><path class="linkLine" d="${d}"/>`
-        +`<circle class="linkKnot" cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="5.5"/>`
-        +`<circle class="linkKnot" cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="5.5"/>`
+        +`<circle class="linkKnot" cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="7"/>`
+        +`<circle class="linkKnot" cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="7"/>`
         +`<text class="linkHeart" x="${hx.toFixed(1)}" y="${hy.toFixed(1)}">🎀</text>`;
     });
     svg.innerHTML=out;
@@ -2839,26 +2859,37 @@ function drawCols(){
   }
   // v3.2: 남은 열 수만큼만 칸을 나눠 당겨 붙은 형태로 보인다
   $("cols").style.gridTemplateColumns=`repeat(${Math.max(1,g.cols.length)},1fr)`;
+  // 블랙 커튼 (2026-12-26 재설계): 닿지 않는 열은 앞 햄스터 한 마리씩
+  // 따로 어둡게 하는 대신, 열 전체(앞+뒤 대기열)를 한 장의 검은 커튼으로
+  // 한꺼번에 가린다. 보통 2~3열 = 10마리 이상이 가려져 뒤 순서 정보까지
+  // 차단되는 더 어려운 방식. 닿는 열이 되면 커튼이 걷힌다.
+  const blackCols=new Set();
+  if(benefitOn("black"))g.cols.forEach((col,ci)=>{const f=col[0];if(f&&(cnt[f.c]||0)<=0&&!HP2.isLocked(g,f))blackCols.add(ci);});
+  const blackCovered=[...blackCols].reduce((a,ci)=>a+g.cols[ci].length,0);
   $("cols").innerHTML=g.cols.map((col,ci)=>
-    `<div class="col${pulledFrom>=0&&ci>=pulledFrom?" pull":""}">`+col.slice(0,4).map((box,ri)=>{
+    `<div class="col${pulledFrom>=0&&ci>=pulledFrom?" pull":""}${blackCols.has(ci)?" blackCurtain":""}">`+col.slice(0,4).map((box,ri)=>{
       if(ri===0){
         const reach=cnt[box.c]||0;
         let ribbonCls="",ribbonBadge="";
+        let pairDepth=0;
         if(box.pair){
           const pcol=g.cols.findIndex(c=>c[0]&&c[0].id===box.partner);
           ribbonCls=" ribbon"+(pcol>ci?" ribbonRight":pcol>=0&&pcol<ci?" ribbonLeft":"");
-          ribbonBadge='<span class="ribbonBadge">🎀</span>';
+          // 짝꿍 깊이: 표시 범위(4칸) 뒤에 있으면 배지에 깊이를 적는다
+          g.cols.forEach(c=>{const di=c.findIndex(b=>b.id===box.partner);if(di>=0)pairDepth=di;});
+          ribbonBadge='<span class="ribbonBadge">🎀 짝꿍'+(pairDepth>=4?" 뒤 "+(pairDepth+1)+"번째":"")+'</span>';
         }
         const locked=HP2.isLocked(g,box);
         const canReach=reach>0&&!locked,isGuide=guideCols.has(ci);
         // 블랙처리(1200개) 전에는 닿음/안 닿음 시각 구분도 주지 않는다 (그 자체가 큰 혜택)
         const reachCls=!benefitOn("black")?"":canReach?" reach":" noReach blackout";
-        return `<button class="box${reachCls}${isGuide?(tutorialGuide?" guide tutGuide":" guide"):""}${locked?" lockedHouse":""}${hintedCol===ci||hintedPartnerCol===ci?" hinted":""}${pathGlowUntil[box.id]&&Date.now()<pathGlowUntil[box.id]?" pathGlow":""}${ribbonCls}" data-col="${ci}"${box.pair?` data-pair="${box.pair}"`:""} ${!slotFree||paused?"disabled":""} aria-label="${NAMES[box.c]} 남은 ${box.n}개 볼 용량 ${box.cap||10} 출동${benefitOn("count")?", 지금 먹을 수 있는 것 "+reach+"개":""}${isGuide?", 추천 구멍":""}${locked?", 잠김: 남은 블록 "+box.lockUntil+"개 이하가 되면 열림":""}${box.pair?", 짝꿍 리본으로 함께 출동":""}">${burrowSVG(box.c,box.n,SYMBOLS[box.c],box.cap)}${locked?'<span class="lockBadge">🔒</span>':benefitOn("count")?`<span class="reachBadge">가능 ${reach}개</span>`:""}${ribbonBadge}${hintedCol===ci||hintedPartnerCol===ci?'<span class="hintBadge">💡 여기!</span>':isGuide?(tutorialGuide?'<span class="tutBadge">👆 여기 눌러보세요</span>':'<span class="guideBadge">👇 추천</span>'):""}</button>`;
+        return `<button class="box${reachCls}${isGuide?(tutorialGuide?" guide tutGuide":" guide"):""}${locked?" lockedHouse":""}${hintedCol===ci||hintedPartnerCol===ci?" hinted":""}${pathGlowUntil[box.id]&&Date.now()<pathGlowUntil[box.id]?" pathGlow":""}${ribbonCls}" data-col="${ci}"${box.pair?` data-pair="${box.pair}" data-pair-depth="${pairDepth>=4?pairDepth+1:""}"`:""} ${!slotFree||paused?"disabled":""} aria-label="${NAMES[box.c]} 남은 ${box.n}개 볼 용량 ${box.cap||10} 출동${benefitOn("count")?", 지금 먹을 수 있는 것 "+reach+"개":""}${isGuide?", 추천 구멍":""}${locked?", 잠김: 남은 블록 "+box.lockUntil+"개 이하가 되면 열림":""}${box.pair?", 짝꿍 리본으로 함께 출동":""}">${burrowSVG(box.c,box.n,SYMBOLS[box.c],box.cap)}${locked?'<span class="lockBadge">🔒</span>':benefitOn("count")?`<span class="reachBadge">가능 ${reach}개</span>`:""}${ribbonBadge}${hintedCol===ci||hintedPartnerCol===ci?'<span class="hintBadge">💡 여기!</span>':isGuide?(tutorialGuide?'<span class="tutBadge">👆 여기 눌러보세요</span>':'<span class="guideBadge">👇 추천</span>'):""}</button>`;
       }
       if(box.mystery)return `<button class="box behind" disabled aria-hidden="true">${behindMysterySVG()}</button>`;
       return `<button class="box behind${box.pair?" ribbon":""}"${box.pair?` data-pair="${box.pair}"`:""} disabled aria-hidden="true">${behindBurrowSVG(box.c,SYMBOLS[box.c])}<span class="queueNum">${box.n}</span>${box.lockUntil!==undefined?'<span class="lockBadge">🔒</span>':""}${box.pair?'<span class="ribbonBadge">🎀</span>':""}</button>`;
-    }).join("")+"</div>"
+    }).join("")+(blackCols.has(ci)?`<div class="curtain" aria-hidden="true"><span>⬛<br>닿지 않음</span></div>`:"")+"</div>"
   ).join("");
+  if(blackCols.size&&blackCovered>=10){/* 커튼이 10마리 이상 가리는 상태 — 상태 문구는 출동 차단 시 안내 */}
   document.querySelectorAll(".box[data-col]").forEach(btn=>{
     btn.onclick=e=>{const c=+btn.dataset.col;
       // 길게누른 그 손가락의 click만 억제한다 (같은 열 다른 손가락 click은 정상 출동)
@@ -3385,7 +3416,7 @@ const SoundFX=(()=>{
   let ctx=null,sfxGain=null,bgmAudio=null,bgmAudioTrackId=null,lastPickupAt=0;
   let bgmGen=0;const bgmLoadPromises={}; // 곡 전환 경합 방지 세대 + base64 곡 파일 로딩 캐시
   let pageActive=true; // 화면을 벗어나면 false: 스케줄러 정지 + resume 금지 (게임 꺼도 음악 계속 피드백)
-  let noiseBuf=null,voices=0,pickupStreak=0,lastStreakAt=0,lastLaunchAt=0,lastIceAt=0,lastRevealAt=0,lastDeniedAt=0;
+  let noiseBuf=null,voices=0,duckTimer=null,duckUntil=0,demoGen=0,demoTimers=[],pickupStreak=0,lastStreakAt=0,lastLaunchAt=0,lastIceAt=0,lastRevealAt=0,lastDeniedAt=0;
   let prefs={bgm:true,sfx:true,sfxStyle:"v3",bgmTrack:"banana",bgmShuffle:false};
   try{prefs={...prefs,...JSON.parse(localStorage.getItem("hpSoundPrefs")||"{}")};}catch(e){}
   prefs.bgm=!!prefs.bgm;prefs.sfx=!!prefs.sfx;
@@ -3428,7 +3459,7 @@ const SoundFX=(()=>{
     return sfxGain;
   }
   function tone(freq,dur=.12,type="sine",vol=.16,delay=0,slideTo=null,dest=null,pan=0){
-    if(!ctx||voices>24)return; // Codex: 보이스 예산 축소(42→24, 실기기 조정 전제)
+    if(!ctx||voices>=24)return; // Codex: 보이스 예산 축소(42→24, 실기기 조정 전제)
     const t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();
     o.type=type;o.frequency.setValueAtTime(Math.max(30,freq),t);
     if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
@@ -3440,7 +3471,7 @@ const SoundFX=(()=>{
     o.start(t);o.stop(t+dur+.03);
   }
   function noiseHit(dur,vol,delay=0,type="bandpass",freq=1200,q=1,pan=0,slideFreq=null,dest=null){
-    if(!ctx||!noiseBuf||voices>24)return;
+    if(!ctx||!noiseBuf||voices>=24)return;
     const t=ctx.currentTime+delay,src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
     src.buffer=noiseBuf;src.loop=true;
     f.type=type;f.frequency.setValueAtTime(freq,t);f.Q.value=q;
@@ -3657,8 +3688,21 @@ const SoundFX=(()=>{
       tone(rnd(1900,2600),.12,"sine",.045,0,rnd(2600,3300),null,pan);
     }
   }
+  function duckBgm(ms){
+    if(!bgmAudio||bgmAudio.paused)return;
+    const audio=bgmAudio,base=trackById(prefs.bgmTrack).volume;
+    audio.volume=base*0.45;
+    const until=Date.now()+ms;
+    if(until<=duckUntil)return;
+    duckUntil=until;
+    if(duckTimer)clearTimeout(duckTimer);
+    duckTimer=setTimeout(()=>{duckUntil=0;if(bgmAudio)bgmAudio.volume=trackById(prefs.bgmTrack).volume;},ms);
+  }
+  function cancelDemo(){demoGen++;demoTimers.forEach(clearTimeout);demoTimers=[];}
+  function restoreSfxGain(){if(ctx&&sfxGain){const t=ctx.currentTime;sfxGain.gain.cancelScheduledValues(t);sfxGain.gain.setTargetAtTime(.55,t,0.01);}}
   function play(name,opt={}){
     if(!prefs.sfx||!ensure())return;
+    duckBgm(["clear","unlock","pair","houseDone"].includes(name)?1400:450);
     if(prefs.sfxStyle==="old")playOld(name,opt);
     else playNew(name,opt,prefs.sfxStyle==="v3");
   }
@@ -3719,7 +3763,7 @@ const SoundFX=(()=>{
     ensure(); // 효과음 컨텍스트도 같이 깨운다 (실패해도 BGM 재생은 시도)
     const tr=trackById(prefs.bgmTrack);
     if(bgmAudio&&bgmAudioTrackId===tr.id){ // 같은 곡: 위치 유지하고 재개/설정만 반영
-      bgmAudio.volume=tr.volume;
+      bgmAudio.volume=tr.volume*(Date.now()<duckUntil?0.45:1);
       bgmAudio.loop=!prefs.bgmShuffle;
       if(bgmAudio.paused){const p=bgmAudio.play();if(p&&p.catch)p.catch(()=>{});}
       preloadBgm();
@@ -3735,7 +3779,7 @@ const SoundFX=(()=>{
       const audio=new Audio(dataUri);
       bgmAudio=audio;bgmAudioTrackId=tr.id;
       audio.loop=!prefs.bgmShuffle; // 랜덤 재생일 때만 loop 끄고 ended로 전환
-      audio.volume=tr.volume;
+      audio.volume=tr.volume*(Date.now()<duckUntil?0.45:1);
       audio.preload="auto";
       audio.onended=()=>{ // 랜덤 재생: 다른 곡으로 자동 전환
         if(bgmAudio!==audio)return;
@@ -3794,18 +3838,21 @@ const SoundFX=(()=>{
   function toggle(kind){
     prefs[kind]=!prefs[kind];savePrefs();refresh();
     if(kind==="bgm"){if(prefs.bgm)startBgm();else stopBgm();}
-    if(kind==="sfx"&&prefs.sfx){ensure();play("path");}
+    if(kind==="sfx"&&!prefs.sfx){cancelDemo();
+      if(ctx&&sfxGain){const t=ctx.currentTime;sfxGain.gain.cancelScheduledValues(t);sfxGain.gain.setTargetAtTime(0,t,0.01);}
+    }
+    if(kind==="sfx"&&prefs.sfx){ensure();restoreSfxGain();play("path");}
     setStatus(kind==="bgm"?(prefs.bgm?"🎵 "+trackById(prefs.bgmTrack).title+" 재생 중":"🎵 배경음악을 껐어요"):(prefs.sfx?"🔊 효과음을 켰어요":"🔊 효과음을 껐어요"));
   }
   function toggleStyle(){
     prefs.sfxStyle={v3:"new",new:"old",old:"v3"}[prefs.sfxStyle];
     if(!prefs.sfx)prefs.sfx=true; // 비교하려면 소리가 나야 하니 같이 켠다
-    savePrefs();refresh();ensure();
+    savePrefs();refresh();ensure();restoreSfxGain();
     // 짧은 시연: 출동 → 먹기 콤보 → 볼빵빵 (옛 모드에선 출동 무음, 먹기 단음)
+    cancelDemo();const gen=demoGen;
     play("dispatch");
-    setTimeout(()=>play("pickup",{load:3,cap:10,color:"G"}),220);
-    setTimeout(()=>play("pickup",{load:6,cap:10,color:"R",pan:.3}),380);
-    setTimeout(()=>play("full"),560);
+    [[220,"pickup",{load:3,cap:10,color:"G"}],[380,"pickup",{load:6,cap:10,color:"R",pan:.3}],[560,"full",{}]]
+      .forEach(([ms,n,o])=>demoTimers.push(setTimeout(()=>{if(gen===demoGen)play(n,o);},ms)));
     setStatus({v3:"🎛 효과음 v3예요. 해씨 크런치·코인 샤워를 들어보세요",
       new:"🎛 효과음 v2예요. 같은 순서로 비교해 보세요",
       old:"🎛 옛 효과음이에요. 같은 순서로 비교해 보세요"}[prefs.sfxStyle]);

@@ -1,10 +1,10 @@
 /* HAMSTER POP service worker — 오프라인 캐시 + 업데이트 감지 */
-const VERSION = "20261226-face-size";
+const VERSION = "20261226-pair-color-black";
 const CACHE = "hamster-pop-" + VERSION;
 const PRECACHE = [
-  "./", "./index.html", "./style.css?v=20261226-face-size", "./game.js?v=20261226-face-size",
+  "./", "./index.html", "./style.css?v=20261226-pair-color-black", "./game.js?v=20261226-pair-color-black",
   "./manifest.webmanifest",
-  "./icons/icon-192.png", "./icons/icon-512.png",
+  "./icons/icon.svg", // PNG 실파일은 커넥터 바이너리 제한으로 배포 불가 — manifest data URI PNG + svg precache로 SW 설치 보장 (HP-SFX)
 ];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE)).then(() => self.skipWaiting())); // 대기 없이 즉시 활성화 — 옛 SW가 옛 game.js를 계속 주는 문제 방지
@@ -12,7 +12,26 @@ self.addEventListener("install", e => {
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith("hamster-pop-") && k !== CACHE).map(k => caches.delete(k))))
+      .then(async keys => {
+        const keep = /\/(scene_\d+\.js|bgm\/[^/]+\.js)$/;
+        const dest = await caches.open(CACHE);
+        for (const k of keys.filter(k => k.startsWith("hamster-pop-") && k !== CACHE)) {
+          let failed = false;
+          try {
+            const old = await caches.open(k);
+            for (const req of await old.keys()) {
+              try {
+                if (keep.test(new URL(req.url).pathname) && !(await dest.match(req))) {
+                  const hit = await old.match(req);
+                  if (hit) await dest.put(req, hit); else failed = true;
+                }
+              } catch (e) { failed = true; }
+            }
+          } catch (e) { failed = true; }
+          if (!failed) { try { await caches.delete(k); } catch (e) {} }
+          // 마이그레이션 실패 시 옛 캐시를 남겨 장면/BGM을 잃지 않는다 (다음 활성화에서 재시도)
+        }
+      })
       .then(() => self.clients.claim())
   );
 });
