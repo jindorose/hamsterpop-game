@@ -2016,7 +2016,8 @@ function clearPreview(){
               (2) 대기 5칸이 꽉 차고 움직이는 러너가 없어 교착(lost)
               (3) 되돌리기·집어내기·섞기 같은 복구 아이템 사용
    혜택은 연속 유지 동안만 켜지고 끊기면 꺼진다.
-   테스트 모드(bonusMode=false)에서는 혜택 전부 켜짐. 기본은 보너스 모드. */
+   테스트 모드(bonusMode=false)에서는 블랙처리를 제외한 혜택이 켜진다.
+   블랙처리는 테스트 모드에서도 일반 규칙(연속 귀환 40%)대로만 열린다. 기본은 보너스 모드. */
 /* 2026-12-24 재조정: 고정 300/600/900/1200은 가능 개수·미리보기가 너무 늦었다.
    판 전체 블록 수 비율로 해금해 작은 판에서도 진행도 50% 전에 열린다.
    추천 7% · 가능 개수 15% · 미리보기 25% · 블랙처리 40% (연속이 안 끊긴 기준). */
@@ -2032,7 +2033,7 @@ const GUIDE_REARM_BLOCKS=150;let guideNextStreak=0;
 function guideReady(){return !bonusMode||(benefitOn("guide")&&streakBlocks>=guideNextStreak);}
 let streakBlocks=0,bonusMode=true;
 try{bonusMode=localStorage.getItem("hpDemoBonusMode")!=="test";}catch(e){}
-function benefitOn(key){if(!bonusMode)return true;const t=STREAK_TIERS.find(x=>x.key===key);return !!t&&streakBlocks>=tierAt(t);}
+function benefitOn(key){const t=STREAK_TIERS.find(x=>x.key===key);if(!t)return false;if(!bonusMode&&key!=="black")return true;return streakBlocks>=tierAt(t);} // 블랙은 마스터 모드에서도 자동 켜짐 없음
 /* 마스터(테스트) 모드: 특별 모찌 잠금해제 — 보유 수와 무관하게 무제한 사용, 차감 없음.
    보너스 모드에서는 기존 25판 지급·보유 차감 규칙 그대로. */
 function specialMochiUnlimited(){return !bonusMode;}
@@ -2040,10 +2041,10 @@ function specialMochiAvailable(){return specialMochiUnlimited()||(save.specialMo
 function drawStreak(){
   const el=$("streakText"),btn=$("bonusModeBtn");if(!el)return;
   if(btn){btn.textContent=bonusMode?"🧪 마스터 모드 켜기":"🧪 마스터 모드 켜짐 · 끄기";btn.setAttribute("aria-pressed",bonusMode?"false":"true");
-    btn.setAttribute("aria-label",bonusMode?"마스터 모드 켜기: 혜택 전부 켜짐, 특별 모찌 무제한":"마스터 모드 끄고 보너스 모드 단계 해금으로 전환");}
+    btn.setAttribute("aria-label",bonusMode?"마스터 모드 켜기: 블랙처리 제외 혜택 켜짐, 특별 모찌 무제한":"마스터 모드 끄고 보너스 모드 단계 해금으로 전환");}
   const sc=$("specialCount");if(sc)sc.textContent=specialMochiUnlimited()?"∞":(save.specialMochi||0);
   const sb2=$("specialBtn");if(sb2){sb2.disabled=paused||specialBusy;sb2.classList.toggle("unlimited",specialMochiUnlimited());}
-  if(!bonusMode){el.textContent=`🧪 마스터 모드 · 전부 켜짐 · ✨ 특별 모찌 ∞ · 🔥 연속 귀환 ${streakBlocks}개`;return;}
+  if(!bonusMode){const bt=STREAK_TIERS.find(t=>t.key==="black");el.textContent=`🧪 마스터 모드 · 블랙 제외 켜짐 · ✨ 특별 모찌 ∞ · 🔥 연속 귀환 ${streakBlocks}개${benefitOn("black")?" · ⬛ 블랙처리 켜짐":` · ⬛ 블랙처리까지 ${tierAt(bt)-streakBlocks}개`}`;return;}
   const next=STREAK_TIERS.find(t=>streakBlocks<tierAt(t));
   const on=STREAK_TIERS.filter(t=>streakBlocks>=tierAt(t)).map(t=>t.label);
   const rearm=benefitOn("guide")&&streakBlocks<guideNextStreak?` · 👇 추천은 연속 ${guideNextStreak}개부터 다시`:"";
@@ -2056,7 +2057,7 @@ function showCombo(){
   else cb.classList.remove("show");
 }
 function breakStreak(reason){
-  const had=bonusMode?STREAK_TIERS.filter(t=>streakBlocks>=tierAt(t)):[];
+  const had=STREAK_TIERS.filter(t=>(bonusMode||t.key==="black")&&streakBlocks>=tierAt(t));
   const was=streakBlocks;
   streakBlocks=0;guideNextStreak=tierAt(STREAK_TIERS[0]);drawStreak();showCombo();colsDirty=true;
   if(had.length){banner("💔 연속 끊김");SoundFX.play("stuck");
@@ -2087,7 +2088,7 @@ function addStreak(n){
   const before=streakBlocks;
   streakBlocks+=n; // 구멍으로 귀환한 블록 수 그대로 적립 (2배속 배율 없음)
   streakPopupAt=performance.now();
-  const opened=bonusMode?STREAK_TIERS.filter(t=>before<tierAt(t)&&streakBlocks>=tierAt(t)):[];
+  const opened=STREAK_TIERS.filter(t=>(bonusMode||t.key==="black")&&before<tierAt(t)&&streakBlocks>=tierAt(t));
   drawStreak();showCombo();
   if(before<guideNextStreak&&streakBlocks>=guideNextStreak)colsDirty=true; // 추천 재장전 도달 시 👇 다시 표시
   // 콤보 연쇄: 100개 단위마다 연쇄 단계가 오르고 보너스 아이템이 터진다
@@ -2314,9 +2315,11 @@ const SPRITES={"side": "data:image/webp;base64,UklGRjAoAABXRUJQVlA4WAoAAAAQAAAA2
 function hamSVG(color,cap,load,front,facing){
   const c=COLORS[color]; cap=cap||10; load=load||0;
   const fill=Math.min(1,load/cap);
-  const img=MOCHI_SPRITE;
+  // 일반 햄스터는 원래 색상 스프라이트만 쓴다. 흰 모찌(MOCHI_SPRITE)는
+  // 특별모찌 버튼을 눌러 발동했을 때 specialHamSVG에서만 등장한다.
+  const img=front?SPRITES.cheek:SPRITES.side;
   const grow=front?1:0.92+fill*0.16;
-  const w=30*grow,h=38*grow,x=(56-w)/2,y=38-h;
+  const w=52*grow,h=34*grow,x=(56-w)/2,y=38-h;
   facing=facing<0?-1:1; // 캐릭터만 반전, 볼 개수 숫자는 항상 정방향
   const flip=(!front&&false)?` transform="translate(56 0) scale(-1 1)"`:"";
   return `<svg viewBox="0 0 56 40"><ellipse cx="28" cy="37" rx="17" ry="2.6" fill="#000" opacity=".16"/><g class="runnerFacing" transform="translate(28 0) scale(${facing} 1) translate(-28 0)"><g class="charWobble">`
@@ -4285,7 +4288,7 @@ const scw=$("shortcutWrap");if(scw)scw.addEventListener("toggle",()=>{rectCache=
 $("bonusModeBtn").onclick=()=>{bonusMode=!bonusMode;streakBlocks=0;guideNextStreak=tierAt(STREAK_TIERS[0]);showCombo();
   try{localStorage.setItem("hpDemoBonusMode",bonusMode?"bonus":"test");}catch(e){}
   clearPreview();drawStreak();drawItems();drawCols();
-  setStatus(bonusMode?"🎁 보너스 모드: 연속 귀환이 쌓이면 추천·가능 개수·미리보기·블랙처리가 차례로 열려요":"🧪 마스터 모드 켜짐: 추천·가능 개수·미리보기·블랙처리 전부 켜짐 · ✨ 특별 모찌 ∞ 잠금해제",true);};
+  setStatus(bonusMode?"🎁 보너스 모드: 연속 귀환이 쌓이면 추천·가능 개수·미리보기·블랙처리가 차례로 열려요":"🧪 마스터 모드 켜짐: 추천·가능 개수·미리보기 켜짐 · 블랙처리는 일반 규칙대로 · ✨ 특별 모찌 ∞ 잠금해제",true);};
 window.__hpLevel=()=>level;window.__hpSetup=()=>setup();
 SoundFX.init();resize();
 loadSceneChunk(Math.floor(level/25)*25).then(()=>{
