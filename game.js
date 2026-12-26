@@ -3099,7 +3099,7 @@ const SoundFX=(()=>{
   prefs.bgm=!!prefs.bgm;prefs.sfx=!!prefs.sfx;
   prefs.sfxStyle=["v3","new","old"].includes(prefs.sfxStyle)?prefs.sfxStyle:"v3";
   if(prefs.sfxStyle==="new"&&!prefs.sfxV3Seen){prefs.sfxStyle="v3";} // v2 사용자는 v3로 자동 업그레이드, 토글로 v2 복귀 가능
-  prefs.sfxV3Seen=true;
+  if(!prefs.sfxV3Seen){prefs.sfxV3Seen=true;savePrefs();} // 마이그레이션 1회만, v2 선택 유지
   // 옛 절차적 곡/3종 설정 마이그레이션: 비슷한 분위기의 CC0 곡으로 잇는다
   const oldTrackMap={kickoff:"banana",house:"party",hiphop:"happy",drive:"lasso"};
   if(oldTrackMap[prefs.bgmTrack])prefs.bgmTrack=oldTrackMap[prefs.bgmTrack];
@@ -3476,7 +3476,7 @@ const SoundFX=(()=>{
     const sh=$("bgmShuffleBtn");if(sh){sh.setAttribute("aria-pressed",String(prefs.bgmShuffle));sh.textContent=prefs.bgmShuffle?"🔀 랜덤 재생 중":"🔀 랜덤 재생";}
     if(b){b.textContent=prefs.bgm?"🎵 BGM 끄기":"🎵 BGM 켜기";b.setAttribute("aria-pressed",String(prefs.bgm));b.setAttribute("aria-label",prefs.bgm?"배경음악 끄기":"배경음악 켜기");}
     if(s){s.textContent=prefs.sfx?"🔊 효과 끄기":"🔊 효과 켜기";s.setAttribute("aria-pressed",String(prefs.sfx));s.setAttribute("aria-label",prefs.sfx?"효과음 끄기":"효과음 켜기");}
-    if(t){const lbl={v3:"🎛 효과음 v3",new:"🎛 효과음 v2",old:"🎛 옛 효과음"}[prefs.sfxStyle];t.textContent=lbl;t.setAttribute("aria-pressed",String(prefs.sfxStyle==="v3"));t.setAttribute("aria-label","효과음 버전 바꾸기 (v3/v2/옛날 순환)");}
+    if(t){const lbl={v3:"🎛 효과음 v3",new:"🎛 효과음 v2",old:"🎛 옛 효과음"}[prefs.sfxStyle];t.textContent=lbl;t.setAttribute("aria-pressed",String(prefs.sfxStyle==="v3"));t.setAttribute("aria-label","현재 "+lbl+", 눌러서 효과음 버전 바꾸기 (v3/v2/옛날 순환)");}
   }
   function toggle(kind){
     prefs[kind]=!prefs[kind];savePrefs();refresh();
