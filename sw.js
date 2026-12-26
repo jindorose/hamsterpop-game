@@ -1,8 +1,8 @@
 /* HAMSTER POP service worker — 오프라인 캐시 + 업데이트 감지 */
-const VERSION = "20261227-master-fix";
+const VERSION = "20261227-white-mochi";
 const CACHE = "hamster-pop-" + VERSION;
 const PRECACHE = [
-  "./", "./index.html", "./style.css?v=20261227-master-fix", "./game.js?v=20261227-master-fix",
+  "./", "./index.html", "./style.css?v=20261227-white-mochi", "./game.js?v=20261227-white-mochi",
   "./manifest.webmanifest",
   "./icons/icon.svg", // PNG 실파일은 커넥터 바이너리 제한으로 배포 불가 — manifest data URI PNG + svg precache로 SW 설치 보장 (HP-SFX)
 ];
