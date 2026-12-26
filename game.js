@@ -3084,18 +3084,22 @@ function finishCheck(){
   }
 }
 
-/* ===== 효과음 v2: WebAudio 합성 레이어드 SFX, 파일 없음, 오프라인 동작 =====
-   A/B: prefs.sfxStyle "new"(기본, 레이어드 액션 SFX) / "old"(기존 단음 5종 그대로).
+/* ===== 효과음 v3: WebAudio 합성 레이어드 SFX, 파일 없음, 오프라인 동작 =====
+   2026-12-26 오너 지시 "협업으로 좀 더 끌리는 효과음": 해씨 크런치+서브 팝,
+   귀환 코인 샤워, 연쇄 고조, 막힘은 부드럽게. A/B/C 토글:
+   prefs.sfxStyle "v3"(기본) / "new"(v2) / "old"(기존 단음 5종 그대로).
    BGM은 CC0 12곡(아래 TRACKS, Ogg Opus 임베드). 효과음만 합성이다. */
 const SoundFX=(()=>{
   let ctx=null,sfxGain=null,bgmAudio=null,bgmAudioTrackId=null,lastPickupAt=0;
   let bgmGen=0;const bgmLoadPromises={}; // 곡 전환 경합 방지 세대 + base64 곡 파일 로딩 캐시
   let pageActive=true; // 화면을 벗어나면 false: 스케줄러 정지 + resume 금지 (게임 꺼도 음악 계속 피드백)
   let noiseBuf=null,voices=0,pickupStreak=0,lastStreakAt=0,lastLaunchAt=0,lastIceAt=0,lastRevealAt=0;
-  let prefs={bgm:true,sfx:true,sfxStyle:"new",bgmTrack:"banana",bgmShuffle:false};
+  let prefs={bgm:true,sfx:true,sfxStyle:"v3",bgmTrack:"banana",bgmShuffle:false};
   try{prefs={...prefs,...JSON.parse(localStorage.getItem("hpSoundPrefs")||"{}")};}catch(e){}
   prefs.bgm=!!prefs.bgm;prefs.sfx=!!prefs.sfx;
-  prefs.sfxStyle=prefs.sfxStyle==="old"?"old":"new";
+  prefs.sfxStyle=["v3","new","old"].includes(prefs.sfxStyle)?prefs.sfxStyle:"v3";
+  if(prefs.sfxStyle==="new"&&!prefs.sfxV3Seen){prefs.sfxStyle="v3";} // v2 사용자는 v3로 자동 업그레이드, 토글로 v2 복귀 가능
+  prefs.sfxV3Seen=true;
   // 옛 절차적 곡/3종 설정 마이그레이션: 비슷한 분위기의 CC0 곡으로 잇는다
   const oldTrackMap={kickoff:"banana",house:"party",hiphop:"happy",drive:"lasso"};
   if(oldTrackMap[prefs.bgmTrack])prefs.bgmTrack=oldTrackMap[prefs.bgmTrack];
@@ -3200,7 +3204,15 @@ const SoundFX=(()=>{
   function chew(pan){ // 볼주머니 오물오물 ASMR: 저역 노이즈 버스트 3연타
     for(let i=0;i<3;i++)noiseHit(.045,rnd(.05,.09),i*rnd(.07,.11),"lowpass",rnd(500,900),1,pan+rnd(-.08,.08));
   }
-  function playNew(name,opt={}){
+  function crunch(pan,vol=.10){ // 해씨 까는 크런치: 짧은 대역 노이즈 2연타
+    noiseHit(.028,vol,0,"bandpass",rnd(2600,3400),1.4,pan);
+    noiseHit(.022,vol*.7,rnd(.02,.04),"bandpass",rnd(3400,4400),1.4,pan+rnd(-.05,.05));
+  }
+  function coinShower(pan,n=4,base=1568){ // 코인 샤워: 좌우로 흩어지는 동전음
+    for(let i=0;i<n;i++)tone(base*semi(pick([0,4,7,12]))*rnd(.99,1.01),.16,"triangle",.075,i*.055,null,null,pan+rnd(-.45,.45));
+  }
+  function drumTap(pan,vol=.14,delay=0){tone(150,.10,"sine",vol,delay,62,null,pan);noiseHit(.03,vol*.4,delay,"lowpass",700,1,pan);}
+  function playNew(name,opt={},v3=false){
     const pan=opt.pan||0,now=performance.now();
     if(name==="pickup"){
       if(now-lastPickupAt<42)return; // 너무 빠른 겹침만 컷, 콤보는 살린다
@@ -3220,6 +3232,10 @@ const SoundFX=(()=>{
       const vol=.30*(pickupStreak>12?.72:pickupStreak>7?.86:1)*rnd(.9,1.08);
       instrument(kind,f,vol,pan+rnd(-.06,.06));
       noiseHit(.03,rnd(.03,.06),0,"highpass",rnd(2200,3200),.7,pan); // 먹는 질감 클릭
+      if(v3){crunch(pan,.085*(pickupStreak>12?.7:1)); // 해씨 크런치
+        tone(f*.5,.07,"sine",.10,0,f*.34,null,pan); // 서브 팝: 볼주머니에 쏙
+        if(fill>.75)tone(f*semi(12),.10,"sine",.05,.015,null,null,pan); // 가득 차갈수록 반짝
+        if(pickupStreak===10||pickupStreak===15||pickupStreak===20)coinShower(pan,3,f*2);} // 콤보 이정표
       if(pickupStreak%4===0)tone(f*semi(7),.14,"triangle",.09,.02,null,null,pan); // 4연속마다 5도 화음
       if(pickupStreak%8===0)[0,4,7].forEach((n,i)=>instrument("bell",f*semi(n),.10,pan,.03+i*.045)); // 8연속 아르페지오 보상
       if(Math.random()<.03){squeak(pan,.045);[1568,2093].forEach((x,i)=>tone(x,.12,"sine",.06,.05+i*.05,null,null,pan));} // 레어 변주
@@ -3229,11 +3245,13 @@ const SoundFX=(()=>{
       tone(260,.14,"triangle",.16,0,520,null,pan);
       [1568,2093,2637].forEach((f,i)=>tone(f,.14,"triangle",.11,.05+i*.05,null,null,pan));
       noiseHit(.22,.05,.04,"highpass",4200,.7,pan,7200);chew(pan);if(Math.random()<.6)squeak(pan,.05);
+      if(v3){drumTap(pan,.16);[1046,1319,1568].forEach((f,i)=>instrument("kalimba",f,.10,pan,.08+i*.05));}
     }else if(name==="dispatch"){
       // 출동: 휙 whoosh + 종종 발소리 + 삑 상승
       noiseHit(.30,.20,0,"bandpass",620,1.1,pan,2600);
       for(let i=0;i<4;i++)noiseHit(.035,.09,i*.055,"lowpass",900,1,pan+(i%2?.12:-.12));
       if(Math.random()<.35)instrument(pick(["brass","kalimba","wood"]),rnd(660,880),.14,pan,.02);else tone(rnd(640,760),.16,"triangle",.12,.02,rnd(1150,1320),null,pan);if(Math.random()<.45)squeak(pan,.04);
+      if(v3){drumTap(pan,.10);drumTap(pan,.08,.09);} // 출동 북소리 두 박
     }else if(name==="launch"){
       if(now-lastLaunchAt<320)return; // 러너 출동은 자주라 스로틀+작게
       lastLaunchAt=now;
@@ -3247,10 +3265,12 @@ const SoundFX=(()=>{
       noiseHit(.07,.10,0,"lowpass",500,1,pan);
       instrument(pick(["bell","marimba","pluck"]),988*up*rnd(.99,1.01),.16,pan,.05);chew(pan);
       tone(1319*up,.18,"triangle",.15,.13,null,null,pan);
+      if(v3)coinShower(pan,Math.min(3+Math.floor((opt.load||5)/4),6),1319*up); // 귀환 코인 샤워, 많이 가져올수록 풍성
     }else if(name==="houseDone"){
       tone(150,.16,"sine",.30,0,64,null,pan);
       [659,784,988,1319].forEach((f,i)=>tone(f,.18,"triangle",.17,i*.07,null,null,pan));
       noiseHit(.30,.05,.10,"highpass",4600,.7,pan,7600);
+      if(v3){coinShower(pan,5);squeak(pan,.05);}
     }else if(name==="pair"){
       // 짝꿍 완료: 집 완료보다 크게
       tone(131,.30,"sine",.34,0,58,null,pan);
@@ -3284,11 +3304,12 @@ const SoundFX=(()=>{
       [1319,1760,2349].forEach((f,i)=>tone(f,.20,"sine",.13,i*.06,null,null,pan));
       noiseHit(.32,.04,.05,"highpass",5200,.7,pan,8600);
     }else if(name==="denied"){
-      tone(220,.20,"square",.06,0,147,null,pan);
-      tone(110,.18,"sine",.16,0,82,null,pan);
+      if(v3){tone(330,.14,"sine",.10,0,262,null,pan);noiseHit(.05,.03,0,"lowpass",600,1,pan);} // 부드러운 거절, 반복해도 안 거슬리게
+      else{tone(220,.20,"square",.06,0,147,null,pan);tone(110,.18,"sine",.16,0,82,null,pan);}
     }else if(name==="stuck"){
-      [392,330,262].forEach((f,i)=>tone(f,.24,"triangle",.15,i*.15,null,null,pan));
-      tone(98,.5,"sine",.18,.30,65,null,pan);
+      [392,330,262].forEach((f,i)=>tone(f,.24,"triangle",v3?.11:.15,i*.15,null,null,pan));
+      tone(98,.5,"sine",v3?.13:.18,.30,65,null,pan);
+      if(v3)tone(523,.3,"sine",.06,.55,null,null,pan); // 막힘 뒤 희망 한 음
     }else if(name==="path"){
       noiseHit(.24,.07,0,"bandpass",800,1.1,pan,2200);
       [587,740,880,1175].forEach((f,i)=>tone(f,.18,"triangle",.14,i*.06,null,null,pan));
@@ -3299,6 +3320,7 @@ const SoundFX=(()=>{
       tone(131,.5,"sine",.30,.84,65,null,pan);
       noiseHit(.9,.06,.20,"highpass",4400,.7,pan,8800);
       for(let i=0;i<5;i++)noiseHit(.05,.08,.84+i*.09,"highpass",3400,.8,(i%2?.5:-.5));
+      if(v3){coinShower(pan,7,1568);drumTap(pan,.18,.84);drumTap(pan,.14,.98);squeak(pan,.06);}
     }else if(name==="unlock"){
       // 혜택 해금 팡파레: 단계(level 1~4)가 높을수록 길고 화려하게, 블랙처리가 최대
       const lv=Math.max(1,Math.min(4,opt.level||1));
@@ -3310,6 +3332,7 @@ const SoundFX=(()=>{
       noiseHit(.7+lv*.15,.06,.1,"highpass",4400,.7,pan,8800);
       for(let i=0;i<3+lv*3;i++)noiseHit(.05,.09,.15+i*.08,"highpass",3400,.8,(i%2?.55:-.55)); // 컨페티 팡팡
       if(lv>=4){[1046,1319,1568,2093].forEach((f,i)=>tone(f,.4,"triangle",.16,.75+i*.1,null,null,pan));squeak(pan,.06);}
+      if(v3){for(let i=0;i<lv+2;i++)drumTap((i%2?.3:-.3),.09+i*.02,i*.07);coinShower(pan,3+lv*2);} // 연쇄 단계 북롤+코인
     }else if(name==="undo"){
       tone(880,.18,"triangle",.12,0,440,null,pan);
       noiseHit(.16,.05,0,"bandpass",1800,1.2,pan,700);
@@ -3324,7 +3347,7 @@ const SoundFX=(()=>{
   function play(name,opt={}){
     if(!prefs.sfx||!ensure())return;
     if(prefs.sfxStyle==="old")playOld(name,opt);
-    else playNew(name,opt);
+    else playNew(name,opt,prefs.sfxStyle==="v3");
   }
   /* ===== BGM: CC0 12곡 (2026-12-24 교체, 2026-12-25 다양화 +7곡) =====
      OpenGameArt CC0 1.0 곡을 마디 단위 루프 구간으로 줄이고 Opus 저비트레이트로
@@ -3453,7 +3476,7 @@ const SoundFX=(()=>{
     const sh=$("bgmShuffleBtn");if(sh){sh.setAttribute("aria-pressed",String(prefs.bgmShuffle));sh.textContent=prefs.bgmShuffle?"🔀 랜덤 재생 중":"🔀 랜덤 재생";}
     if(b){b.textContent=prefs.bgm?"🎵 BGM 끄기":"🎵 BGM 켜기";b.setAttribute("aria-pressed",String(prefs.bgm));b.setAttribute("aria-label",prefs.bgm?"배경음악 끄기":"배경음악 켜기");}
     if(s){s.textContent=prefs.sfx?"🔊 효과 끄기":"🔊 효과 켜기";s.setAttribute("aria-pressed",String(prefs.sfx));s.setAttribute("aria-label",prefs.sfx?"효과음 끄기":"효과음 켜기");}
-    if(t){const isNew=prefs.sfxStyle==="new";t.textContent=isNew?"🎛 새 효과음":"🎛 옛 효과음";t.setAttribute("aria-pressed",String(isNew));t.setAttribute("aria-label",isNew?"옛 효과음으로 바꾸기":"새 효과음으로 바꾸기");}
+    if(t){const lbl={v3:"🎛 효과음 v3",new:"🎛 효과음 v2",old:"🎛 옛 효과음"}[prefs.sfxStyle];t.textContent=lbl;t.setAttribute("aria-pressed",String(prefs.sfxStyle==="v3"));t.setAttribute("aria-label","효과음 버전 바꾸기 (v3/v2/옛날 순환)");}
   }
   function toggle(kind){
     prefs[kind]=!prefs[kind];savePrefs();refresh();
@@ -3462,7 +3485,7 @@ const SoundFX=(()=>{
     setStatus(kind==="bgm"?(prefs.bgm?"🎵 "+trackById(prefs.bgmTrack).title+" 재생 중":"🎵 배경음악을 껐어요"):(prefs.sfx?"🔊 효과음을 켰어요":"🔊 효과음을 껐어요"));
   }
   function toggleStyle(){
-    prefs.sfxStyle=prefs.sfxStyle==="new"?"old":"new";
+    prefs.sfxStyle={v3:"new",new:"old",old:"v3"}[prefs.sfxStyle];
     if(!prefs.sfx)prefs.sfx=true; // 비교하려면 소리가 나야 하니 같이 켠다
     savePrefs();refresh();ensure();
     // 짧은 시연: 출동 → 먹기 콤보 → 볼빵빵 (옛 모드에선 출동 무음, 먹기 단음)
@@ -3470,9 +3493,9 @@ const SoundFX=(()=>{
     setTimeout(()=>play("pickup",{load:3,cap:10,color:"G"}),220);
     setTimeout(()=>play("pickup",{load:6,cap:10,color:"R",pan:.3}),380);
     setTimeout(()=>play("full"),560);
-    setStatus(prefs.sfxStyle==="new"
-      ?"🎛 새 효과음이에요. 출동·먹기·볼빵빵 소리를 들어보세요"
-      :"🎛 옛 효과음이에요. 같은 순서로 비교해 보세요");
+    setStatus({v3:"🎛 효과음 v3예요. 해씨 크런치·코인 샤워를 들어보세요",
+      new:"🎛 효과음 v2예요. 같은 순서로 비교해 보세요",
+      old:"🎛 옛 효과음이에요. 같은 순서로 비교해 보세요"}[prefs.sfxStyle]);
   }
   function init(){
     refresh();
