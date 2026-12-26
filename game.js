@@ -3093,7 +3093,7 @@ const SoundFX=(()=>{
   let ctx=null,sfxGain=null,bgmAudio=null,bgmAudioTrackId=null,lastPickupAt=0;
   let bgmGen=0;const bgmLoadPromises={}; // 곡 전환 경합 방지 세대 + base64 곡 파일 로딩 캐시
   let pageActive=true; // 화면을 벗어나면 false: 스케줄러 정지 + resume 금지 (게임 꺼도 음악 계속 피드백)
-  let noiseBuf=null,voices=0,pickupStreak=0,lastStreakAt=0,lastLaunchAt=0,lastIceAt=0,lastRevealAt=0;
+  let noiseBuf=null,voices=0,pickupStreak=0,lastStreakAt=0,lastLaunchAt=0,lastIceAt=0,lastRevealAt=0,lastDeniedAt=0;
   let prefs={bgm:true,sfx:true,sfxStyle:"v3",bgmTrack:"banana",bgmShuffle:false};
   try{prefs={...prefs,...JSON.parse(localStorage.getItem("hpSoundPrefs")||"{}")};}catch(e){}
   prefs.bgm=!!prefs.bgm;prefs.sfx=!!prefs.sfx;
@@ -3136,7 +3136,7 @@ const SoundFX=(()=>{
     return sfxGain;
   }
   function tone(freq,dur=.12,type="sine",vol=.16,delay=0,slideTo=null,dest=null,pan=0){
-    if(!ctx||voices>42)return;
+    if(!ctx||voices>24)return; // Codex: 보이스 예산 축소(42→24, 실기기 조정 전제)
     const t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();
     o.type=type;o.frequency.setValueAtTime(Math.max(30,freq),t);
     if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
@@ -3148,7 +3148,7 @@ const SoundFX=(()=>{
     o.start(t);o.stop(t+dur+.03);
   }
   function noiseHit(dur,vol,delay=0,type="bandpass",freq=1200,q=1,pan=0,slideFreq=null,dest=null){
-    if(!ctx||!noiseBuf||voices>42)return;
+    if(!ctx||!noiseBuf||voices>24)return;
     const t=ctx.currentTime+delay,src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
     src.buffer=noiseBuf;src.loop=true;
     f.type=type;f.frequency.setValueAtTime(freq,t);f.Q.value=q;
@@ -3215,7 +3215,7 @@ const SoundFX=(()=>{
   function playNew(name,opt={},v3=false){
     const pan=opt.pan||0,now=performance.now();
     if(name==="pickup"){
-      if(now-lastPickupAt<42)return; // 너무 빠른 겹침만 컷, 콤보는 살린다
+      if(now-lastPickupAt<(v3?60:42))return; // v3는 Codex 제안 60ms 스로틀로 피로 억제
       lastPickupAt=now;
       if(now-lastStreakAt>900)pickupStreak=0;
       lastStreakAt=now;
@@ -3232,7 +3232,7 @@ const SoundFX=(()=>{
       const vol=.30*(pickupStreak>12?.72:pickupStreak>7?.86:1)*rnd(.9,1.08);
       instrument(kind,f,vol,pan+rnd(-.06,.06));
       noiseHit(.03,rnd(.03,.06),0,"highpass",rnd(2200,3200),.7,pan); // 먹는 질감 클릭
-      if(v3){crunch(pan,.085*(pickupStreak>12?.7:1)); // 해씨 크런치
+      if(v3){if(Math.random()<.3)crunch(pan,.06*(pickupStreak>12?.7:1)); // 해씨 크런치 30% 확률, 기본음보다 작게
         tone(f*.5,.07,"sine",.10,0,f*.34,null,pan); // 서브 팝: 볼주머니에 쏙
         if(fill>.75)tone(f*semi(12),.10,"sine",.05,.015,null,null,pan); // 가득 차갈수록 반짝
         if(pickupStreak===10||pickupStreak===15||pickupStreak===20)coinShower(pan,3,f*2);} // 콤보 이정표
@@ -3265,7 +3265,7 @@ const SoundFX=(()=>{
       noiseHit(.07,.10,0,"lowpass",500,1,pan);
       instrument(pick(["bell","marimba","pluck"]),988*up*rnd(.99,1.01),.16,pan,.05);chew(pan);
       tone(1319*up,.18,"triangle",.15,.13,null,null,pan);
-      if(v3)coinShower(pan,Math.min(3+Math.floor((opt.load||5)/4),6),1319*up); // 귀환 코인 샤워, 많이 가져올수록 풍성
+      if(v3&&(opt.load||0)>=8)coinShower(pan,3,1319*up); // 코인 샤워는 보상 귀환(8개+)에만 3타
     }else if(name==="houseDone"){
       tone(150,.16,"sine",.30,0,64,null,pan);
       [659,784,988,1319].forEach((f,i)=>tone(f,.18,"triangle",.17,i*.07,null,null,pan));
@@ -3304,7 +3304,7 @@ const SoundFX=(()=>{
       [1319,1760,2349].forEach((f,i)=>tone(f,.20,"sine",.13,i*.06,null,null,pan));
       noiseHit(.32,.04,.05,"highpass",5200,.7,pan,8600);
     }else if(name==="denied"){
-      if(v3){tone(330,.14,"sine",.10,0,262,null,pan);noiseHit(.05,.03,0,"lowpass",600,1,pan);} // 부드러운 거절, 반복해도 안 거슬리게
+      if(v3){if(now-lastDeniedAt<500)return;lastDeniedAt=now;tone(330,.14,"sine",.10,0,262,null,pan);noiseHit(.05,.03,0,"lowpass",600,1,pan);} // 부드러운 거절+500ms 디바운스
       else{tone(220,.20,"square",.06,0,147,null,pan);tone(110,.18,"sine",.16,0,82,null,pan);}
     }else if(name==="stuck"){
       [392,330,262].forEach((f,i)=>tone(f,.24,"triangle",v3?.11:.15,i*.15,null,null,pan));
