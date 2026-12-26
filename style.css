@@ -397,3 +397,12 @@ header{flex:0 0 24px}
 .lvThumb:not(.loaded){opacity:.55}
 .grid .cell.lvCell.cleared{box-shadow:inset 0 0 0 2px #7ed37e}
 .grid .cell .lvName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 동굴 햄스터 깔끔 표현 (2026-12-26 피드백: 동굴 햄찌 모습이 지저분하다).
+   언덕 배경은 두 색으로, 뒤집 띠는 단색+얇은 테두리로 단순화. */
+#colsWrap{background:linear-gradient(180deg,#7fbf6d 0 32%,#8a5f3f 33% 100%);box-shadow:0 3px 8px #0002}
+.col>.box.behind{background:#8a5f3f;border:1.5px solid #ffffff55;box-shadow:0 2px 4px #0003;filter:saturate(.9)}
+.col>.box.behind:nth-child(3){filter:saturate(.78) brightness(.95)}
+.col>.box.behind:nth-child(4){filter:saturate(.66) brightness(.9)}
+.box .queueNum{border:0;background:#fffaf0;color:#6b4a2f;box-shadow:0 1px 3px #0003}
+.col>.box:not(.behind){filter:drop-shadow(0 3px 3px #0004)}

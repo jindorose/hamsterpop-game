@@ -2233,24 +2233,18 @@ function houseSVG(color,n,symbol,cap,compact){
 function burrowSVG(color,n,symbol,cap,compact){
   const c=COLORS[color],clipId="burrowClip"+color+(compact?"c":"f");
   return `<svg viewBox="0 0 100 88"${compact?' preserveAspectRatio="xMidYMid slice"':""} aria-hidden="true">`
-    +`<ellipse cx="50" cy="84" rx="40" ry="4" fill="#1d4e2e" opacity=".22"/>`
-    +`<ellipse cx="50" cy="60" rx="47" ry="26" fill="#a9714b"/>`
-    +`<ellipse cx="50" cy="56" rx="47" ry="26" fill="#8a5a3d"/>`
-    +`<path d="M4 52 Q26 30 50 30 Q74 30 96 52 Q74 42 50 42 Q26 42 4 52 Z" fill="#57b34a"/>`
-    +`<ellipse cx="50" cy="54" rx="35" ry="25" fill="#2a1608"/>`
-    +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="54" rx="33" ry="23"/></clipPath></defs>`
-    +`<g clip-path="url(#${clipId})"><image href="${SPRITES.house}" x="27" y="20" width="46" height="52" preserveAspectRatio="xMidYMax meet"/></g>`
-    +`<path d="M35 36 Q50 15 65 36" fill="none" stroke="#3d2b1a" stroke-width="9.5" stroke-linecap="round"/>`
-    +`<path d="M35 36 Q50 15 65 36" fill="none" stroke="${c}" stroke-width="6.5" stroke-linecap="round"/>`
-    +`<ellipse cx="35" cy="37" rx="6.8" ry="8.2" fill="${c}" stroke="#3d2b1a" stroke-width="2.2"/><ellipse cx="65" cy="37" rx="6.8" ry="8.2" fill="${c}" stroke="#3d2b1a" stroke-width="2.2"/>`
-    +`<ellipse cx="35" cy="37" rx="2.4" ry="3.4" fill="#000" opacity=".28"/><ellipse cx="65" cy="37" rx="2.4" ry="3.4" fill="#000" opacity=".28"/>`
-    +`<ellipse cx="50" cy="54" rx="35" ry="25" fill="none" stroke="#3d2b1a" stroke-width="13"/>`
-    +`<ellipse cx="50" cy="54" rx="35" ry="25" fill="none" stroke="${c}" stroke-width="9.5"/>`
-    +`<g><circle cx="14" cy="29" r="13" fill="${c}" stroke="#3d2b1a" stroke-width="2.6"/><text x="14" y="35.5" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" stroke="#3d2b1a" stroke-width="2.4" paint-order="stroke" font-family="sans-serif">${symbol||""}</text></g>`
-    +`<path d="M8 62 q2 -9 5 -11 M13 63 q4 -7 8 -8 M92 62 q-2 -9 -5 -11 M87 63 q-4 -7 -8 -8" stroke="#57b34a" stroke-width="2.6" fill="none" stroke-linecap="round"/>`
+    +`<ellipse cx="50" cy="58" rx="46" ry="25" fill="#9a6a44"/>`
+    +`<path d="M6 50 Q50 28 94 50 Q50 40 6 50 Z" fill="#63b457"/>`
+    +`<ellipse cx="50" cy="53" rx="34" ry="24" fill="#2e1c10"/>`
+    +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="53" rx="32" ry="22"/></clipPath></defs>`
+    +`<g clip-path="url(#${clipId})"><image href="${SPRITES.house}" x="26" y="18" width="48" height="54" preserveAspectRatio="xMidYMax meet"/></g>`
+    +`<path d="M36 35 Q50 17 64 35" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`
+    +`<ellipse cx="36" cy="36" rx="5.5" ry="7" fill="${c}" stroke="#fff" stroke-width="1.6"/><ellipse cx="64" cy="36" rx="5.5" ry="7" fill="${c}" stroke="#fff" stroke-width="1.6"/>`
+    +`<ellipse cx="50" cy="53" rx="34" ry="24" fill="none" stroke="${c}" stroke-width="4.5"/>`
+    +`<g><circle cx="15" cy="28" r="10" fill="#fff"/><text x="15" y="33.5" text-anchor="middle" font-size="13" font-weight="900" fill="${c}" font-family="sans-serif">${symbol||""}</text></g>`
     +(compact
-      ?`<g><rect x="22" y="64" width="56" height="23" rx="11.5" fill="${c}" stroke="#3d2b1a" stroke-width="2.4"/><text x="50" y="81.5" text-anchor="middle" font-size="19" font-weight="900" fill="#fff" stroke="#3d2b1a" stroke-width="2.6" paint-order="stroke" font-family="sans-serif">${n}</text></g></svg>`
-      :`<g><rect x="1" y="65" width="98" height="22" rx="11" fill="#fff8e7" stroke="#3d2b1a" stroke-width="2.4"/><path d="M12 65 h38 v22 h-38 a11 11 0 0 1 -11 -11 a11 11 0 0 1 11 -11z" fill="${c}"/><text x="26" y="81.5" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" stroke="#3d2b1a" stroke-width="2.6" paint-order="stroke" font-family="sans-serif">${n}</text><text x="74" y="80.5" text-anchor="middle" font-size="13" font-weight="900" fill="#5a3423" font-family="sans-serif">🐹${cap||10}</text></g></svg>`);
+      ?`<g><rect x="24" y="65" width="52" height="21" rx="10.5" fill="${c}"/><text x="50" y="80.5" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" font-family="sans-serif">${n}</text></g></svg>`
+      :`<g><rect x="2" y="66" width="96" height="20" rx="10" fill="#fffaf0"/><path d="M12 66 h36 v20 h-36 a10 10 0 0 1 -10 -10 a10 10 0 0 1 10 -10z" fill="${c}"/><text x="25" y="81" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" font-family="sans-serif">${n}</text><text x="73" y="80" text-anchor="middle" font-size="12" font-weight="800" fill="#6b4a2f" font-family="sans-serif">볼 ${cap||10}</text></g></svg>`);
 }
 // 대기판 얼굴 클로즈업 (2026-12-23 사용자 제안: 하우스 모양 말고 클로즈된 얼굴).
 // 빈 칸은 연한 구멍 틀 + ＋, 출동한 칸은 헤드폰 색 링 안 햄스터 얼굴을 크게.
@@ -2285,28 +2279,24 @@ function emptySlotSVG(){
 function behindBurrowSVG(color,symbol){
   const c=COLORS[color],clipId="behindClip"+color;
   return `<svg viewBox="0 0 100 34" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
-    +`<ellipse cx="50" cy="30" rx="34" ry="17" fill="#2a1608"/>`
-    +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="30" rx="32" ry="15.5"/></clipPath></defs>`
-    +`<g clip-path="url(#${clipId})"><image href="${SPRITES.house}" x="33" y="-6" width="34" height="38" preserveAspectRatio="xMidYMin meet"/></g>`
-    +`<ellipse cx="50" cy="30" rx="34" ry="17" fill="none" stroke="#3d2b1a" stroke-width="7"/>`
-    +`<ellipse cx="50" cy="30" rx="34" ry="17" fill="none" stroke="${c}" stroke-width="4.5"/>`
-    +`<path d="M38 13 Q50 1 62 13" fill="none" stroke="#3d2b1a" stroke-width="6" stroke-linecap="round"/>`
-    +`<path d="M38 13 Q50 1 62 13" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round"/>`
-    +`<g><circle cx="13" cy="12" r="9.5" fill="${c}" stroke="#3d2b1a" stroke-width="2.2"/><text x="13" y="17" text-anchor="middle" font-size="12" font-weight="900" fill="#fff" stroke="#3d2b1a" stroke-width="2" paint-order="stroke" font-family="sans-serif">${symbol||""}</text></g></svg>`;
+    +`<ellipse cx="50" cy="31" rx="33" ry="16" fill="#2e1c10"/>`
+    +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="31" rx="31" ry="14.5"/></clipPath></defs>`
+    +`<g clip-path="url(#${clipId})"><image href="${SPRITES.house}" x="34" y="-4" width="32" height="36" preserveAspectRatio="xMidYMin meet"/></g>`
+    +`<ellipse cx="50" cy="31" rx="33" ry="16" fill="none" stroke="${c}" stroke-width="3.5"/>`
+    +`<g><circle cx="14" cy="13" r="8" fill="#fff"/><text x="14" y="17.5" text-anchor="middle" font-size="10.5" font-weight="900" fill="${c}" font-family="sans-serif">${symbol||""}</text></g></svg>`;
 }
 function behindMysterySVG(){
   return `<svg viewBox="0 0 100 34" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
-    +`<ellipse cx="50" cy="30" rx="34" ry="17" fill="#241a12"/>`
-    +`<ellipse cx="50" cy="30" rx="34" ry="17" fill="none" stroke="#9aa3b2" stroke-width="4.5"/>`
-    +`<text x="50" y="27" text-anchor="middle" font-size="19" font-weight="900" fill="#fff" font-family="sans-serif">?</text></svg>`;
+    +`<ellipse cx="50" cy="31" rx="33" ry="16" fill="#2e1c10"/>`
+    +`<ellipse cx="50" cy="31" rx="33" ry="16" fill="none" stroke="#b9c0cc" stroke-width="3.5"/>`
+    +`<text x="50" y="28" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" font-family="sans-serif">?</text></svg>`;
 }
 function mysteryBurrowSVG(){
   return `<svg viewBox="0 0 100 88" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
-    +`<ellipse cx="50" cy="60" rx="47" ry="26" fill="#8d8578"/>`
-    +`<ellipse cx="50" cy="56" rx="47" ry="26" fill="#6f675c"/>`
-    +`<ellipse cx="50" cy="54" rx="35" ry="25" fill="#241a12"/>`
-    +`<ellipse cx="50" cy="54" rx="35" ry="25" fill="none" stroke="#9aa3b2" stroke-width="6.5"/>`
-    +`<text x="50" y="68" text-anchor="middle" font-size="36" font-weight="900" fill="#fff" font-family="sans-serif">?</text></svg>`;
+    +`<ellipse cx="50" cy="58" rx="46" ry="25" fill="#8d8578"/>`
+    +`<ellipse cx="50" cy="53" rx="34" ry="24" fill="#2e1c10"/>`
+    +`<ellipse cx="50" cy="53" rx="34" ry="24" fill="none" stroke="#b9c0cc" stroke-width="4.5"/>`
+    +`<text x="50" y="66" text-anchor="middle" font-size="34" font-weight="900" fill="#fff" font-family="sans-serif">?</text></svg>`;
 }
 const RUNNER_PX_PER_SEC=450; // v3.1 초반 수준으로 상향 (빈 볼 430~470). 2배속 아이템은 그대로 2배
 function gridPos(gx,gy){
