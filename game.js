@@ -2552,13 +2552,13 @@ function drawObstacleCell(x,y){
     for(let k=0;k<3;k++){const a=k*Math.PI/3+Math.PI/6;ctx.moveTo(cx-Math.cos(a)*r,cy-Math.sin(a)*r);ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
     ctx.stroke();return true;
   }
-  if(o==="q"){ ctx.fillStyle="rgba(100,116,139,.92)";ctx.beginPath();ctx.roundRect(x*cw+cw*0.14,y*ch+ch*0.14,cw*0.72,ch*0.72,cs*0.18);ctx.fill(); lock(1.15,0.98); return true; }
+  if(o==="q"){ ctx.fillStyle="rgba(5,5,12,.96)";ctx.beginPath();ctx.roundRect(x*cw+cw*0.14,y*ch+ch*0.14,cw*0.72,ch*0.72,cs*0.18);ctx.fill(); lock(1.15,0.98); return true; }
   // 단계 잠금: 숫자 대신 색이 옅어지고 자물쇠가 작아지며 균열이 늘어남 (5=단단함 → 1=곧 열림)
   const stage=Math.max(1,Math.min(5,o)), t=(stage-1)/4; // 1..0
-  const col=`rgba(${Math.round(154+90*(1-t))},${Math.round(38+160*(1-t))},${Math.round(8+150*(1-t))},${0.52-0.22*(1-t)})`;
-  tile(col,"rgba(255,237,213,.92)");
+  const col=`rgba(5,5,12,${0.96-0.18*(1-t)})`; // 잠금 구역 전부 블랙, 풀릴수록 옅어짐
+  tile(col,"rgba(0,0,0,.95)");
   const cracks=5-stage; // 풀릴수록 균열 증가
-  if(cracks>0){ctx.strokeStyle="rgba(69,26,3,.75)";ctx.lineWidth=Math.max(1.2,cs*0.10);ctx.lineCap="round";ctx.beginPath();
+  if(cracks>0){ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=Math.max(1.2,cs*0.10);ctx.lineCap="round";ctx.beginPath();
     const pts=[[0.18,0.2,0.42,0.45],[0.82,0.22,0.58,0.48],[0.2,0.82,0.45,0.6],[0.8,0.8,0.56,0.58]];
     for(let i=0;i<cracks;i++){const q=pts[i];ctx.moveTo(x*cw+cw*q[0],y*ch+ch*q[1]);ctx.lineTo(x*cw+cw*q[2],y*ch+ch*q[3]);}
     ctx.stroke();}
@@ -2886,7 +2886,7 @@ function drawCols(){
         return `<button class="box${reachCls}${isGuide?(tutorialGuide?" guide tutGuide":" guide"):""}${locked?" lockedHouse":""}${hintedCol===ci||hintedPartnerCol===ci?" hinted":""}${pathGlowUntil[box.id]&&Date.now()<pathGlowUntil[box.id]?" pathGlow":""}${ribbonCls}" data-col="${ci}"${box.pair?` data-pair="${box.pair}" data-pair-depth="${pairDepth>=4?pairDepth+1:""}"`:""} ${!slotFree||paused?"disabled":""} aria-label="${NAMES[box.c]} 남은 ${box.n}개 볼 용량 ${box.cap||10} 출동${benefitOn("count")?", 지금 먹을 수 있는 것 "+reach+"개":""}${isGuide?", 추천 구멍":""}${locked?", 잠김: 남은 블록 "+box.lockUntil+"개 이하가 되면 열림":""}${box.pair?", 짝꿍 리본으로 함께 출동":""}">${burrowSVG(box.c,box.n,SYMBOLS[box.c],box.cap)}${locked?'<span class="lockBadge">🔒</span>':benefitOn("count")?`<span class="reachBadge">가능 ${reach}개</span>`:""}${ribbonBadge}${hintedCol===ci||hintedPartnerCol===ci?'<span class="hintBadge">💡 여기!</span>':isGuide?(tutorialGuide?'<span class="tutBadge">👆 여기 눌러보세요</span>':'<span class="guideBadge">👇 추천</span>'):""}</button>`;
       }
       if(box.mystery)return `<button class="box behind" disabled aria-hidden="true">${behindMysterySVG()}</button>`;
-      return `<button class="box behind${box.pair?" ribbon":""}"${box.pair?` data-pair="${box.pair}"`:""} disabled aria-hidden="true">${behindBurrowSVG(box.c,SYMBOLS[box.c])}<span class="queueNum">${box.n}</span>${box.lockUntil!==undefined?'<span class="lockBadge">🔒</span>':""}${box.pair?'<span class="ribbonBadge">🎀</span>':""}</button>`;
+      return `<button class="box behind${box.pair?" ribbon":""}${box.lockUntil!==undefined?" lockedBehind":""}"${box.pair?` data-pair="${box.pair}"`:""} disabled aria-hidden="true">${behindBurrowSVG(box.c,SYMBOLS[box.c])}<span class="queueNum">${box.n}</span>${box.lockUntil!==undefined?'<span class="lockBadge">🔒</span>':""}${box.pair?'<span class="ribbonBadge">🎀</span>':""}</button>`;
     }).join("")+(blackCols.has(ci)?`<div class="curtain" aria-hidden="true"><span>⬛<br>닿지 않음</span></div>`:"")+"</div>"
   ).join("");
   if(blackCols.size&&blackCovered>=10){/* 커튼이 10마리 이상 가리는 상태 — 상태 문구는 출동 차단 시 안내 */}
