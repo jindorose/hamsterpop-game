@@ -647,38 +647,68 @@ const HP2 = (() => {
   //  - ?: 색 숨김. 길이 닿으면(닿는 빈 칸과 인접) 색이 공개되고 먹을 수 있다.
   //  - 숫자: 못 먹는다. 주변 8칸이 지워질 때마다 1씩 줄고 0이 되면 열린다.
   // 색/개수는 그대로라 집 숫자(용량 배수)는 변하지 않는다.
+  // 잠금 장치는 "10개 크기" 한 덩어리다 (2026-12-27 오너 정정: 블랙처리
+  // 10개 이상 가리라는 말을 잠금 블럭을 많이 만들라는 뜻으로 오해하면 안 됨).
+  // 흩어진 잠금 칸 25~41개 대신 10칸짜리 잠금 구역 1~2개만 둔다.
+  // 블랙 커튼(닿지 않는 열 전체 가림)은 별개 혜택으로 그대로 유지한다.
   function obstaclePlan(level){
     const d=level+1;
     if(d<61)return null;
-    if(d<=70)return {ice:d===61?0.008:0.016,q:0,num:0};            // 61 얼음 튜토리얼
-    if(d<=80)return {ice:0.016,q:0.016,num:0};                       // ? 추가
-    if(d<=90)return {ice:0.014,q:0.014,num:0.009};                   // 숫자 추가
-    return {ice:0.018,q:0.016,num:0.010};                            // 91~100 조합
+    if(d<=70)return {ice:d===61?0.008:0.016,lockClusters:0,lockSize:10}; // 61 얼음 튜토리얼
+    if(d<=80)return {ice:0.016,lockClusters:1,lockSize:10};              // 잠금 구역 1개(10칸)
+    if(d<=90)return {ice:0.014,lockClusters:2,lockSize:10};              // 잠금 구역 2개(각 10칸)
+    return {ice:0.018,lockClusters:2,lockSize:10};                       // 91~100 조합
   }
   function placeObstacles(level,board,rand){
     const plan=obstaclePlan(level);
     const obs=new Array(board.length).fill(null);
     if(!plan)return obs;
     const total=board.filter(Boolean).length;
-    const want={ice:Math.round(total*plan.ice),q:Math.round(total*plan.q),num:Math.round(total*plan.num)};
-    // 후보: 가장자리 제외(입구를 막지 않게), 장애물끼리 붙지 않게(뭉치면 서로 못 녹인다)
+    const wantIce=Math.round(total*plan.ice);
     const cand=[];
     for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(board[idx(x,y)])cand.push(idx(x,y));
     for(let i=cand.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[cand[i],cand[j]]=[cand[j],cand[i]];}
     const taken=new Set();
+    // 잠금 구역: 10칸 한 덩어리로 자란다. 안쪽(가장자리 2칸 제외)에서 시작해
+    // 덩어리와 많이 붙은 칸을 우선해 뭉툭한 모양으로, 구역끼리는 떨어뜨린다.
+    // 첫 구역은 q(길이 닿으면 열림), 둘째 구역은 단계 잠금(주변을 지울수록 풀림).
+    const clusterSeeds=[];
+    for(let c=0;c<plan.lockClusters;c++){
+      const seed=cand.find(i=>{
+        const x=i%W,y=Math.floor(i/W);
+        if(x<2||y<2||x>=W-2||y>=H-2||obs[i])return false;
+        return clusterSeeds.every(s=>Math.abs((s%W)-x)+Math.abs(Math.floor(s/W)-y)>=8);
+      });
+      if(seed===undefined)break;
+      clusterSeeds.push(seed);
+      const cells=new Set([seed]);
+      while(cells.size<plan.lockSize){
+        const frontier=new Map();
+        cells.forEach(j=>{
+          const x=j%W,y=Math.floor(j/W);
+          for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+            const nx=x+dx,ny=y+dy;
+            if(nx<1||ny<1||nx>=W-1||ny>=H-1)continue;
+            const k=idx(nx,ny);
+            if(!board[k]||obs[k]||cells.has(k))continue;
+            frontier.set(k,(frontier.get(k)||0)+1);
+          }
+        });
+        if(!frontier.size)break;
+        const opts=[...frontier.entries()].map(e=>[e[0],e[1],rand()]).sort((a,b)=>b[1]-a[1]||a[2]-b[2]); // 동률 난수는 미리 부여(엔진별 정렬 차이로 배치가 달라지지 않게, Codex 검수)
+        cells.add(opts[0][0]);
+      }
+      cells.forEach(i=>{obs[i]=c===0?"q":2+Math.floor(rand()*2);taken.add(i);});
+    }
+    // 얼음: 잠금 구역과 붙지 않게 흩어 놓는다(뭉치면 서로 못 녹인다).
     const farEnough=(i)=>{const x=i%W,y=Math.floor(i/W);
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(taken.has(idx(x+dx,y+dy)))return false;return true;};
-    const put=(kind,count)=>{
-      let placed=0;
-      for(const i of cand){
-        if(placed>=count)break;
-        if(obs[i]||!farEnough(i))continue;
-        obs[i]=kind==="num"?3+Math.floor(rand()*3):kind; // 숫자 3~5 (사진의 파란 5)
-        taken.add(i);placed++;
-      }
-      return placed;
-    };
-    put("num",want.num);put("ice",want.ice);put("q",want.q);
+    let placedIce=0;
+    for(const i of cand){
+      if(placedIce>=wantIce)break;
+      if(obs[i]||!farEnough(i))continue;
+      obs[i]="ice";taken.add(i);placedIce++;
+    }
     return obs;
   }
   // ? 공개: 닿는 빈 칸/열린 바깥길과 인접한 ? 칸은 색이 드러난다.
@@ -992,7 +1022,10 @@ const HP2 = (() => {
       seq.forEach(b=>{if(!b.pair&&(b.id*7+level)%3===0)b.mystery=true;});
     }
     // v5.2: 61판부터 격자 장애물. 배치는 시드 결정적이라 증명된 시드 표로 재현된다.
-    const obstacles=placeObstacles(level,board,rng((level+1)*40503+seedSalt*7919+13));
+    // 잠금 구역 위치 고정표: strict 5칸(clearGreedy+clearRealPlay 5칸) 통과를
+    // 오프라인 탐색으로 확인한 판만 장애물 배치 시드를 바꾼다 (2026-12-27).
+    const OBSTACLE_SALT={80:4,83:9,86:2,87:8,88:4,91:23,93:3,94:34,95:14};
+    const obstacles=placeObstacles(level,board,rng((level+1)*40503+seedSalt*7919+13+(OBSTACLE_SALT[level]||0)*104729));
     refreshQuestion({board,mode,obstacles}); // 시작부터 길에 닿은 ?는 공개 상태로 시작
     const sc2=sceneData(level);
     return {level,mode,tier,picture:pictureForLevel(level),theme:themeForLevel(level),
@@ -3475,7 +3508,7 @@ function activateSpecialMochi(boxId){
    2026-12-26 오너 지시 "협업으로 좀 더 끌리는 효과음": 해씨 크런치+서브 팝,
    귀환 코인 샤워, 연쇄 고조, 막힘은 부드럽게. A/B/C 토글:
    prefs.sfxStyle "v3"(기본) / "new"(v2) / "old"(기존 단음 5종 그대로).
-   BGM은 CC0 12곡(아래 TRACKS, Ogg Opus 임베드). 효과음만 합성이다. */
+   BGM은 인트로곡 1곡+CC0 12곡(아래 TRACKS, Ogg Opus 임베드). 효과음만 합성이다. */
 const SoundFX=(()=>{
   let ctx=null,sfxGain=null,bgmAudio=null,bgmAudioTrackId=null,lastPickupAt=0;
   let bgmGen=0;const bgmLoadPromises={}; // 곡 전환 경합 방지 세대 + base64 곡 파일 로딩 캐시
@@ -3483,7 +3516,7 @@ const SoundFX=(()=>{
   let bgmResumeAt=0,bgmResumeTrack=null,bgmSuppressed=false; // 이탈 시 위치 저장+오디오 해제, 중복 인스턴스 억제
   const instanceId=Math.random().toString(36).slice(2);let bgmChannel=null;
   let noiseBuf=null,voices=0,duckTimer=null,duckUntil=0,demoGen=0,demoTimers=[],pickupStreak=0,lastStreakAt=0,lastLaunchAt=0,lastIceAt=0,lastRevealAt=0,lastDeniedAt=0;
-  let prefs={bgm:true,sfx:true,sfxStyle:"v3",bgmTrack:"banana",bgmShuffle:false};
+  let prefs={bgm:true,sfx:true,sfxStyle:"v3",bgmTrack:"notgangsters",bgmShuffle:false};
   try{prefs={...prefs,...JSON.parse(localStorage.getItem("hpSoundPrefs")||"{}")};}catch(e){}
   prefs.bgm=!!prefs.bgm;prefs.sfx=!!prefs.sfx;
   prefs.sfxStyle=["v3","new","old"].includes(prefs.sfxStyle)?prefs.sfxStyle:"v3";
@@ -3492,9 +3525,10 @@ const SoundFX=(()=>{
   // 옛 절차적 곡/3종 설정 마이그레이션: 비슷한 분위기의 CC0 곡으로 잇는다
   const oldTrackMap={kickoff:"banana",house:"party",hiphop:"happy",drive:"lasso"};
   if(oldTrackMap[prefs.bgmTrack])prefs.bgmTrack=oldTrackMap[prefs.bgmTrack];
-  else if(!["banana","happy","party","shopping","lasso","funked","bossa","circus","disco","ukelele","funkyhouse","applecider"].includes(prefs.bgmTrack))prefs.bgmTrack="banana";
+  else if(!["notgangsters","banana","happy","party","shopping","lasso","funked","bossa","circus","disco","ukelele","funkyhouse","applecider"].includes(prefs.bgmTrack))prefs.bgmTrack="notgangsters";
   delete prefs.bgmStyle;
   prefs.bgmShuffle=!!prefs.bgmShuffle;
+  if(!prefs.introTrackSeen){prefs.bgmTrack="notgangsters";prefs.introTrackSeen=true;savePrefs();} // 인트로곡 도입: 기존 사용자도 첫 시작은 인트로곡, 이후 선택 유지
   function savePrefs(){try{localStorage.setItem("hpSoundPrefs",JSON.stringify(prefs));}catch(e){}}
   function pageHidden(){return typeof document!=="undefined"&&!!document.hidden;}
   function ensure(){
@@ -3772,7 +3806,7 @@ const SoundFX=(()=>{
     if(prefs.sfxStyle==="old")playOld(name,opt);
     else playNew(name,opt,prefs.sfxStyle==="v3");
   }
-  /* ===== BGM: CC0 12곡 (2026-12-24 교체, 2026-12-25 다양화 +7곡) =====
+  /* ===== BGM: 인트로곡 + CC0 12곡 (2026-12-27 인트로곡 첫 곡, 오너 제공) =====
      OpenGameArt CC0 1.0 곡을 마디 단위 루프 구간으로 줄이고 Opus 저비트레이트로
      압축해 base64 임베드했다 (2026-12-24 크기 최적화, bgm_cc0/LICENSES.md).
      전곡 -18 LUFS 정규화, Shopping Time!만 구간 음량 차가 커서 볼륨을 낮게 잡았다.
@@ -3780,6 +3814,7 @@ const SoundFX=(()=>{
      기본은 loop 반복, 랜덤 재생일 때만 loop를 끄고 ended에서 다음 곡으로 넘어간다
      (loop=true면 ended 이벤트가 오지 않는다). */
   const TRACKS=[
+   {id:"notgangsters",title:"🐹 NOT GANGSTERS (인트로)",artist:"jindorose",genre:"인트로 송",mood:"We're not gangsters, we're hamsters",volume:.55,src:"bgm/not_gangsters.js"},
    {id:"banana",title:"🍌 Banana Track",artist:"skrjablin",genre:"펀 재즈",mood:"웃기고 신나는 레벨곡",volume:.55,src:"bgm/banana_track.js"},
    {id:"happy",title:"👏 Happy Clappy Loop",artist:"OwlishMedia",genre:"핸드클랩 팝",mood:"귀엽고 가벼운 루프",volume:.55,src:"bgm/happy_clappy_loop.js"},
    {id:"party",title:"🪩 Party Sector",artist:"Joth",genre:"댄스 일렉트로닉",mood:"신나는 파티 무드",volume:.55,src:"bgm/party_sector.js"},
