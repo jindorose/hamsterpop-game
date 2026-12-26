@@ -460,3 +460,8 @@ header{flex:0 0 24px}
 .box.behind.lockedBehind{background:#05050c!important;border-color:#000!important}
 .box.behind.lockedBehind svg{opacity:.12;filter:grayscale(1) brightness(.4)}
 .box.behind.lockedBehind .queueNum{opacity:.25}
+
+/* 짝꿍 줄이 뒤로 이어져 사라지는 표현 (숫자 힌트 없음) */
+.ribbonLinks .linkTrail{stroke-dasharray:3 9;opacity:.75}
+.ribbonLinks .linkTrailUnder{opacity:.45}
+.box .ribbonBadge{font-size:17px;padding:0 5px;background:#fff;border-color:#ff5c8a}

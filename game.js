@@ -2792,16 +2792,16 @@ function drawRibbonLinks(){
     let out="";
     Object.values(groups).forEach(els=>{
       if(els.length===1){
-        // 짝꿍이 대기열 깊숙이(표시 4칸 뒤) 있어 화면에 없는 경우 (2026-12-26
-        // "멀리 있는 짝꿍 연결선 안보임"): 위쪽으로 굵은 점선 + 🎀+깊이 표시를
-        // 그어 짝꿍이 뒤에 있음을 한눈에 알게 한다.
+        // 짝꿍이 대기열 깊숙이(표시 4칸 뒤) 있어 화면에 없는 경우:
+        // "뒤 N번째" 숫자는 힌트처럼 작용하므로(2026-12-26 오너 피드백)
+        // 표시하지 않는다. 대신 줄이 위쪽 뒤로 이어져 사라지는 표현과
+        // 앞 햄스터의 🎀 리본만으로 짝꿍이 뒤에 있음을 암시한다.
         const el=els[0],r=el.getBoundingClientRect();
         const x=r.left-wr.left+r.width/2,y=r.top-wr.top+Math.min(20,r.height*0.3);
-        const depth=el.dataset.pairDepth||"";
-        const d=`M${x.toFixed(1)} ${y.toFixed(1)} Q${(x+26).toFixed(1)} ${(y-34).toFixed(1)} ${(x+8).toFixed(1)} 2`;
-        out+=`<path class="linkUnder" d="${d}"/><path class="linkLine" d="${d}"/>`
+        const d=`M${x.toFixed(1)} ${y.toFixed(1)} Q${(x+30).toFixed(1)} ${(y-38).toFixed(1)} ${(x+10).toFixed(1)} 0`;
+        out+=`<path class="linkUnder linkTrailUnder" d="${d}"/><path class="linkLine linkTrail" d="${d}"/>`
           +`<circle class="linkKnot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7"/>`
-          +`<text class="linkHeart" x="${(x+16).toFixed(1)}" y="12">🎀${depth?" 뒤 "+depth+"번째":""}</text>`;
+          +`<text class="linkHeart" x="${x.toFixed(1)}" y="${(y-14).toFixed(1)}">🎀</text>`;
         return;
       }
       if(els.length!==2)return;
@@ -2871,19 +2871,18 @@ function drawCols(){
       if(ri===0){
         const reach=cnt[box.c]||0;
         let ribbonCls="",ribbonBadge="";
-        let pairDepth=0;
         if(box.pair){
           const pcol=g.cols.findIndex(c=>c[0]&&c[0].id===box.partner);
           ribbonCls=" ribbon"+(pcol>ci?" ribbonRight":pcol>=0&&pcol<ci?" ribbonLeft":"");
-          // 짝꿍 깊이: 표시 범위(4칸) 뒤에 있으면 배지에 깊이를 적는다
-          g.cols.forEach(c=>{const di=c.findIndex(b=>b.id===box.partner);if(di>=0)pairDepth=di;});
-          ribbonBadge='<span class="ribbonBadge">🎀 짝꿍'+(pairDepth>=4?" 뒤 "+(pairDepth+1)+"번째":"")+'</span>';
+          // 앞 햄스터에 🎀 리본만 표시해 짝꿍 존재를 암시한다.
+          // 깊이 숫자("뒤 N번째")는 힌트가 되므로 적지 않는다.
+          ribbonBadge='<span class="ribbonBadge" aria-hidden="true">🎀</span>';
         }
         const locked=HP2.isLocked(g,box);
         const canReach=reach>0&&!locked,isGuide=guideCols.has(ci);
         // 블랙처리(1200개) 전에는 닿음/안 닿음 시각 구분도 주지 않는다 (그 자체가 큰 혜택)
         const reachCls=!benefitOn("black")?"":canReach?" reach":" noReach blackout";
-        return `<button class="box${reachCls}${isGuide?(tutorialGuide?" guide tutGuide":" guide"):""}${locked?" lockedHouse":""}${hintedCol===ci||hintedPartnerCol===ci?" hinted":""}${pathGlowUntil[box.id]&&Date.now()<pathGlowUntil[box.id]?" pathGlow":""}${ribbonCls}" data-col="${ci}"${box.pair?` data-pair="${box.pair}" data-pair-depth="${pairDepth>=4?pairDepth+1:""}"`:""} ${!slotFree||paused?"disabled":""} aria-label="${NAMES[box.c]} 남은 ${box.n}개 볼 용량 ${box.cap||10} 출동${benefitOn("count")?", 지금 먹을 수 있는 것 "+reach+"개":""}${isGuide?", 추천 구멍":""}${locked?", 잠김: 남은 블록 "+box.lockUntil+"개 이하가 되면 열림":""}${box.pair?", 짝꿍 리본으로 함께 출동":""}">${burrowSVG(box.c,box.n,SYMBOLS[box.c],box.cap)}${locked?'<span class="lockBadge">🔒</span>':benefitOn("count")?`<span class="reachBadge">가능 ${reach}개</span>`:""}${ribbonBadge}${hintedCol===ci||hintedPartnerCol===ci?'<span class="hintBadge">💡 여기!</span>':isGuide?(tutorialGuide?'<span class="tutBadge">👆 여기 눌러보세요</span>':'<span class="guideBadge">👇 추천</span>'):""}</button>`;
+        return `<button class="box${reachCls}${isGuide?(tutorialGuide?" guide tutGuide":" guide"):""}${locked?" lockedHouse":""}${hintedCol===ci||hintedPartnerCol===ci?" hinted":""}${pathGlowUntil[box.id]&&Date.now()<pathGlowUntil[box.id]?" pathGlow":""}${ribbonCls}" data-col="${ci}"${box.pair?` data-pair="${box.pair}"`:""} ${!slotFree||paused?"disabled":""} aria-label="${NAMES[box.c]} 남은 ${box.n}개 볼 용량 ${box.cap||10} 출동${benefitOn("count")?", 지금 먹을 수 있는 것 "+reach+"개":""}${isGuide?", 추천 구멍":""}${locked?", 잠김: 남은 블록 "+box.lockUntil+"개 이하가 되면 열림":""}${box.pair?", 짝꿍 리본으로 함께 출동":""}">${burrowSVG(box.c,box.n,SYMBOLS[box.c],box.cap)}${locked?'<span class="lockBadge">🔒</span>':benefitOn("count")?`<span class="reachBadge">가능 ${reach}개</span>`:""}${ribbonBadge}${hintedCol===ci||hintedPartnerCol===ci?'<span class="hintBadge">💡 여기!</span>':isGuide?(tutorialGuide?'<span class="tutBadge">👆 여기 눌러보세요</span>':'<span class="guideBadge">👇 추천</span>'):""}</button>`;
       }
       if(box.mystery)return `<button class="box behind" disabled aria-hidden="true">${behindMysterySVG()}</button>`;
       return `<button class="box behind${box.pair?" ribbon":""}${box.lockUntil!==undefined?" lockedBehind":""}"${box.pair?` data-pair="${box.pair}"`:""} disabled aria-hidden="true">${behindBurrowSVG(box.c,SYMBOLS[box.c])}<span class="queueNum">${box.n}</span>${box.lockUntil!==undefined?'<span class="lockBadge">🔒</span>':""}${box.pair?'<span class="ribbonBadge">🎀</span>':""}</button>`;
