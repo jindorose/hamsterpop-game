@@ -3220,8 +3220,14 @@ function recoveryOptionIds(){
   if(history.length&&!runners.some(r=>r.phase!=="wait"))ids.push("undoBtn");
   const pickable=g.slots.some(box=>box&&box.left>0&&!box.pair&&!runners.some(r=>r.slotId===box.id));
   if(!paused&&items.pickup>0&&pickable)ids.push("pickupBtn");
-  if(!paused&&!specialBusy&&(save.specialMochi||0)>0&&HP2.specialMochiCandidates(g).length&&HP2.reachableColors(g).length)
-    ids.push("specialBtn");
+  const specialActivatable=!paused&&!specialBusy&&(save.specialMochi||0)>0
+    &&runners.length<5&&!runners.some(r=>r.special)
+    &&HP2.specialMochiCandidates(g).length
+    &&HP2.reachableColors(g).some(color=>{
+      const target=HP2.pickSafeCell(g.board,g.layers,color,g.mode,reserved,null,g.obstacles);
+      return target>=0&&HP2.findPath(g.board,target,g.mode);
+    });
+  if(specialActivatable)ids.push("specialBtn");
   return ids;
 }
 function recoveryOptions(){
