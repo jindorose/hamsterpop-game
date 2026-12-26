@@ -2933,7 +2933,7 @@ function drawCols(){
   pulledFrom=-1;
   drawRibbonLinks();
 }
-let progressPrevPct=0,progressFlashTimer=null;
+let progressPrevPct=0,progressFlashTimer=null,progressDirty=false,lastProgressDraw=0;
 function drawProgress(){
   const total=g&&g.total?g.total:0,rem=total?remaining():0,taken=Math.max(0,total-rem);
   const pct=total?Math.round(100*taken/total):0;
@@ -2947,6 +2947,7 @@ function drawProgress(){
   wrap.setAttribute("aria-valuenow",pct);
   wrap.setAttribute("aria-valuetext",`진행도 ${pct}%, 가져온 블록 ${taken}개, 남은 블록 ${rem}개`);
   // 25/50/75/100% 도달 연출: 바 반짝임 (되돌리기로 내려갈 때는 안 켜짐)
+  if(taken===0)progressPrevPct=0; // 새 판 시작: 이전 판 100%에서 이어받지 않음
   const crossed=[25,50,75,100].some(m=>progressPrevPct<m&&pct>=m);
   if(crossed&&total>0){wrap.classList.remove("flash");void wrap.offsetWidth;wrap.classList.add("flash");
     if(progressFlashTimer)clearTimeout(progressFlashTimer);
@@ -3981,7 +3982,7 @@ function frame(ts){
           if(!obstacleTold){obstacleTold=true;setStatus("주변을 지우면 얼음이 녹고 잠긴 조각이 열려요!");}}
         if(box&&box.left>0)box.left--;
         r.load++;SoundFX.play("pickup",{load:r.load,cap:r.cap,color:r.color,pan:eatPan});
-        reserved.delete(r.target);clearCell(r.target);colsDirty=true;
+        reserved.delete(r.target);clearCell(r.target);colsDirty=true;progressDirty=true; // 먹을 때마다 진행도 갱신 예약
         refreshRunnerSVG(r);
         burst(r.to.x,r.to.y,COLORS[r.color],4);
         if(r.special)burst(r.to.x,r.to.y-8,"#ffd23f",3);
@@ -4050,6 +4051,9 @@ function frame(ts){
     const nowMs=performance.now();
     if(runners.length&&nowMs-lastSlotsDraw>260){lastSlotsDraw=nowMs;drawSlots();}
     if(colsDirty&&nowMs-lastColsDraw>320){lastColsDraw=nowMs;colsDirty=false;drawCols();}
+    // 진행도 바는 처음부터 끝까지 먹을 때마다 차오르게 (2026-12-26 검토:
+    // 기존에는 출동/귀환 때만 drawAll로 갱신돼 먹는 동안 멈춰 보였음)
+    if(progressDirty&&nowMs-lastProgressDraw>100){lastProgressDraw=nowMs;progressDirty=false;drawProgress();}
     if(previewColors&&previewDirty&&nowMs-lastPreviewDraw>240){lastPreviewDraw=nowMs;previewDirty=false;drawBoard();}
   }
   if(streakPopupAt&&performance.now()-streakPopupAt>1700){streakPopupAt=0;$("combo").classList.remove("show");} // 팝업만 사라지고 연속 숫자는 유지
