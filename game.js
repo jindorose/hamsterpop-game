@@ -2039,9 +2039,11 @@ function specialMochiUnlimited(){return !bonusMode;}
 function specialMochiAvailable(){return specialMochiUnlimited()||(save.specialMochi||0)>0;}
 function drawStreak(){
   const el=$("streakText"),btn=$("bonusModeBtn");if(!el)return;
-  if(btn){btn.textContent=bonusMode?"🎁 보너스 모드":"🧪 테스트 전부 켜기";btn.setAttribute("aria-pressed",bonusMode?"false":"true");
-    btn.setAttribute("aria-label",bonusMode?"테스트 모드 전부 켜기로 전환":"보너스 모드 단계 해금으로 전환");}
-  if(!bonusMode){el.textContent=`🧪 테스트(마스터) 모드 · 전부 켜짐 · ✨ 특별 모찌 ∞ · 🔥 연속 귀환 ${streakBlocks}개`;return;}
+  if(btn){btn.textContent=bonusMode?"🧪 마스터 모드 켜기":"🧪 마스터 모드 켜짐 · 끄기";btn.setAttribute("aria-pressed",bonusMode?"false":"true");
+    btn.setAttribute("aria-label",bonusMode?"마스터 모드 켜기: 혜택 전부 켜짐, 특별 모찌 무제한":"마스터 모드 끄고 보너스 모드 단계 해금으로 전환");}
+  const sc=$("specialCount");if(sc)sc.textContent=specialMochiUnlimited()?"∞":(save.specialMochi||0);
+  const sb2=$("specialBtn");if(sb2){sb2.disabled=paused||specialBusy;sb2.classList.toggle("unlimited",specialMochiUnlimited());}
+  if(!bonusMode){el.textContent=`🧪 마스터 모드 · 전부 켜짐 · ✨ 특별 모찌 ∞ · 🔥 연속 귀환 ${streakBlocks}개`;return;}
   const next=STREAK_TIERS.find(t=>streakBlocks<tierAt(t));
   const on=STREAK_TIERS.filter(t=>streakBlocks>=tierAt(t)).map(t=>t.label);
   const rearm=benefitOn("guide")&&streakBlocks<guideNextStreak?` · 👇 추천은 연속 ${guideNextStreak}개부터 다시`:"";
@@ -4281,8 +4283,8 @@ if(window.visualViewport)visualViewport.addEventListener("resize",()=>{rectCache
 const scw=$("shortcutWrap");if(scw)scw.addEventListener("toggle",()=>{rectCache=null;resize();drawBoard();drawRibbonLinks();});
 $("bonusModeBtn").onclick=()=>{bonusMode=!bonusMode;streakBlocks=0;guideNextStreak=tierAt(STREAK_TIERS[0]);showCombo();
   try{localStorage.setItem("hpDemoBonusMode",bonusMode?"bonus":"test");}catch(e){}
-  clearPreview();drawStreak();drawCols();drawItems();
-  setStatus(bonusMode?"🎁 보너스 모드: 연속 귀환이 쌓이면 추천·가능 개수·미리보기·블랙처리가 차례로 열려요":"🧪 테스트(마스터) 모드: 추천·가능 개수·미리보기·블랙처리 전부 켜짐 · ✨ 특별 모찌 ∞ 잠금해제",true);};
+  clearPreview();drawStreak();drawItems();drawCols();
+  setStatus(bonusMode?"🎁 보너스 모드: 연속 귀환이 쌓이면 추천·가능 개수·미리보기·블랙처리가 차례로 열려요":"🧪 마스터 모드 켜짐: 추천·가능 개수·미리보기·블랙처리 전부 켜짐 · ✨ 특별 모찌 ∞ 잠금해제",true);};
 window.__hpLevel=()=>level;window.__hpSetup=()=>setup();
 SoundFX.init();resize();
 loadSceneChunk(Math.floor(level/25)*25).then(()=>{

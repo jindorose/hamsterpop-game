@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="style.css?v=20261227-special-master">
+<link rel="stylesheet" href="style.css?v=20261227-master-fix">
 </head>
 <body data-theme="meadow">
 <div id="themeDecor" aria-hidden="true"></div>
@@ -43,7 +43,7 @@
   </div>
   <div id="progress" role="progressbar" aria-label="진행도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="progressLabel">📦 진행도</span><div id="progressTrack"><div id="progressBar"></div><span class="tick" style="left:25%"></span><span class="tick" style="left:50%"></span><span class="tick" style="left:75%"></span><span id="progressText">가져온 0/0 · 0% · 남은 0개</span></div></div>
   <div id="status">상자를 눌러 햄스터 떼를 보내세요</div>
-  <div id="streakBar" aria-label="연속 귀환 보너스"><span class="streakText" id="streakText">🔥 연속 귀환 0개 · 👇 추천까지 80개</span><button id="bonusModeBtn" aria-pressed="false" aria-label="테스트 모드 전부 켜기로 전환">🎁 보너스 모드</button></div>
+  <div id="streakBar" aria-label="연속 귀환 보너스"><span class="streakText" id="streakText">🔥 연속 귀환 0개 · 👇 추천까지 80개</span><button id="bonusModeBtn" aria-pressed="false" aria-label="마스터 모드 켜기: 혜택 전부 켜짐, 특별 모찌 무제한">🧪 마스터 모드 켜기</button></div>
   <div id="slotsWrap"><div id="slots"></div><svg class="ribbonLinks" id="slotLinks" aria-hidden="true"></svg></div>
   <div id="itemBar" aria-label="아이템">
     <button class="itemBtn" id="hintBtn"><span class="ic">💡</span><span class="nm">힌트</span><span class="ct" id="hintCount">3</span></button>
@@ -145,6 +145,6 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
-<script src="game.js?v=20261227-special-master" defer></script>
+<script src="game.js?v=20261227-master-fix" defer></script>
 </body>
 </html>
