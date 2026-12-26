@@ -419,14 +419,6 @@ header{flex:0 0 24px}
 .runner.specialMochi{z-index:7}
 .runner.specialMochi svg{filter:drop-shadow(0 0 7px #ffd23f) drop-shadow(0 0 15px #ffb703) drop-shadow(0 5px 5px #0009);animation:bodyBob .24s ease-in-out infinite alternate,specialAura .7s ease-in-out infinite alternate}
 @keyframes specialAura{from{filter:drop-shadow(0 0 5px #ffd23f) drop-shadow(0 5px 5px #0009)}to{filter:drop-shadow(0 0 14px #ffd23f) drop-shadow(0 0 24px #ffb703) drop-shadow(0 5px 5px #0009)}}
-.specialFace{width:132px;margin:2px auto}
-.specialFace svg{width:100%;height:auto;display:block;overflow:visible}
-.specialGrid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));max-height:42dvh;overflow:auto;padding:3px}
-.grid button.cell.specialCard{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:92px;background:#fffdf5}
-.grid button.cell.specialCard.selected{box-shadow:inset 0 0 0 3px #e01e37,0 4px 12px #e01e3733;background:#fff0f3}
-.specialDot{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:900;font-size:15px;box-shadow:inset 0 0 0 2px #fff,0 2px 5px #0003;text-shadow:0 1px 2px #0008}
-.specialSummary{font-size:14.5px;font-weight:800;line-height:1.55;color:#5a3423;margin:12px 0 4px}
-.specialWarn{font-size:13px;font-weight:900;color:#c91830;margin:4px 0 0}
 .newBadge.specialGrant{display:block;margin-top:8px;background:linear-gradient(180deg,#fff3b0,#ffd23f);color:#8a5a00;box-shadow:0 3px 10px #c9930a55}
 
 /* 뒤집 얼굴 클로즈업 (2026-12-26): 채도 죽이지 않고 앞처럼 귀엽게, 띠 높이 확대 */

@@ -3063,7 +3063,7 @@ function drawItems(){
     $("specialCount").textContent=specialMochiUnlimited()?"∞":(save.specialMochi||0);
     sb.disabled=paused||specialBusy;
     sb.classList.toggle("recommend",!!(specialRecommend&&specialMochiAvailable()));
-    sb.setAttribute("aria-label",specialMochiUnlimited()?"특별 모찌 마스터 모드 무제한. 뒤 카드 한 장을 내주고 랜덤 색 먹이를 가져와요":`특별 모찌 보유 ${save.specialMochi||0}마리. 뒤 카드 한 장을 내주고 랜덤 색 먹이를 가져와요`);
+    sb.setAttribute("aria-label",specialMochiUnlimited()?"특별 모찌 마스터 모드 무제한. 뒤 카드 한 장이 랜덤으로 삭제되고 랜덤 색 먹이를 가져와요":`특별 모찌 보유 ${save.specialMochi||0}마리. 뒤 카드 한 장이 랜덤으로 삭제되고 랜덤 색 먹이를 가져와요`);
   }
 }
 function measureRects(){
@@ -3326,8 +3326,8 @@ function finishCheck(){
 }
 
 
-/* ===== 특별 모찌 UI (2026-12-26 확정 설계 v1) =====
-   보유 버튼 → 희생 뒤 카드 선택(기본 가장 뒤) → 확인(색·용량·영구 삭제 명시)
+/* ===== 특별 모찌 UI (2026-12-26 설계, 2026-12-27 팝업 제거) =====
+   보유 버튼 클릭 즉시 발동(확인 팝업·카드 선택 없음, 희생 카드는 랜덤 한 장)
    → 원자적 발동(재검사·동시 입력 차단·저장 실패 시 롤백) → 반짝 등장·운반·퇴장.
    대기 5칸은 만들지 않고, 동시 5마리 상한에 포함되며, 같은 색 1개씩
    기존 운반 속도(cheekSpeed)·애니메이션 그대로 움직인다. */
@@ -3394,65 +3394,25 @@ function checkSpecialRecommend(){
     if(specialRecommend){specialRecommend=false;drawItems();}
   }
 }
-function showSpecialMochi(){
+function launchSpecialMochi(){
   if(specialBusy)return;
   if(paused){specialNotice("✨ 일시정지 중이에요. 계속을 눌러주세요");return;}
   if(!g||finishState==="won"){specialNotice("✨ 지금은 특별 모찌를 부를 수 없어요");return;}
   if(!specialMochiAvailable()){
-    specialNotice("✨ 보유한 특별 모찌가 없어요");
-    openOverlay(`<h2>✨ 특별 모찌</h2><p class="sub">막혔을 때 뒤 카드 한 장을 내주고<br>반짝반짝 모찌가 랜덤 색 먹이를 가져와요</p>`
-      +`<div class="specialFace">${mochiFaceSVG()}</div>`
-      +`<p class="sub">서로 다른 레벨 25판을 클리어할 때마다 1마리 지급돼요<br>(25·50·75·100판 · 지금 깬 레벨 ${save.cleared.length}개)</p>`
-      +`<div class="ovBtns"><button class="plain" id="ovClose">닫기</button></div>`);
-    $("ovClose").onclick=closeOverlay;return;
+    specialNotice(`✨ 보유한 특별 모찌가 없어요 · 25판 클리어마다 1마리 지급 (지금 깬 레벨 ${save.cleared.length}개)`);
+    return;
   }
   if(runners.some(r=>r.special)){specialNotice("✨ 특별 모찌가 이미 운반 중이에요");return;}
   if(runners.length>=5){specialNotice("✨ 지금은 햄스터가 가득해요 (동시 5마리)");return;}
   const cands=HP2.specialMochiCandidates(g);
   if(!cands.length){specialNotice("✨ 내줄 뒤 카드가 없어요");return;}
   if(!HP2.reachableColors(g).length){specialNotice("✨ 지금 닿을 수 있는 먹이가 없어요");return;}
-  let selected=HP2.defaultSpecialCandidate(cands);
-  const cardHtml=c=>{
-    const b=c.box,range=HP2.specialMochiCapRange(b.cap||10);
-    const name=b.mystery?"？ 숨은 카드":`${NAMES[b.c]} 카드`;
-    const dot=b.mystery?`<span class="specialDot" style="background:#b9c0cc">?</span>`
-      :`<span class="specialDot" style="background:${COLORS[b.c]}">${SYMBOLS[b.c]||""}</span>`;
-    return `<button type="button" class="cell specialCard${selected&&b.id===selected.box.id?" selected":""}" data-special-id="${b.id}" aria-pressed="${selected&&b.id===selected.box.id}">`
-      +`${dot}<b>${name}</b><small>볼주머니 ${b.cap||10}개 · 몫 ${b.n}개</small>`
-      +`<small>${c.col+1}열 · ${c.row}번째 뒤</small><small>모찌 볼 ${range.low}~${range.high} 랜덤</small></button>`;
-  };
-  const summary=()=>{
-    if(!selected)return "";
-    const b=selected.box,range=HP2.specialMochiCapRange(b.cap||10);
-    const name=b.mystery?"？ 숨은 카드":`${NAMES[b.c]} 카드`;
-    return `<b>${name}</b> (볼주머니 ${b.cap||10}개 · 몫 ${b.n}개)를 내주면<br>`
-      +`✨ 특별 모찌가 볼주머니 <b>${range.low}~${range.high}개 랜덤</b>으로<br>`
-      +`지금 닿는 색 중 <b>랜덤 한 가지</b> 먹이를 가져와요.`;
-  };
-  openOverlay(`<h2>✨ 특별 모찌 부르기</h2>`
-    +`<p class="sub">${specialMochiUnlimited()?"🧪 마스터 모드 · 특별 모찌 ∞ (차감 없음)":`보유 ${save.specialMochi}마리`} · 내줄 뒤 카드 한 장을 고르세요<br>기본 선택은 가장 뒤 카드예요</p>`
-    +`<div class="grid specialGrid">${cands.map(cardHtml).join("")}</div>`
-    +`<p class="specialSummary" id="specialSummary">${summary()}</p>`
-    +`<p class="specialWarn">⚠️ 고른 카드는 영구 삭제됩니다. 되돌리기로도 복구되지 않아요.<br>꼭 필요한 카드일 수도 있어요.</p>`
-    +`<div class="ovBtns"><button class="plain" id="specialCancel">취소</button>`
-    +`<button id="specialConfirm">✨ 이 카드 내주고 부르기</button></div>`);
-  document.querySelectorAll("[data-special-id]").forEach(btn=>{
-    btn.onclick=()=>{
-      const id=+btn.dataset.specialId;
-      const found=HP2.specialMochiCandidates(g).find(c=>c.box.id===id);
-      if(!found){specialNotice("✨ 카드 위치가 바뀌었어요. 다시 골라주세요");showSpecialMochi();return;}
-      selected=found;
-      document.querySelectorAll("[data-special-id]").forEach(x=>{
-        const on=+x.dataset.specialId===id;
-        x.classList.toggle("selected",on);x.setAttribute("aria-pressed",String(on));});
-      $("specialSummary").innerHTML=summary();
-      SoundFX.play("click");
-    };
-  });
-  $("specialCancel").onclick=closeOverlay;
-  $("specialConfirm").onclick=()=>{if(selected)activateSpecialMochi(selected.box.id);};
+  // 팝업·카드 선택 없이 클릭 즉시 발동: 희생 카드는 후보 중 랜덤 한 장
+  // (2026-12-27 오너 지시: 팝업이 올라오면 흐름이 끊긴다)
+  const cand=cands[Math.floor(Math.random()*cands.length)];
+  activateSpecialMochi(cand.box.id);
 }
-// 원자적 발동: 확인 시점에 전부 다시 검사하고, 통과할 때만 카드 삭제와
+// 원자적 발동: 클릭 시점에 전부 다시 검사하고, 통과할 때만 카드 삭제와
 // 보유 차감을 한 번에 확정해 즉시 저장한다. 저장 실패 시 원상 복구한다.
 function activateSpecialMochi(boxId){
   if(specialBusy)return;
@@ -3463,7 +3423,7 @@ function activateSpecialMochi(boxId){
     if(runners.some(r=>r.special)){specialNotice("✨ 특별 모찌가 이미 운반 중이에요");return;}
     if(runners.length>=5){specialNotice("✨ 지금은 햄스터가 가득해요 (동시 5마리)");return;}
     const cand=HP2.specialMochiCandidates(g).find(c=>c.box.id===boxId);
-    if(!cand){specialNotice("✨ 카드 위치가 바뀌었어요. 다시 골라주세요");closeOverlay();return;}
+    if(!cand){specialNotice("✨ 카드 위치가 바뀌었어요. 다시 눌러주세요");return;}
     // 닿는 색 중 실제로 집을 수 있는 칸이 있는 색만 후보 (예약·경로 포함)
     const options=HP2.reachableColors(g).map(color=>({
       color,target:HP2.pickSafeCell(g.board,g.layers,color,g.mode,reserved,null,g.obstacles)
@@ -3487,7 +3447,6 @@ function activateSpecialMochi(boxId){
     runners.push(runner);
     breakStreak("특별 모찌 사용");
     specialRecommend=false;specialStuckSince=0;
-    closeOverlay();
     const dim=$("specialDim");
     if(dim){dim.classList.add("show");setTimeout(()=>dim.classList.remove("show"),750);}
     banner("✨ 특별 모찌 등장! ✨");
@@ -4255,7 +4214,7 @@ $("shuffleBtn").onclick=()=>{
   }else{history.pop();setStatus("지금은 섞어도 클리어가 보장되지 않아 섞지 않았어요");}
   drawAll();finishCheck();checkPathOpened();
 };
-$("specialBtn").onclick=()=>showSpecialMochi();
+$("specialBtn").onclick=()=>launchSpecialMochi();
 $("resetBtn").onclick=()=>setup();
 $("nextBtn").onclick=()=>{if(dailyDate){dailyDate=null;}else{level++;}persist();setup();};
 $("collectionBtn").onclick=showCollection;
