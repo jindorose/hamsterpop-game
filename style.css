@@ -486,3 +486,10 @@ header{flex:0 0 24px}
 .slot .ribbonBadge{top:-14px;left:50%;transform:translateX(-50%);font-size:27px;line-height:1;padding:0;background:transparent;border:none;border-radius:0;box-shadow:none;filter:drop-shadow(0 2px 2px #0005);animation:ribbonCenterPulse .7s ease-in-out infinite alternate}
 /* 센터 리본과 겹치지 않게 가능 배지는 리본 있는 집에서 오른쪽으로 */
 .box:has(>.ribbonBadge) .reachBadge{left:auto;right:-2px;transform:none}
+
+/* 짝꿍 리본 축소 (2026-12-26 오너 피드백: 아 귀신같네 너무 거대해)
+   머리 위 센터 위치는 유지하고 절반 수준으로 작고 귀엽게. */
+.box .ribbonBadge{top:-8px;font-size:16px;filter:drop-shadow(0 1px 1px #0004)}
+.box.behind .ribbonBadge{top:-2px;font-size:12px}
+.slot .ribbonBadge{top:-7px;font-size:15px;filter:drop-shadow(0 1px 1px #0004)}
+.ribbonLinks .linkHeart{font-size:14px}
