@@ -2831,7 +2831,7 @@ function drawSlots(){
     const carrying=slotRunners.reduce((a,r)=>a+r.load,0);
     const cheekFull=slotRunners.some(r=>r.load>0&&r.load>=(r.cap||box.cap||10));
     const pick=slotPickable(box);
-    return `<button type="button" class="slot${pick?" pickable":""}${box.pair?" ribbon":""}" data-slot="${i}"${box.pair?` data-pair="${box.pair}"`:""} ${pick?"":"disabled"} title="${NAMES[box.c]} 볼주머니 ${box.cap||10}개${box.pair?" 🎀 짝꿍":""}" aria-label="${NAMES[box.c]} 대기 햄스터 남은 ${box.left+carrying}개 볼 용량 ${box.cap||10}${cheekFull?", 볼빵빵":""}${box.pair?", 짝꿍 리본":""}${pick?", 눌러서 집어내기":""}">${slotFaceSVG(box.c,box.left+carrying,SYMBOLS[box.c],box.cap,cheekFull)}</button>`;
+    return `<button type="button" class="slot${pick?" pickable":""}${box.pair?" ribbon":""}" data-slot="${i}"${box.pair?` data-pair="${box.pair}"`:""} ${pick?"":"disabled"} title="${NAMES[box.c]} 볼주머니 ${box.cap||10}개${box.pair?" 🎀 짝꿍":""}" aria-label="${NAMES[box.c]} 대기 햄스터 남은 ${box.left+carrying}개 볼 용량 ${box.cap||10}${cheekFull?", 볼빵빵":""}${box.pair?", 짝꿍 리본":""}${pick?", 눌러서 집어내기":""}">${slotFaceSVG(box.c,box.left+carrying,SYMBOLS[box.c],box.cap,cheekFull)}${box.pair?'<span class="ribbonBadge" aria-hidden="true">🎀</span>':""}</button>`;
   }).join("");
   document.querySelectorAll(".slot[data-slot]").forEach(btn=>{
     btn.onclick=()=>usePickup(+btn.dataset.slot);

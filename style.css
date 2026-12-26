@@ -465,3 +465,14 @@ header{flex:0 0 24px}
 .ribbonLinks .linkTrail{stroke-dasharray:3 9;opacity:.75}
 .ribbonLinks .linkTrailUnder{opacity:.45}
 .box .ribbonBadge{font-size:17px;padding:0 5px;background:#fff;border-color:#ff5c8a}
+
+/* 짝꿍 리본 머리 위 대형 (2026-12-26 오너 지시: 리본을 햄스터 머리 위
+   위치로 크기 좀 키워서 조정) — 왼쪽 위 작은 배지 → 머리 위 오른쪽에
+   크게 앉힌다. 가능 배지(위 가운데)·기호 배지(왼쪽)와 겹치지 않게
+   left 64% 지점. pulse 애니메이션이 transform을 덮으므로 전용 키프레임. */
+.box .ribbonBadge{top:-22px;left:64%;right:auto;transform:translateX(-50%) rotate(8deg);font-size:30px;line-height:1.2;padding:0 8px;border-width:3px;animation:ribbonHeadPulse .7s ease-in-out infinite alternate}
+@keyframes ribbonHeadPulse{from{transform:translateX(-50%) rotate(8deg) scale(1)}to{transform:translateX(-50%) rotate(8deg) scale(1.08)}}
+.box.behind .ribbonBadge{top:-11px;left:64%;font-size:22px;line-height:1.2;padding:0 6px;border-width:2.5px}
+.slot{position:relative}
+.slot .ribbonBadge{position:absolute;top:-19px;left:64%;transform:translateX(-50%) rotate(8deg);font-size:26px;line-height:1.2;padding:0 7px;background:#fff;border:3px solid #ff5c8a;border-radius:999px;box-shadow:0 3px 7px #0006;z-index:9;white-space:nowrap;animation:ribbonHeadPulse .7s ease-in-out infinite alternate;pointer-events:none}
+.ribbonLinks .linkHeart{font-size:26px}
