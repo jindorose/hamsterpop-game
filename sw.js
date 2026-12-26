@@ -1,8 +1,8 @@
 /* HAMSTER POP service worker — 오프라인 캐시 + 업데이트 감지 */
-const VERSION = "20261226-sfx-v3";
+const VERSION = "20261226-headphone";
 const CACHE = "hamster-pop-" + VERSION;
 const PRECACHE = [
-  "./", "./index.html", "./style.css?v=20261226-sfx-v3", "./game.js?v=20261226-sfx-v3",
+  "./", "./index.html", "./style.css?v=20261226-headphone", "./game.js?v=20261226-headphone",
   "./manifest.webmanifest",
   "./icons/icon-192.png", "./icons/icon-512.png",
 ];

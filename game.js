@@ -2227,8 +2227,25 @@ function houseSVG(color,n,symbol,cap,compact){
       ?`<g><rect x="22" y="64" width="56" height="23" rx="11.5" fill="#fff8e7" stroke="#a9714b" stroke-width="2.4"/><text x="50" y="81.5" text-anchor="middle" font-size="19" font-weight="900" fill="#5a3423" font-family="sans-serif">${n}</text></g></svg>`
       :`<g><rect x="1" y="65" width="98" height="22" rx="11" fill="#fff8e7" stroke="#a9714b" stroke-width="2.2"/><text x="29" y="81.5" text-anchor="middle" font-size="17" font-weight="900" fill="#5a3423" font-family="sans-serif">${n}</text><line x1="50" y1="69" x2="50" y2="83" stroke="#d9b98a" stroke-width="2"/><text x="74" y="80.5" text-anchor="middle" font-size="13" font-weight="900" fill="#5a3423" font-family="sans-serif">🐹${cap||10}</text></g></svg>`);
 }
+// 모찌 기본형 헤드폰 (2026-12-26 오너 피드백 "이어폰 못생겼어" 재디자인):
+// 베이지 패딩 밴드가 머리 곡선을 따라 아치로 지나가고, 둥글고 통통한 베이지
+// 컵이 귀 위치(머리 위쪽 양옆)에 앉는다. 컵 안쪽은 연핑크 쿠션, 색 구분은
+// 링·기호 배지가 맡고 컵 바깥 작은 색 점만 액센트. 동굴/대기칸 공통 사용.
+function headphoneSVG(c,lx,ly,rx,ry,peakY,sc){
+  const mx=(lx+rx)/2,band=`M${lx} ${ly} Q${mx} ${peakY} ${rx} ${ry}`;
+  const cup=(cx,cy,dir)=>
+    `<ellipse cx="${cx}" cy="${cy}" rx="${6.4*sc}" ry="${7.6*sc}" fill="#e8c39a" stroke="#a97c50" stroke-width="${1.3*sc}"/>`
+    +`<ellipse cx="${cx-dir*1.6*sc}" cy="${cy}" rx="${2.8*sc}" ry="${4.2*sc}" fill="#f9e2d8"/>`
+    +`<ellipse cx="${cx-dir*2*sc}" cy="${cy}" rx="${1.6*sc}" ry="${2.8*sc}" fill="#f0c4c8" opacity=".75"/>`
+    +`<ellipse cx="${cx+dir*2.6*sc}" cy="${cy-3.8*sc}" rx="${1.5*sc}" ry="${2.3*sc}" fill="#fff" opacity=".55" transform="rotate(${dir*18} ${cx+dir*2.6*sc} ${cy-3.8*sc})"/>`
+    +`<circle cx="${cx+dir*4.9*sc}" cy="${cy+2.6*sc}" r="${2.1*sc}" fill="${c}" stroke="#fff" stroke-width="${1*sc}"/>`;
+  return `<path d="${band}" fill="none" stroke="#a97c50" stroke-width="${5.4*sc}" stroke-linecap="round"/>`
+    +`<path d="${band}" fill="none" stroke="#e8c39a" stroke-width="${4*sc}" stroke-linecap="round"/>`
+    +`<path d="${band}" fill="none" stroke="#f9e7cb" stroke-width="${1.3*sc}" stroke-linecap="round"/>`
+    +cup(lx,ly,-1)+cup(rx,ry,1);
+}
 // 땅굴 구멍 표시 (2026-12-23 사용자 아이디어: 집 모양 말고 구멍 안에 햄스터).
-// 색 구분은 구멍 테두리 링 색 + 햄스터 헤드폰 색 + 기호 배지, 숫자(몫/용량)는
+// 색 구분은 구멍 테두리 링 색 + 기호 배지(+헤드폰 컵 색 점), 숫자(몫/용량)는
 // 구멍 아래 배지. 대기칸(slot)은 아래 얼굴 클로즈업으로 구분한다.
 function burrowSVG(color,n,symbol,cap,compact){
   const c=COLORS[color],clipId="burrowClip"+color+(compact?"c":"f");
@@ -2238,9 +2255,8 @@ function burrowSVG(color,n,symbol,cap,compact){
     +`<ellipse cx="50" cy="53" rx="34" ry="24" fill="#2e1c10"/>`
     +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="53" rx="32" ry="22"/></clipPath></defs>`
     +`<g clip-path="url(#${clipId})"><image href="${SPRITES.house}" x="26" y="18" width="48" height="54" preserveAspectRatio="xMidYMax meet"/></g>`
-    +`<path d="M36 35 Q50 17 64 35" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`
-    +`<ellipse cx="36" cy="36" rx="5.5" ry="7" fill="${c}" stroke="#fff" stroke-width="1.6"/><ellipse cx="64" cy="36" rx="5.5" ry="7" fill="${c}" stroke="#fff" stroke-width="1.6"/>`
     +`<ellipse cx="50" cy="53" rx="34" ry="24" fill="none" stroke="${c}" stroke-width="4.5"/>`
+    +headphoneSVG(c,32,31,68,31,12,1)
     +`<g><circle cx="15" cy="28" r="10" fill="#fff"/><text x="15" y="33.5" text-anchor="middle" font-size="13" font-weight="900" fill="${c}" font-family="sans-serif">${symbol||""}</text></g>`
     +(compact
       ?`<g><rect x="24" y="65" width="52" height="21" rx="10.5" fill="${c}"/><text x="50" y="80.5" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" font-family="sans-serif">${n}</text></g></svg>`
@@ -2256,15 +2272,11 @@ function slotFaceSVG(color,n,symbol,cap,cheekFull){
     +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="#fff3df"/>`
     +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="36" rx="36" ry="29"/></clipPath></defs>`
     +`<g clip-path="url(#${clipId})"><image href="${img}" x="8" y="-20" width="84" height="94" preserveAspectRatio="xMidYMid slice"/></g>`
-    +`<path d="M24 24 Q50 -4 76 24" fill="none" stroke="#3d2b1a" stroke-width="11" stroke-linecap="round"/>`
-    +`<path d="M24 24 Q50 -4 76 24" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round"/>`
-    +`<ellipse cx="24" cy="26" rx="7.8" ry="9.5" fill="${c}" stroke="#3d2b1a" stroke-width="2.4"/><ellipse cx="76" cy="26" rx="7.8" ry="9.5" fill="${c}" stroke="#3d2b1a" stroke-width="2.4"/>`
-    +`<ellipse cx="24" cy="26" rx="2.8" ry="4" fill="#000" opacity=".28"/><ellipse cx="76" cy="26" rx="2.8" ry="4" fill="#000" opacity=".28"/>`
-    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="none" stroke="#3d2b1a" stroke-width="11"/>`
-    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="none" stroke="${c}" stroke-width="8"/>`
-    +`<g><circle cx="15" cy="16" r="13" fill="${c}" stroke="#3d2b1a" stroke-width="2.6"/><text x="15" y="22.5" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" stroke="#3d2b1a" stroke-width="2.4" paint-order="stroke" font-family="sans-serif">${symbol||""}</text></g>`
-    +(cheekFull?`<g><rect x="58" y="2" width="40" height="17" rx="8.5" fill="#ff8fb3" stroke="#fff" stroke-width="2"/><text x="78" y="14.5" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fff" font-family="sans-serif">볼빵빵</text></g>`:"")
-    +`<g><rect x="1" y="59" width="98" height="24" rx="12" fill="#fff8e7" stroke="#3d2b1a" stroke-width="2.4"/><path d="M13 59 h37 v24 h-37 a12 12 0 0 1 -12 -12 a12 12 0 0 1 12 -12z" fill="${c}"/><text x="26" y="77.5" text-anchor="middle" font-size="20" font-weight="900" fill="#fff" stroke="#3d2b1a" stroke-width="2.8" paint-order="stroke" font-family="sans-serif">${n}</text><text x="74" y="76.5" text-anchor="middle" font-size="15" font-weight="900" fill="#5a3423" font-family="sans-serif">🐹${cap||10}</text></g></svg>`;
+    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="none" stroke="${c}" stroke-width="6"/>`
+    +headphoneSVG(c,18.5,13,81.5,13,-7,1.15)
+    +`<g><circle cx="12" cy="42" r="11" fill="#fff" stroke="${c}" stroke-width="2.4"/><text x="12" y="48" text-anchor="middle" font-size="15" font-weight="900" fill="${c}" font-family="sans-serif">${symbol||""}</text></g>`
+    +(cheekFull?`<g><rect x="31" y="1" width="38" height="15" rx="7.5" fill="#ff8fb3" stroke="#fff" stroke-width="2"/><text x="50" y="12.5" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fff" font-family="sans-serif">볼빵빵</text></g>`:"")
+    +`<g><rect x="1" y="59" width="98" height="24" rx="12" fill="#fff8e7" stroke="#d9b98a" stroke-width="1.6"/><path d="M13 59 h37 v24 h-37 a12 12 0 0 1 -12 -12 a12 12 0 0 1 12 -12z" fill="${c}"/><text x="26" y="77.5" text-anchor="middle" font-size="20" font-weight="900" fill="#fff" font-family="sans-serif">${n}</text><text x="74" y="76.5" text-anchor="middle" font-size="15" font-weight="900" fill="#5a3423" font-family="sans-serif">🐹${cap||10}</text></g></svg>`;
 }
 function emptySlotSVG(){
   return `<svg viewBox="0 0 100 88" aria-hidden="true">`
