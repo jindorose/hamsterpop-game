@@ -2300,6 +2300,22 @@ function houseSVG(color,n,symbol,cap,compact){
       ?`<g><rect x="22" y="64" width="56" height="23" rx="11.5" fill="#fff8e7" stroke="#a9714b" stroke-width="2.4"/><text x="50" y="81.5" text-anchor="middle" font-size="19" font-weight="900" fill="#5a3423" font-family="sans-serif">${n}</text></g></svg>`
       :`<g><rect x="1" y="65" width="98" height="22" rx="11" fill="#fff8e7" stroke="#a9714b" stroke-width="2.2"/><text x="29" y="81.5" text-anchor="middle" font-size="17" font-weight="900" fill="#5a3423" font-family="sans-serif">${n}</text><line x1="50" y1="69" x2="50" y2="83" stroke="#d9b98a" stroke-width="2"/><text x="74" y="80.5" text-anchor="middle" font-size="13" font-weight="900" fill="#5a3423" font-family="sans-serif">🐹${cap||10}</text></g></svg>`);
 }
+// 햄스터 얼굴 크기 통일 (2026-12-26 오너 지시: 미리보기 아래 대기칸
+// 큰 얼굴 클로즈업이 가장 귀여우니 모두 그 사이즈로). 동굴/뒤집/대기칸/
+// 특별 모찌 얼굴이 모두 같은 얼굴 그림 크기(84x94)와 링(40x33)을 쓴다.
+// 헤드셋 없음 유지. 뒤집은 같은 크기의 위쪽만 띠로 잘라 보여준다.
+let faceClipSeq=0;
+function faceCloseup(color,clipId,img){
+  const c=COLORS[color]; clipId=clipId+"_"+(++faceClipSeq);
+  return `<ellipse cx="50" cy="36" rx="40" ry="33" fill="#fff3df"/>`
+    +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="36" rx="36" ry="29"/></clipPath></defs>`
+    +`<g clip-path="url(#${clipId})"><image href="${img||SPRITES.house}" x="8" y="-20" width="84" height="94" preserveAspectRatio="xMidYMid slice"/></g>`
+    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="none" stroke="${c}" stroke-width="6"/>`;
+}
+function faceSymbolBadge(color,symbol,cy){
+  const c=COLORS[color]; cy=cy||42;
+  return `<g><circle cx="12" cy="${cy}" r="11" fill="#fff" stroke="${c}" stroke-width="2.4"/><text x="12" y="${cy+6}" text-anchor="middle" font-size="15" font-weight="900" fill="${c}" font-family="sans-serif">${symbol||""}</text></g>`;
+}
 // 땅굴 구멍 표시 (2026-12-23 사용자 아이디어: 집 모양 말고 구멍 안에 햄스터).
 // 색 구분은 구멍 테두리 링 색 + 기호 배지, 숫자(몫/용량)는
 // 구멍 아래 배지. 대기칸(slot)은 아래 얼굴 클로즈업으로 구분한다.
@@ -2308,11 +2324,8 @@ function burrowSVG(color,n,symbol,cap,compact){
   return `<svg viewBox="0 0 100 88"${compact?' preserveAspectRatio="xMidYMid slice"':""} aria-hidden="true">`
     +`<ellipse cx="50" cy="58" rx="46" ry="25" fill="#9a6a44"/>`
     +`<path d="M6 50 Q50 28 94 50 Q50 40 6 50 Z" fill="#63b457"/>`
-    +`<ellipse cx="50" cy="53" rx="34" ry="24" fill="#2e1c10"/>`
-    +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="53" rx="32" ry="22"/></clipPath></defs>`
-    +`<g clip-path="url(#${clipId})"><image href="${SPRITES.house}" x="26" y="18" width="48" height="54" preserveAspectRatio="xMidYMax meet"/></g>`
-    +`<ellipse cx="50" cy="53" rx="34" ry="24" fill="none" stroke="${c}" stroke-width="4.5"/>`
-    +`<g><circle cx="15" cy="28" r="10" fill="#fff"/><text x="15" y="33.5" text-anchor="middle" font-size="13" font-weight="900" fill="${c}" font-family="sans-serif">${symbol||""}</text></g>`
+    +faceCloseup(color,clipId)
+    +faceSymbolBadge(color,symbol)
     +(compact
       ?`<g><rect x="24" y="65" width="52" height="21" rx="10.5" fill="${c}"/><text x="50" y="80.5" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" font-family="sans-serif">${n}</text></g></svg>`
       :`<g><rect x="2" y="66" width="96" height="20" rx="10" fill="#fffaf0"/><path d="M12 66 h36 v20 h-36 a10 10 0 0 1 -10 -10 a10 10 0 0 1 10 -10z" fill="${c}"/><text x="25" y="81" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" font-family="sans-serif">${n}</text><text x="73" y="80" text-anchor="middle" font-size="12" font-weight="800" fill="#6b4a2f" font-family="sans-serif">볼 ${cap||10}</text></g></svg>`);
@@ -2324,20 +2337,17 @@ function slotFaceSVG(color,n,symbol,cap,cheekFull){
   const c=COLORS[color],clipId="slotFaceClip"+color+(cheekFull?"f":"n");
   const img=cheekFull?SPRITES.cheek:SPRITES.house;
   return `<svg viewBox="0 0 100 84" aria-hidden="true">`
-    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="#fff3df"/>`
-    +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="36" rx="36" ry="29"/></clipPath></defs>`
-    +`<g clip-path="url(#${clipId})"><image href="${img}" x="8" y="-20" width="84" height="94" preserveAspectRatio="xMidYMid slice"/></g>`
-    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="none" stroke="${c}" stroke-width="6"/>`
-    +`<g><circle cx="12" cy="42" r="11" fill="#fff" stroke="${c}" stroke-width="2.4"/><text x="12" y="48" text-anchor="middle" font-size="15" font-weight="900" fill="${c}" font-family="sans-serif">${symbol||""}</text></g>`
+    +faceCloseup(color,clipId,img)
+    +faceSymbolBadge(color,symbol)
     +(cheekFull?`<g><rect x="31" y="1" width="38" height="15" rx="7.5" fill="#ff8fb3" stroke="#fff" stroke-width="2"/><text x="50" y="12.5" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fff" font-family="sans-serif">볼빵빵</text></g>`:"")
     +`<g><rect x="1" y="59" width="98" height="24" rx="12" fill="#fff8e7" stroke="#d9b98a" stroke-width="1.6"/><path d="M13 59 h37 v24 h-37 a12 12 0 0 1 -12 -12 a12 12 0 0 1 12 -12z" fill="${c}"/><text x="26" y="77.5" text-anchor="middle" font-size="20" font-weight="900" fill="#fff" font-family="sans-serif">${n}</text><text x="74" y="76.5" text-anchor="middle" font-size="15" font-weight="900" fill="#5a3423" font-family="sans-serif">🐹${cap||10}</text></g></svg>`;
 }
 function emptySlotSVG(){
-  return `<svg viewBox="0 0 100 88" aria-hidden="true">`
-    +`<ellipse cx="50" cy="44" rx="40" ry="34" fill="#ffffff55"/>`
-    +`<ellipse cx="50" cy="46" rx="30" ry="23" fill="#00000022"/>`
-    +`<ellipse cx="50" cy="44" rx="40" ry="34" fill="none" stroke="#ffffffcc" stroke-width="4" stroke-dasharray="7 6"/>`
-    +`<text x="50" y="58" text-anchor="middle" font-size="34" font-weight="900" fill="#ffffffdd" font-family="sans-serif">＋</text></svg>`;
+  return `<svg viewBox="0 0 100 84" aria-hidden="true">`
+    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="#ffffff55"/>`
+    +`<ellipse cx="50" cy="38" rx="30" ry="23" fill="#00000022"/>`
+    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="none" stroke="#ffffffcc" stroke-width="4" stroke-dasharray="7 6"/>`
+    +`<text x="50" y="50" text-anchor="middle" font-size="34" font-weight="900" fill="#ffffffdd" font-family="sans-serif">＋</text></svg>`;
 }
 
 // 뒤집 전용 동굴 띠: 앞 햄스터처럼 얼굴 클로즈업 (2026-12-26 오너 지시
@@ -2345,18 +2355,15 @@ function emptySlotSVG(){
 // 귀·눈이 크게 읽히게 얼굴을 띠 가득 키우고, 색은 링+기호 배지로 구분.
 function behindBurrowSVG(color,symbol){
   const c=COLORS[color],clipId="behindClip"+color;
-  return `<svg viewBox="0 0 100 34" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
-    +`<ellipse cx="50" cy="20" rx="42" ry="19" fill="#fff3df"/>`
-    +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="20" rx="40" ry="17"/></clipPath></defs>`
-    +`<g clip-path="url(#${clipId})"><image href="${SPRITES.house}" x="14" y="-30" width="72" height="80" preserveAspectRatio="xMidYMid slice"/></g>`
-    +`<ellipse cx="50" cy="20" rx="42" ry="19" fill="none" stroke="${c}" stroke-width="4"/>`
-    +`<g><circle cx="13" cy="12" r="8.5" fill="#fff" stroke="${c}" stroke-width="2"/><text x="13" y="16.5" text-anchor="middle" font-size="11" font-weight="900" fill="${c}" font-family="sans-serif">${symbol||""}</text></g></svg>`;
+  return `<svg viewBox="0 0 100 44" preserveAspectRatio="xMidYMin slice" aria-hidden="true">`
+    +faceCloseup(color,clipId)
+    +faceSymbolBadge(color,symbol,22)+`</svg>`;
 }
 function behindMysterySVG(){
-  return `<svg viewBox="0 0 100 34" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
-    +`<ellipse cx="50" cy="31" rx="33" ry="16" fill="#2e1c10"/>`
-    +`<ellipse cx="50" cy="31" rx="33" ry="16" fill="none" stroke="#b9c0cc" stroke-width="3.5"/>`
-    +`<text x="50" y="28" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" font-family="sans-serif">?</text></svg>`;
+  return `<svg viewBox="0 0 100 44" preserveAspectRatio="xMidYMin slice" aria-hidden="true">`
+    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="#2e1c10"/>`
+    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="none" stroke="#b9c0cc" stroke-width="6"/>`
+    +`<text x="50" y="34" text-anchor="middle" font-size="22" font-weight="900" fill="#fff" font-family="sans-serif">?</text></svg>`;
 }
 function mysteryBurrowSVG(){
   return `<svg viewBox="0 0 100 88" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
@@ -3191,10 +3198,10 @@ let specialBusy=false,specialStuckSince=0,specialRecommend=false,specialRoulette
 // 모찌 기본형 얼굴: 흰색 날씬 + 금빛 링·반짝이 (헤드셋 없음, 2026-12-26 오너 지시)
 function mochiFaceSVG(){
   return `<svg viewBox="0 0 100 84" aria-hidden="true">`
-    +`<ellipse cx="50" cy="38" rx="41" ry="34" fill="#fff7d6"/>`
-    +`<defs><clipPath id="mochiFaceClip"><ellipse cx="50" cy="38" rx="37" ry="30"/></clipPath></defs>`
-    +`<g clip-path="url(#mochiFaceClip)"><image href="${SPRITES.house}" x="8" y="-18" width="84" height="94" preserveAspectRatio="xMidYMid slice"/></g>`
-    +`<ellipse cx="50" cy="38" rx="41" ry="34" fill="none" stroke="#f0b429" stroke-width="5"/>`
+    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="#fff7d6"/>`
+    +`<defs><clipPath id="mochiFaceClip"><ellipse cx="50" cy="36" rx="36" ry="29"/></clipPath></defs>`
+    +`<g clip-path="url(#mochiFaceClip)"><image href="${SPRITES.house}" x="8" y="-20" width="84" height="94" preserveAspectRatio="xMidYMid slice"/></g>`
+    +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="none" stroke="#f0b429" stroke-width="6"/>`
     +`<text x="8" y="18" font-size="15" fill="#f0b429" font-weight="900">✦</text>`
     +`<text x="84" y="30" font-size="12" fill="#f0b429" font-weight="900">✦</text>`
     +`<g><rect x="24" y="62" width="52" height="19" rx="9.5" fill="#fff8e7" stroke="#f0b429" stroke-width="2"/>`
