@@ -1,8 +1,8 @@
 /* HAMSTER POP service worker — 오프라인 캐시 + 업데이트 감지 */
-const VERSION = "20261226-lock-big-nostar";
+const VERSION = "20261226-bgm-bg-stop";
 const CACHE = "hamster-pop-" + VERSION;
 const PRECACHE = [
-  "./", "./index.html", "./style.css?v=20261226-lock-big-nostar", "./game.js?v=20261226-lock-big-nostar",
+  "./", "./index.html", "./style.css?v=20261226-bgm-bg-stop", "./game.js?v=20261226-bgm-bg-stop",
   "./manifest.webmanifest",
   "./icons/icon.svg", // PNG 실파일은 커넥터 바이너리 제한으로 배포 불가 — manifest data URI PNG + svg precache로 SW 설치 보장 (HP-SFX)
 ];

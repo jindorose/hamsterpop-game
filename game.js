@@ -3448,6 +3448,8 @@ const SoundFX=(()=>{
   let ctx=null,sfxGain=null,bgmAudio=null,bgmAudioTrackId=null,lastPickupAt=0;
   let bgmGen=0;const bgmLoadPromises={}; // 곡 전환 경합 방지 세대 + base64 곡 파일 로딩 캐시
   let pageActive=true; // 화면을 벗어나면 false: 스케줄러 정지 + resume 금지 (게임 꺼도 음악 계속 피드백)
+  let bgmResumeAt=0,bgmResumeTrack=null,bgmSuppressed=false; // 이탈 시 위치 저장+오디오 해제, 중복 인스턴스 억제
+  const instanceId=Math.random().toString(36).slice(2);let bgmChannel=null;
   let noiseBuf=null,voices=0,duckTimer=null,duckUntil=0,demoGen=0,demoTimers=[],pickupStreak=0,lastStreakAt=0,lastLaunchAt=0,lastIceAt=0,lastRevealAt=0,lastDeniedAt=0;
   let prefs={bgm:true,sfx:true,sfxStyle:"v3",bgmTrack:"banana",bgmShuffle:false};
   try{prefs={...prefs,...JSON.parse(localStorage.getItem("hpSoundPrefs")||"{}")};}catch(e){}
@@ -3791,7 +3793,7 @@ const SoundFX=(()=>{
     else setTimeout(load,2500);
   }
   function startBgm(){
-    if(!pageActive||pageHidden()||!prefs.bgm)return; // 켜둔 설정은 복귀 시 resumeAudio가 살린다
+    if(!pageActive||pageHidden()||!prefs.bgm||bgmSuppressed)return; // 켜둔 설정은 복귀 시 resumeAudio가 살린다
     ensure(); // 효과음 컨텍스트도 같이 깨운다 (실패해도 BGM 재생은 시도)
     const tr=trackById(prefs.bgmTrack);
     if(bgmAudio&&bgmAudioTrackId===tr.id){ // 같은 곡: 위치 유지하고 재개/설정만 반영
@@ -3811,6 +3813,7 @@ const SoundFX=(()=>{
       const audio=new Audio(dataUri);
       bgmAudio=audio;bgmAudioTrackId=tr.id;
       audio.loop=!prefs.bgmShuffle; // 랜덤 재생일 때만 loop 끄고 ended로 전환
+      if(bgmResumeTrack===tr.id&&bgmResumeAt>0){try{audio.currentTime=bgmResumeAt;}catch(e){}} // 이탈 전 위치에서 재개
       audio.volume=tr.volume*(Date.now()<duckUntil?0.45:1);
       audio.preload="auto";
       audio.onended=()=>{ // 랜덤 재생: 다른 곡으로 자동 전환
@@ -3835,10 +3838,24 @@ const SoundFX=(()=>{
     });
   }
   function stopBgm(){bgmGen++;if(bgmAudio&&!bgmAudio.paused)bgmAudio.pause();} // 로딩 중인 곡 재생도 취소
-  // 화면 이탈(숨김/pagehide/blur): BGM을 멈추고 효과음 컨텍스트를 suspend한다.
+  function clearMediaSession(){ // 안드로이드 미디어 알림에 "재생 중"이 남지 않게 세션 자체를 지운다
+    try{if(typeof navigator!=="undefined"&&navigator.mediaSession){
+      navigator.mediaSession.playbackState="none";navigator.mediaSession.metadata=null;
+      ["play","pause","stop"].forEach(a=>{try{navigator.mediaSession.setActionHandler(a,null);}catch(e){}});
+    }}catch(e){}
+  }
+  // 화면 이탈(숨김/pagehide/blur/freeze): pause만 하면 미디어 알림이 남고
+  // 다른 탭/PWA 인스턴스와 겹쳐 어디서 나는지 알 수 없어, 위치만 저장하고
+  // 오디오 요소와 미디어 세션을 완전히 해제한다. 복귀 시 같은 위치에서 새로 만든다.
   function suspendAudio(){
-    pageActive=false;stopBgm();
+    pageActive=false;bgmGen++;cancelDemo();
+    if(bgmAudio){bgmResumeAt=bgmAudio.currentTime||0;bgmResumeTrack=bgmAudioTrackId;}
+    disposeBgmAudio();clearMediaSession();
     if(ctx&&ctx.state!=="suspended"&&ctx.state!=="closed"){const r=ctx.suspend();if(r&&r.catch)r.catch(()=>{});}
+  }
+  function claimBgmInstance(){ // 탭+PWA 중복 실행 시 마지막으로 누른 화면만 재생
+    bgmSuppressed=false;
+    try{if(bgmChannel)bgmChannel.postMessage({type:"hp-bgm-claim",id:instanceId});}catch(e){}
   }
   // 복귀(보임/pageshow/focus): 사용자가 켜둔 경우에만, 멈췄던 위치에서 재개한다.
   function resumeAudio(){
@@ -3916,7 +3933,7 @@ const SoundFX=(()=>{
     // interrupted로 멈춘 뒤 다시 깨울 기회가 없어 매 터치마다 확인한다.
     const unlock=()=>{
       if(pageHidden())return;
-      pageActive=true; // 화면을 직접 누른 경우에만 활성으로 본다
+      pageActive=true;claimBgmInstance(); // 화면을 직접 누른 경우에만 활성으로 본다
       if(prefs.bgm){if(!bgmAudio||bgmAudio.paused||!ctx||ctx.state!=="running")startBgm();}
       else if(prefs.sfx)ensure();
     };
@@ -3931,7 +3948,18 @@ const SoundFX=(()=>{
       window.addEventListener("pageshow",resumeAudio);
       window.addEventListener("blur",suspendAudio);
       window.addEventListener("focus",resumeAudio);
+      window.addEventListener("beforeunload",suspendAudio);
+      if(document.addEventListener)document.addEventListener("freeze",suspendAudio);
     }
+    try{ // 다른 탭/PWA가 재생을 가져가면 이쪽은 즉시 해제 (어디서 나는지 모르는 재생 방지)
+      if(typeof BroadcastChannel!=="undefined"){
+        bgmChannel=new BroadcastChannel("hamster-pop-bgm");
+        bgmChannel.onmessage=e=>{const d=e&&e.data;
+          if(d&&d.type==="hp-bgm-claim"&&d.id!==instanceId){bgmSuppressed=true;suspendAudio();}};
+      }
+    }catch(e){}
+    // 이벤트를 놓치는 경우(안드로이드 PWA 종료 등) 대비 감시: 숨김인데 재생 중이면 해제
+    if(typeof setInterval==="function")setInterval(()=>{if(pageHidden()&&bgmAudio)suspendAudio();},1000);
   }
   return {init,play,get prefs(){return {...prefs};},debug(){return {ctxState:ctx?ctx.state:null,bgmVolume:bgmAudio?bgmAudio.volume:null,bgmPlaying:!!(bgmAudio&&!bgmAudio.paused),bgmTrack:prefs.bgmTrack,bgmAudioTrackId,bgmLoop:bgmAudio?bgmAudio.loop:null,pageActive,voices};}};
 })();
