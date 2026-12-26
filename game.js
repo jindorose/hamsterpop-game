@@ -2502,7 +2502,7 @@ function drawBlockCell(x,y,c,lay){
 // 같은 색끼리는 선이 없어 영역이 부드럽게 이어진다.
 function drawColorEdges(){
   const cs=cellSize(),cw=cellW(),ch=cellH();
-  ctx.strokeStyle="rgba(43,28,18,.55)";ctx.lineWidth=Math.max(0.8,cs*0.09);ctx.lineCap="round";
+  ctx.strokeStyle="rgba(43,28,18,.30)";ctx.lineWidth=Math.max(0.8,cs*0.06);ctx.lineCap="round";
   ctx.beginPath();
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const c=g.board[y*W+x];if(!c)continue;
@@ -2521,7 +2521,7 @@ const SHOW_CELL_EDGES=typeof location==="undefined"||!/[?&]edges=0/.test(locatio
 function drawSceneCellEdges(){
   if(!SHOW_CELL_EDGES)return;
   const cw=cellW(),ch=cellH();
-  ctx.strokeStyle="rgba(43,28,18,.34)";ctx.lineWidth=1.3; // 색 경계 또렷하게 (2026-12-26 색 구분 피드백)ctx.lineCap="round";
+  ctx.strokeStyle="rgba(255,255,255,.16)";ctx.lineWidth=1;ctx.lineCap="round"; // 구분선 약하게 복원 (2026-12-26 오너: 구분선 자꾸 보임)
   ctx.beginPath();
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const c=g.board[y*W+x];if(!c)continue;
@@ -2622,8 +2622,7 @@ function constrainedColor(d,letter,dispIdx){
     let diff=((dh-rh+540)%360)-180;
     diff=Math.max(-25,Math.min(25,diff));
     nh=(rh+diff+360)%360;
-    ns=Math.max(ds*0.55+rs*0.45,0.72); // 명암 디테일은 유지하되 채도는 로직 색 쪽으로 당긴다
-    if(dv<=0.97)ns=Math.max(ns,0.72); // 파스텔 방지 (2026-12-26): 표시 칸도 채도 하한 0.72
+    ns=Math.max(ds*0.55+rs*0.45,0.55); // 채도 하한 완화 (2026-12-26 오너: 해상도 변한 느낌) — 그림 명암 디테일 복원, 집 색만 진하게 유지
   }
   const [r,g,b]=hsvToRgb(nh,ns,dv);
   return cache[key]=`rgb(${r},${g},${b})`;
@@ -2726,7 +2725,7 @@ function drawBoard(){
       // 닫힌(닿지 않는) 빈 칸: 회색으로 구분.
       if(openPath.has(y*W+x)){
         ctx.fillStyle="#efe6d0";ctx.fillRect(x*cw,y*ch,cw+0.5,ch+0.5);
-        ctx.strokeStyle="rgba(160,130,80,.35)";ctx.lineWidth=Math.max(1,cs*0.07);
+        ctx.strokeStyle="rgba(160,130,80,.18)";ctx.lineWidth=Math.max(1,cs*0.07);
         ctx.strokeRect(x*cw+cw*0.14,y*ch+ch*0.14,cw*0.72,ch*0.72);
         ctx.fillStyle="rgba(160,130,80,.4)";
         ctx.beginPath();ctx.arc((x+0.5)*cw,(y+0.5)*ch,cs*0.09,0,7);ctx.fill();
@@ -2762,7 +2761,7 @@ function clearCell(i){
     return;
   }
   ctx.fillStyle="#efe6d0";ctx.fillRect(x*cw,y*ch,cw+0.5,ch+0.5);
-  ctx.strokeStyle="rgba(160,130,80,.35)";ctx.lineWidth=Math.max(1,cs*0.07);
+  ctx.strokeStyle="rgba(160,130,80,.18)";ctx.lineWidth=Math.max(1,cs*0.07);
   ctx.strokeRect(x*cw+cw*0.14,y*ch+ch*0.14,cw*0.72,ch*0.72);
   ctx.fillStyle="rgba(160,130,80,.4)";
   ctx.beginPath();ctx.arc((x+0.5)*cw,(y+0.5)*ch,cs*0.09,0,7);ctx.fill();
