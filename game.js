@@ -2067,6 +2067,7 @@ function addStreak(n){
 let items={hint:3,pickup:1,shuffle:1},pickMode=false,pairDone={},footprints=[],obstacleTold=false; // 레벨 시작 시 지급, 광고 없음
 let slotCd={},colsDirty=false,lastColsDraw=0,lastSlotsDraw=0,prevAccColors=new Set(),pendingPathColors=[],pathQueueTimer=null,pathGuideGen=0,lastPathBanner=0,lastMilestone=0,rectCache=null,pathGlowUntil={};
 let finishState=""; // "" | "lost" | "won" — 배너는 전이 시에만 띄운다
+let recoveryCoachIds=new Set(); // 막힘 상태에서 실제로 쓸 수 있는 복구 버튼만 안내
 let dailyDate=null,playCounted=false; // v3.6 오늘의 판 모드(레벨 진행과 분리), 판수 통계는 첫 출동 때 1회
 let pulledFrom=-1; // v3.2 열 당김 애니메이션 시작 열
 const canvas=$("board"),ctx=canvas.getContext("2d");
@@ -2235,7 +2236,7 @@ function setupNow(){
   g.originalBoard=g.board.slice(); // v4.0: 플레이 시작 시 원본 그림 보관 (결과 화면 재사용)
   playCounted=false;runners=[];slotCd={};particles=[];history=[];reserved=new Set();paused=false;hintedCol=-1;hintedPartnerCol=-1;hintStatusUntil=0;streakBlocks=0;guideNextStreak=tierAt(STREAK_TIERS[0]);lastMilestone=0;progressPrevPct=0;rectCache=null;finishState="";
   items={hint:3,pickup:1,shuffle:1};pickMode=false;pairDone={};footprints=[];obstacleTold=false;
-  specialBusy=false;specialStuckSince=0;specialRecommend=false;
+  specialBusy=false;specialStuckSince=0;specialRecommend=false;recoveryCoachIds=new Set();
   if(specialRouletteTimer){clearInterval(specialRouletteTimer);specialRouletteTimer=null;}
   $("fx").innerHTML="";
   $("fenceLeft").style.display=g.mode==="open"?"none":"block";
@@ -2857,6 +2858,9 @@ function drawRibbonLinks(){
   });
 }
 function drawSlots(){
+  const occupiedSlots=g.slots.filter(Boolean).length;
+  const slotsWrap=$("slotsWrap");
+  if(slotsWrap&&slotsWrap.classList){slotsWrap.classList.toggle("pressure",occupiedSlots===4);slotsWrap.classList.toggle("full",occupiedSlots>=5);}
   $("slots").innerHTML=g.slots.map((box,i)=>{
     if(!box)return `<div class="slot empty" aria-label="빈 대기 칸">${emptySlotSVG()}</div>`;
     const slotRunners=runners.filter(r=>r.slotId===box.id);
@@ -3004,6 +3008,12 @@ function drawItems(){
   $("pickupBtn").classList.toggle("active",pickMode);
   $("shuffleCount").textContent=items.shuffle;
   $("shuffleBtn").disabled=paused||items.shuffle<=0||runners.length>0;
+  for(const id of ["undoBtn","pickupBtn","specialBtn"]){
+    const btn=$(id);if(!btn||!btn.classList)continue;
+    const coach=recoveryCoachIds.has(id)&&!btn.disabled;
+    btn.classList.toggle("coach",coach);
+    if(btn.dataset)btn.dataset.coach=coach?"1":"";
+  }
   const sb=$("specialBtn");
   if(sb){
     const ic=$("specialIcon");
@@ -3065,6 +3075,12 @@ function resetFxState(){
   const cb=$("combo");if(cb)cb.classList.remove("show");
 }
 function countPlayOnce(){if(!playCounted){playCounted=true;save=HP2.bumpStat(save,"plays",1);persist();}}
+function slotPressureText(){
+  const occupied=g.slots.filter(Boolean).length;
+  if(occupied===4)return " ⚠️ 대기칸 1개만 남았어요. 다음은 닿는 색만 보내세요.";
+  if(occupied>=5)return " ⚠️ 대기칸이 가득 찼어요. 귀환을 기다리세요.";
+  return "";
+}
 function dispatch(col){
   if(paused||!g.cols[col].length)return;
   const box=g.cols[col][0];
@@ -3090,7 +3106,7 @@ function dispatch(col){
     pulledFrom=-1;
     [Math.max(col,pcol),Math.min(col,pcol)].forEach(c=>{if(HP2.collapseCol(g,c))pulledFrom=c;});
     hintedCol=-1;hintedPartnerCol=-1;hintStatusUntil=0;pickMode=false;rectCache=null;clearPreview();
-    tutorialGuide=false;dismissTutorial();countPlayOnce();guideCooldownUntil=Date.now()+GUIDE_COOLDOWN_MS;if(guideWasOn&&streakBlocks>=tierAt(STREAK_TIERS[0]))guideNextStreak=streakBlocks+GUIDE_REARM_BLOCKS;SoundFX.play("dispatch");setStatus(`🎀 짝꿍 출동! ${NAMES[box.c]} 볼주머니 ${box.cap}개 + ${NAMES[partner.c]} 볼주머니 ${partner.cap}개`);
+    tutorialGuide=false;dismissTutorial();countPlayOnce();guideCooldownUntil=Date.now()+GUIDE_COOLDOWN_MS;if(guideWasOn&&streakBlocks>=tierAt(STREAK_TIERS[0]))guideNextStreak=streakBlocks+GUIDE_REARM_BLOCKS;SoundFX.play("dispatch");setStatus(`🎀 짝꿍 출동! ${NAMES[box.c]} 볼주머니 ${box.cap}개 + ${NAMES[partner.c]} 볼주머니 ${partner.cap}개${slotPressureText()}`);
     drawAll();finishCheck();
     const slotEls=$("slots").children;
     [s1,s2].forEach(s=>{if(slotEls[s])slotEls[s].classList.add("pop");});
@@ -3105,7 +3121,7 @@ function dispatch(col){
   g.slots[slot]={...box,left:box.n,col};
   pulledFrom=HP2.collapseCol(g,col)?col:-1;
   hintedCol=-1;hintedPartnerCol=-1;hintStatusUntil=0;pickMode=false;rectCache=null;clearPreview();
-  tutorialGuide=false;dismissTutorial();countPlayOnce();guideCooldownUntil=Date.now()+GUIDE_COOLDOWN_MS;if(guideWasOn&&streakBlocks>=tierAt(STREAK_TIERS[0]))guideNextStreak=streakBlocks+GUIDE_REARM_BLOCKS;SoundFX.play("dispatch",{pan:(col/Math.max(1,g.cols.length-1))*1.2-.6});setStatus(`${NAMES[box.c]} 볼주머니 ${box.cap}개 햄스터 출동! 남은 ${box.n}개`);
+  tutorialGuide=false;dismissTutorial();countPlayOnce();guideCooldownUntil=Date.now()+GUIDE_COOLDOWN_MS;if(guideWasOn&&streakBlocks>=tierAt(STREAK_TIERS[0]))guideNextStreak=streakBlocks+GUIDE_REARM_BLOCKS;SoundFX.play("dispatch",{pan:(col/Math.max(1,g.cols.length-1))*1.2-.6});setStatus(`${NAMES[box.c]} 볼주머니 ${box.cap}개 햄스터 출동! 남은 ${box.n}개${slotPressureText()}`);
   drawAll();finishCheck();
   const slotEls=$("slots").children;if(slotEls[slot])slotEls[slot].classList.add("pop");
   finishCheck(); // 닿지 않는 색으로 대기칸을 채우면 러너 0이어도 바로 막힘 안내
@@ -3199,14 +3215,18 @@ function checkPathOpened(){
   if(m>lastMilestone&&m<4){lastMilestone=m;if(!announced)setStatus(`그림 ${m*25}% 운반 완료!`);}
 }
 // 막혔을 때 실제로 쓸 수 있는 복구 수단만 골라 안내한다.
-function recoveryOptions(){
-  const opts=[];
-  if(history.length)opts.push("↩ 되돌리기");
+function recoveryOptionIds(){
+  const ids=[];
+  if(history.length&&!runners.some(r=>r.phase!=="wait"))ids.push("undoBtn");
   const pickable=g.slots.some(box=>box&&box.left>0&&!box.pair&&!runners.some(r=>r.slotId===box.id));
-  if(items.pickup>0&&pickable)opts.push("🏠 집어내기");
-  if((save.specialMochi||0)>0&&HP2.specialMochiCandidates(g).length&&HP2.reachableColors(g).length)
-    opts.push("✨ 특별 모찌");
-  return opts;
+  if(!paused&&items.pickup>0&&pickable)ids.push("pickupBtn");
+  if(!paused&&!specialBusy&&(save.specialMochi||0)>0&&HP2.specialMochiCandidates(g).length&&HP2.reachableColors(g).length)
+    ids.push("specialBtn");
+  return ids;
+}
+function recoveryOptions(){
+  const labels={undoBtn:"↩ 되돌리기",pickupBtn:"🏠 집어내기",specialBtn:"✨ 특별 모찌"};
+  return recoveryOptionIds().map(id=>labels[id]);
 }
 // 출동·아이템 사용·되돌리기 등 상태가 바뀔 때마다 호출한다.
 // 러너가 왕복 중이면 아직 길이 열릴 수 있어 막힘/클리어를 확정하지 않는다.
@@ -3216,10 +3236,12 @@ function finishCheck(){
   const st=HP2.status(g);
   if(runners.some(r=>r.phase!=="wait")){
     if(st==="playing"){finishState="";$("nextBtn").hidden=true;}
+    if(recoveryCoachIds.size){recoveryCoachIds=new Set();drawItems();}
     return;
   }
   if(st==="won"&&runners.length)return; // 기다리던 러너가 귀환을 마칠 때까지 클리어 확정 보류
   if(st==="won"){
+    if(recoveryCoachIds.size)recoveryCoachIds=new Set();
     if(finishState!=="won"){
       finishState="won";
       banner("🎉 클리어!");SoundFX.play("clear");
@@ -3240,13 +3262,17 @@ function finishCheck(){
     $("nextBtn").textContent=dailyDate?"레벨로 돌아가기":"다음 레벨 ▶";
   }else if(st==="lost"){
     if(finishState!=="lost"){finishState="lost";banner("막혔어요 😢");SoundFX.play("stuck");breakStreak("대기칸 교착");}
+    const ids=recoveryOptionIds();
+    recoveryCoachIds=new Set(ids);
     const opts=recoveryOptions();
     setStatus(opts.length
-      ? `대기 칸이 막혔어요. ${opts.join(" 또는 ")}로 빠져나올 수 있어요.`
+      ? `대기 칸이 막혔어요. 반짝이는 ${opts.join(" 또는 ")} 버튼을 눌러 빠져나올 수 있어요.`
       : "대기 칸이 막혔어요. 다시 시작해 주세요.");
+    drawSlots();drawItems();
     $("nextBtn").hidden=true;
   }else{
     finishState="";
+    if(recoveryCoachIds.size){recoveryCoachIds=new Set();drawItems();}
     $("nextBtn").hidden=true;
   }
 }

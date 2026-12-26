@@ -497,3 +497,15 @@ header{flex:0 0 24px}
 /* 잠금 대형 통일 (2026-12-26 오너: 잠금 사이즈가 아직도 픽셀 단위)
    앞집 32px 유지, 뒤집도 21->25px로 키워 한눈에. 보드 잠금은 구역 대형 자물쇠 1개(game.js drawLockRegions). */
 .box.behind .lockBadge{font-size:25px;top:-2px}
+
+
+/* 온보딩 복구 코치 (2026-12-27): 막힘 문구만으로 끝내지 않고
+   실제로 쓸 수 있는 복구 버튼을 반짝여 다음 행동을 보여준다. */
+.itemBtn{position:relative}
+.itemBtn.coach{z-index:4;animation:recoveryCoach .55s ease-in-out infinite alternate;box-shadow:0 0 0 3px #ff5c8a,0 0 18px #ffd23f,0 3px 0 #c99a55}
+.itemBtn.coach::after{content:"여기!";position:absolute;top:-17px;left:50%;transform:translateX(-50%);background:#ff5c8a;color:#fff;border:2px solid #fff;border-radius:999px;padding:0 7px;font-size:10.5px;font-weight:900;line-height:1.45;white-space:nowrap;box-shadow:0 3px 8px #0006;pointer-events:none}
+@keyframes recoveryCoach{from{transform:translateY(0) scale(1)}to{transform:translateY(-3px) scale(1.05)}}
+#slotsWrap.pressure{outline:3px solid #ffb703;outline-offset:2px;border-radius:16px;animation:slotPressure .7s ease-in-out infinite alternate}
+#slotsWrap.full{outline:3px solid #ff5c8a;outline-offset:2px;border-radius:16px}
+@keyframes slotPressure{from{box-shadow:0 0 0 #ffb70300}to{box-shadow:0 0 16px #ffb703aa}}
+@media (prefers-reduced-motion:reduce){.itemBtn.coach,#slotsWrap.pressure{animation:none}}
