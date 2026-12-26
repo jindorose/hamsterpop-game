@@ -2540,7 +2540,7 @@ function drawObstacleCell(x,y){
   const tile=(fill,stroke)=>{ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x*cw+cw*0.06,y*ch+ch*0.06,cw*0.88,ch*0.88,cs*0.20);ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(1,cs*0.07);ctx.stroke();};
   const lock=(scale,alpha)=>{ // 숫자·이모지 없이 작은 자물쇠 도형만
     ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle="#fff";ctx.fillStyle="#fff";ctx.lineCap="round";
-    const w=m*0.34*scale,h=m*0.28*scale;
+    const w=m*0.56*scale,h=m*0.46*scale; // 잠금 대형 표기 (2026-12-26)
     ctx.lineWidth=Math.max(1,m*0.07*scale);ctx.beginPath();ctx.arc(cx,cy-h*0.28,w*0.30,Math.PI,0);ctx.stroke();
     ctx.beginPath();ctx.roundRect(cx-w/2,cy-h*0.28,w,h,m*0.06);ctx.fill();
     ctx.globalAlpha=alpha*0.85;ctx.fillStyle="rgba(30,41,59,.85)";ctx.beginPath();ctx.arc(cx,cy+h*0.08,Math.max(1,m*0.045*scale),0,7);ctx.fill();ctx.restore();};
@@ -2552,7 +2552,7 @@ function drawObstacleCell(x,y){
     for(let k=0;k<3;k++){const a=k*Math.PI/3+Math.PI/6;ctx.moveTo(cx-Math.cos(a)*r,cy-Math.sin(a)*r);ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
     ctx.stroke();return true;
   }
-  if(o==="q"){ ctx.fillStyle="rgba(100,116,139,.92)";ctx.beginPath();ctx.roundRect(x*cw+cw*0.14,y*ch+ch*0.14,cw*0.72,ch*0.72,cs*0.18);ctx.fill(); lock(0.8,0.95); return true; }
+  if(o==="q"){ ctx.fillStyle="rgba(100,116,139,.92)";ctx.beginPath();ctx.roundRect(x*cw+cw*0.14,y*ch+ch*0.14,cw*0.72,ch*0.72,cs*0.18);ctx.fill(); lock(1.15,0.98); return true; }
   // 단계 잠금: 숫자 대신 색이 옅어지고 자물쇠가 작아지며 균열이 늘어남 (5=단단함 → 1=곧 열림)
   const stage=Math.max(1,Math.min(5,o)), t=(stage-1)/4; // 1..0
   const col=`rgba(${Math.round(154+90*(1-t))},${Math.round(38+160*(1-t))},${Math.round(8+150*(1-t))},${0.52-0.22*(1-t)})`;
@@ -2562,7 +2562,7 @@ function drawObstacleCell(x,y){
     const pts=[[0.18,0.2,0.42,0.45],[0.82,0.22,0.58,0.48],[0.2,0.82,0.45,0.6],[0.8,0.8,0.56,0.58]];
     for(let i=0;i<cracks;i++){const q=pts[i];ctx.moveTo(x*cw+cw*q[0],y*ch+ch*q[1]);ctx.lineTo(x*cw+cw*q[2],y*ch+ch*q[3]);}
     ctx.stroke();}
-  lock(0.45+0.75*t,0.5+0.5*t);
+  lock(0.75+0.65*t,0.65+0.35*t);
   return true;
 }
 // 장면 표시 레이어: 로직 1칸 = 표시 2x2 서브칸. 먹는 색 판정은 로직 판 그대로.
