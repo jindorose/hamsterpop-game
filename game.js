@@ -11,7 +11,7 @@ const HP2 = (() => {
     A:"#e09a5a", I:"#fff6dd"
   };
   const NAMES = {L:"하늘",E:"크림",N:"갈색",C:"청록파랑",G:"초록",Y:"노랑",R:"빨강",B:"파랑",P:"보라",K:"분홍",D:"검정",W:"흰색",O:"주황",T:"민트",S:"남보라",M:"연보라",Q:"연민트",Z:"연주황",V:"연분홍",U:"남색",X:"진보라",J:"진초록",F:"자주",A:"살구",I:"아이보리"};
-  const SYMBOLS = {L:"●",E:"▽",N:"■",C:"◆",G:"▲",Y:"★",R:"♥",B:"⬟",P:"✿",K:"♡",D:"✖",W:"□",O:"☀",T:"⬢",S:"☾",M:"♣",Q:"♠",Z:"♦",V:"✚",U:"✦",X:"✧",J:"⬣",F:"❀",A:"◍",I:"◎"}; // 2026-12-26: ◐◑◒◓처럼 닮은 기호 제거, 모양이 확실히 다른 기호만
+  const SYMBOLS = {L:"●",E:"▽",N:"■",C:"◆",G:"▲",Y:"⚑",R:"♥",B:"⬟",P:"✿",K:"♡",D:"✖",W:"□",O:"☀",T:"⬢",S:"☾",M:"♣",Q:"♠",Z:"♦",V:"✚",U:"⚓",X:"♞",J:"⬣",F:"❀",A:"◍",I:"◎"}; // 색 구분 기호. 2026-12-26: 닮은 기호(◐◑◒◓)와 별 모양(★✦✧, 오너 "별표는 뭐야?") 제거, 모양이 확실히 다른 기호만
 
   // 그림 20종 (레벨마다 교체, 수집 이름 표시). v3.7에서 6종 추가, 기존 도감 이름은 그대로 유지.
   const PICTURES=[
@@ -64,8 +64,8 @@ const HP2 = (() => {
     const phase=cycleLevel(level), display=level+1;
     // 특별판 (닷찌 추천): 10·30·50… 작은 볼 / 20·40·60… 짝꿍. 블록 수만 늘리지 않고 플레이가 달라진다.
     if(display>=10&&display%10===0){
-      if((display/10)%2===1)return {id:"special"+display,special:"smallcheek",name:"⭐ 특별판 "+display+" · 작은 볼",est:"옆길 먼저 열까?",layers:1,bw:40,bh:34,wantMin:22,wantSpan:16,spawnMs:500,cap:80,capMin:5,capMax:8,perSlot:1,tripCdMs:1700,colSwitch:0.12,trapCols:3,trapCut:0.35};
-      return {id:"special"+display,special:"ribbon",name:"⭐ 특별판 "+display+" · 짝꿍",est:"두 칸 비워둘까?",layers:1,bw:48,bh:42,wantMin:22,wantSpan:16,spawnMs:700,cap:55,capMin:5,capMax:10,perSlot:1,tripCdMs:2300,colSwitch:0.08,trapCols:3,trapCut:0.3};
+      if((display/10)%2===1)return {id:"special"+display,special:"smallcheek",name:"특별판 "+display+" · 작은 볼",est:"옆길 먼저 열까?",layers:1,bw:40,bh:34,wantMin:22,wantSpan:16,spawnMs:500,cap:80,capMin:5,capMax:8,perSlot:1,tripCdMs:1700,colSwitch:0.12,trapCols:3,trapCut:0.35};
+      return {id:"special"+display,special:"ribbon",name:"특별판 "+display+" · 짝꿍",est:"두 칸 비워둘까?",layers:1,bw:48,bh:42,wantMin:22,wantSpan:16,spawnMs:700,cap:55,capMin:5,capMax:10,perSlot:1,tripCdMs:2300,colSwitch:0.08,trapCols:3,trapCut:0.3};
     }
     if(phase<6)return {id:"basic",name:"기본",est:"약 1분",layers:1,bw:28,bh:22,wantMin:phase<3?38:30,wantSpan:18,spawnMs:350,cap:100,capMin:phase<3?14:12,capMax:15,perSlot:2,tripCdMs:1300,colSwitch:phase<3?0.9:0.8};
     if(display===61)return {id:"hard",name:"조금 어려움",est:"3~5분",layers:1,bw:40,bh:34,wantMin:22,wantSpan:16,spawnMs:500,cap:80,capMin:6,capMax:12,perSlot:1,tripCdMs:1700,colSwitch:0.12,trapCols:1,trapCut:0.35}; // 61판: 얼음 튜토리얼이라 함정 열 1개 (전체 그림판에서도 유지)
@@ -2162,7 +2162,7 @@ function showLevelSelect(){
   for(let lv=0;lv<maxLv;lv++){
     const cleared=save.cleared.includes(lv), open=lv<=unlocked;
     const pic=HP2.pictureForLevel(lv);
-    const tier=HP2.tierForLevel(lv);const tag=tier.special==="ribbon"?"🎀 짝꿍":tier.special==="smallcheek"?"⭐ 작은 볼":tier.name;
+    const tier=HP2.tierForLevel(lv);const tag=tier.special==="ribbon"?"🎀 짝꿍":tier.special==="smallcheek"?"작은 볼":tier.name;
     cells+=`<button class="cell lvCell${lv===level?" cur":""}${cleared?" cleared":""}" data-lv="${lv}" aria-label="레벨 ${lv+1} ${pic.name} 미리보기"><canvas class="lvThumb" data-lvthumb="${lv}" width="90" height="70"></canvas>Lv ${lv+1}${cleared?" ✓":""}<small class="lvName">${pic.name}</small><small>${tag}</small></button>`;
   }
   openOverlay(`<h2>🗺 레벨 선택</h2><p class="sub">그림 미리보기 · 테스트 빌드: 1~100 전판 해금 · 🧊61 · ❔71 · 🔒81 · 조합91</p><div class="grid lvGrid">${cells}</div><div class="ovBtns"><button class="plain" id="ovClose">닫기</button></div>`);
@@ -2253,8 +2253,8 @@ function setupNow(){
     :level===70?"❔ ? 블록 등장! 길이 닿으면 색이 공개돼요"
     :level===80?"🔒 잠긴 그림 조각 등장! 주변을 지우는 미션을 마치면 열려요"
     :level===90?"🧊❔🔢 세 장애물이 함께 나와요. 여는 순서를 고민해 보세요"
-    :g.tier.special==="smallcheek"?"⭐ 특별판: 볼이 작은 햄스터뿐이에요. 옆길(위 길)을 먼저 열지 고민해 보세요"
-    :g.tier.special==="ribbon"?"⭐ 특별판: 🎀 짝꿍이 많아요. 두 칸을 미리 비워둘지 고민해 보세요"
+    :g.tier.special==="smallcheek"?"특별판: 볼이 작은 햄스터뿐이에요. 옆길(위 길)을 먼저 열지 고민해 보세요"
+    :g.tier.special==="ribbon"?"특별판: 🎀 짝꿍이 많아요. 두 칸을 미리 비워둘지 고민해 보세요"
     :level>=80?"잠긴 조각은 주변을 지우면 열려요":level>=70?"잠긴 조각은 주변을 지우면 열려요":level>=60?"얼음은 주변을 지우면 녹아요":"집을 눌러 햄스터 떼를 보내세요");drawAll();drawStreak();resetFxState();drawMeta();maybeTutorial();if(typeof markShortcut==="function")markShortcut();
   if(pendingSpecialGrant){const gr=pendingSpecialGrant;pendingSpecialGrant=null;persist();drawItems();
     if(gr.granted){banner(`✨ 특별 모찌 ${gr.granted}마리 지급!`);SoundFX.play("specialAppear");
@@ -2538,12 +2538,6 @@ function drawObstacleCell(x,y){
   if(!o)return false;
   const cx=(x+0.5)*cw,cy=(y+0.5)*ch,m=Math.min(cw,ch);
   const tile=(fill,stroke)=>{ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x*cw+cw*0.06,y*ch+ch*0.06,cw*0.88,ch*0.88,cs*0.20);ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(1,cs*0.07);ctx.stroke();};
-  const lock=(scale,alpha)=>{ // 숫자·이모지 없이 작은 자물쇠 도형만
-    ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle="#fff";ctx.fillStyle="#fff";ctx.lineCap="round";
-    const w=m*0.56*scale,h=m*0.46*scale; // 잠금 대형 표기 (2026-12-26)
-    ctx.lineWidth=Math.max(1,m*0.07*scale);ctx.beginPath();ctx.arc(cx,cy-h*0.28,w*0.30,Math.PI,0);ctx.stroke();
-    ctx.beginPath();ctx.roundRect(cx-w/2,cy-h*0.28,w,h,m*0.06);ctx.fill();
-    ctx.globalAlpha=alpha*0.85;ctx.fillStyle="rgba(30,41,59,.85)";ctx.beginPath();ctx.arc(cx,cy+h*0.08,Math.max(1,m*0.045*scale),0,7);ctx.fill();ctx.restore();};
   if(o==="ice"){
     if(!g.display)drawBlockCell(x,y,g.board[y*W+x],1);
     tile("rgba(186,230,253,.34)","rgba(224,242,254,.55)");
@@ -2552,18 +2546,56 @@ function drawObstacleCell(x,y){
     for(let k=0;k<3;k++){const a=k*Math.PI/3+Math.PI/6;ctx.moveTo(cx-Math.cos(a)*r,cy-Math.sin(a)*r);ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
     ctx.stroke();return true;
   }
-  if(o==="q"){ ctx.fillStyle="rgba(5,5,12,.96)";ctx.beginPath();ctx.roundRect(x*cw+cw*0.14,y*ch+ch*0.14,cw*0.72,ch*0.72,cs*0.18);ctx.fill(); lock(1.15,0.98); return true; }
+  if(o==="q"){ ctx.fillStyle="rgba(5,5,12,.97)";ctx.fillRect(x*cw,y*ch,cw+0.5,ch+0.5); return true; } // 구역 전체 블랙, 자물쇠는 drawLockRegions가 대형으로 1개만
   // 단계 잠금: 숫자 대신 색이 옅어지고 자물쇠가 작아지며 균열이 늘어남 (5=단단함 → 1=곧 열림)
   const stage=Math.max(1,Math.min(5,o)), t=(stage-1)/4; // 1..0
-  const col=`rgba(5,5,12,${0.96-0.18*(1-t)})`; // 잠금 구역 전부 블랙, 풀릴수록 옅어짐
-  tile(col,"rgba(0,0,0,.95)");
-  const cracks=5-stage; // 풀릴수록 균열 증가
-  if(cracks>0){ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=Math.max(1.2,cs*0.10);ctx.lineCap="round";ctx.beginPath();
-    const pts=[[0.18,0.2,0.42,0.45],[0.82,0.22,0.58,0.48],[0.2,0.82,0.45,0.6],[0.8,0.8,0.56,0.58]];
-    for(let i=0;i<cracks;i++){const q=pts[i];ctx.moveTo(x*cw+cw*q[0],y*ch+ch*q[1]);ctx.lineTo(x*cw+cw*q[2],y*ch+ch*q[3]);}
-    ctx.stroke();}
-  lock(0.75+0.65*t,0.65+0.35*t);
+  // 잠금 구역 전부 블랙(칸 경계 없이 한 덩어리), 풀릴수록 옅어짐.
+  // 칸마다 픽셀 자물쇠/균열은 그리지 않는다 (2026-12-26 오너: 잠금 사이즈가 아직도 픽셀 단위).
+  ctx.fillStyle=`rgba(5,5,12,${0.97-0.20*(1-t)})`;ctx.fillRect(x*cw,y*ch,cw+0.5,ch+0.5);
   return true;
+}
+// 잠긴 구역(연결된 q/단계 잠금 칸)마다 대형 자물쇠 1개만 구역 가운데에 그린다.
+// 칸마다 픽셀 단위 자물쇠를 찍지 않는다 (2026-12-26 오너 피드백).
+// 단계가 풀릴수록(최소 stage가 낮을수록) 자물쇠가 옅어져 곧 열린다는 신호를 유지한다.
+function drawLockRegions(){
+  if(!g||!g.obstacles)return;
+  const cw=cellW(),ch=cellH(),cs=cellSize(),seen=new Set();
+  const isLock=i=>g.board[i]&&(g.obstacles[i]==="q"||typeof g.obstacles[i]==="number");
+  for(let i=0;i<W*H;i++){
+    if(seen.has(i)||!isLock(i))continue;
+    const stack=[i],cells=[];seen.add(i);
+    let minX=W,maxX=0,minY=H,maxY=0,minStage=5;
+    while(stack.length){
+      const j=stack.pop(),x=j%W,y=(j/W)|0;cells.push(j);
+      if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
+      const o=g.obstacles[j];if(typeof o==="number")minStage=Math.min(minStage,o);
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;
+        const k=ny*W+nx;if(!seen.has(k)&&isLock(k)){seen.add(k);stack.push(k);}
+      }
+    }
+    const bw=(maxX-minX+1)*cw,bh=(maxY-minY+1)*ch;
+    // 중심은 외접 사각형이 아니라 실제 잠금 칸 중 무게중심에 가장 가까운 칸
+    // (ㄷ자·고리형 구역에서 자물쇠가 구역 밖에 앉지 않게, Codex 검수 반영)
+    let gx=0,gy=0;cells.forEach(j=>{gx+=j%W;gy+=(j/W)|0;});gx/=cells.length;gy/=cells.length;
+    let best=cells[0],bd=1e9;cells.forEach(j=>{const dx=(j%W)-gx,dy=((j/W)|0)-gy,d=dx*dx+dy*dy;if(d<bd){bd=d;best=j;}});
+    const cx=Math.max(cs*1.6,Math.min(canvas.width-cs*1.6,((best%W)+0.5)*cw));
+    const cy=Math.max(cs*1.6,Math.min(canvas.height-cs*1.6,(((best/W)|0)+0.5)*ch));
+    // 대형: 구역 짧은 변의 62%, 최소 셀 3개, 최대 셀 7개 크기 (픽셀 단위 금지)
+    const w=Math.max(cs*3,Math.min(cs*7,Math.min(bw,bh)*0.62)),h=w*0.82;
+    const alpha=0.72+0.28*((minStage-1)/4); // 곧 열릴수록 옅게
+    ctx.save();ctx.globalAlpha=alpha;ctx.lineCap="round";
+    ctx.shadowColor="rgba(0,0,0,.65)";ctx.shadowBlur=w*0.12;ctx.shadowOffsetY=w*0.04;
+    ctx.strokeStyle="#ffd23f";ctx.lineWidth=w*0.13;
+    ctx.beginPath();ctx.arc(cx,cy-h*0.30,w*0.30,Math.PI,0);ctx.stroke(); // 고리
+    ctx.fillStyle="#ffd23f";
+    ctx.beginPath();ctx.roundRect(cx-w/2,cy-h*0.30,w,h,w*0.14);ctx.fill(); // 몸통
+    ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    ctx.fillStyle="rgba(30,41,59,.92)";
+    ctx.beginPath();ctx.arc(cx,cy+h*0.02,w*0.11,0,7);ctx.fill(); // 열쇠구멍
+    ctx.fillRect(cx-w*0.045,cy+h*0.02,w*0.09,h*0.30);
+    ctx.restore();
+  }
 }
 // 장면 표시 레이어: 로직 1칸 = 표시 2x2 서브칸. 먹는 색 판정은 로직 판 그대로.
 // 팔레트는 상한을 둔 채도/대비 보정만 한다 (일괄 강한 보정은 원작 색을 뭉갠다 — Codex 검수).
@@ -2744,6 +2776,7 @@ function drawBoard(){
   // 대신 색이 다른 경계에만 옅은 흰 선으로 픽셀 식별만 돕는다 (2026-12-23).
   if(g.display)drawSceneCellEdges();else drawColorEdges();
   drawPreviewOverlay();
+  drawLockRegions(); // 대형 자물쇠는 항상 맨 위
 }
 function clearCell(i){
   // 겹이 남았으면 얇아진 블록으로 다시 그리고, 다 사라지면 열린 길(연한 시안)이 된다
@@ -2756,7 +2789,7 @@ function clearCell(i){
     // 겹이 벗겨진 순간 테두리 반짝임 — 그림이 드러나는 느낌
     ctx.strokeStyle="rgba(255,210,63,.95)";ctx.lineWidth=Math.max(1.4,cs*0.1);
     ctx.beginPath();ctx.roundRect(x*cw+cw*0.08,y*ch+ch*0.08,cw*0.84,ch*0.84,cs*0.2);ctx.stroke();
-    if(g.display)edgesDirty=true;
+    edgesDirty=true;
     if(previewColors)previewDirty=true;
     return;
   }
@@ -2765,7 +2798,7 @@ function clearCell(i){
   ctx.strokeRect(x*cw+cw*0.14,y*ch+ch*0.14,cw*0.72,ch*0.72);
   ctx.fillStyle="rgba(160,130,80,.4)";
   ctx.beginPath();ctx.arc((x+0.5)*cw,(y+0.5)*ch,cs*0.09,0,7);ctx.fill();
-  if(g.display)edgesDirty=true;
+  edgesDirty=true;
   if(previewColors){ // 미리보기 어둠막에 밝은 구멍이 뚫리지 않게 그 칸만 다시 눌러 둔다
     ctx.fillStyle="rgba(12,14,38,.38)";ctx.fillRect(x*cw,y*ch,cw+0.5,ch+0.5);
     previewDirty=true;
@@ -3904,7 +3937,7 @@ const SoundFX=(()=>{
 })();
 function frame(ts){
   requestAnimationFrame(frame);
-  if(edgesDirty&&g&&g.display){edgesDirty=false;drawSceneCellEdges();}
+  if(edgesDirty&&g){edgesDirty=false;if(g.display)drawSceneCellEdges();drawLockRegions();}
   if(lastTs===null)lastTs=ts;
   const dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;
   if(previewColors&&previewExpiresAt&&performance.now()>previewExpiresAt)clearPreview(); // 일시정지/changed와 무관하게 만료

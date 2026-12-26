@@ -493,3 +493,7 @@ header{flex:0 0 24px}
 .box.behind .ribbonBadge{top:-2px;font-size:12px}
 .slot .ribbonBadge{top:-7px;font-size:15px;filter:drop-shadow(0 1px 1px #0004)}
 .ribbonLinks .linkHeart{font-size:14px}
+
+/* 잠금 대형 통일 (2026-12-26 오너: 잠금 사이즈가 아직도 픽셀 단위)
+   앞집 32px 유지, 뒤집도 21->25px로 키워 한눈에. 보드 잠금은 구역 대형 자물쇠 1개(game.js drawLockRegions). */
+.box.behind .lockBadge{font-size:25px;top:-2px}
