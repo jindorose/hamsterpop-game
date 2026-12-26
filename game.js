@@ -218,17 +218,17 @@ const HP2 = (() => {
   // v5.2 장면 데이터 (교체 지점): 별도 작업자의 장면 템플릿/데이터가 오면 이 표를 교체한다.
   // sky=하늘 3단 로직 색, ground=땅, prop=소품 종류. 로직 색은 기존 팔레트 안에서만 쓴다.
   const SCENE_SPECS=[
-    {sky:["P","K","O"],sun:[22,5,"Y"],clouds:[[6,4],[15,3]],mountains:"B",ground:"M",path:"E",fence:true,bush:"G",flower:"K",headphone:"R"}, // 노을 햄스터
-    {sky:["L","L","E"],sun:[23,4,"Y"],clouds:[[14,3]],ground:"E",sea:true,prop:"lighthouse",hx:18,headphone:"C"}, // 바다 등대
-    {sky:["C","L","W"],clouds:[[20,3]],ground:"W",prop:"cabin",hx:18,bush:"G",flower:"W",headphone:"R"}, // 눈밭 오두막
-    {sky:["L","L","E"],clouds:[[5,3],[22,4]],ground:"G",path:"E",prop:"tree",leaf:"K",headphone:"P"}, // 벚꽃 길
-    {sky:["E","Z","O"],sun:[5,4,"O"],ground:"O",path:"E",prop:"tree",leaf:"R",bush:"O",flower:"Y",headphone:"N"}, // 가을 단풍
-    {sky:["B","B","P"],moon:[23,4],stars:[[3,3],[8,2],[14,4],[19,2],[5,7],[25,8]],ground:"T",prop:"tent",hx:16,headphone:"Y"}, // 밤하늘 캠핑
-    {sky:["L","L","E"],sun:[13.5,3.5,"Y"],clouds:[[4,4],[23,4]],ground:"G",prop:"sunflower",headphone:"O"}, // 해바라기 들판
-    {sky:["C","C","L"],ground:"T",prop:"umbrella",headphone:"B"}, // 비 오는 날
-    {sky:["L","L","E"],clouds:[[4,10],[23,10]],rainbow:true,ground:"G",path:"E",headphone:"R"}, // 무지개 언덕
-    {sky:["B","B","C"],stars:[[3,3],[24,2],[14,3]],ground:"W",prop:"xmas",hx:17,headphone:"G"}, // 겨울 트리
-    {sky:["P","K","E"],ground:"E",path:"K",prop:"festival",crown:true,hy:14,headphone:"R"} // 모찌 축제 (100판 전용)
+    {sky:["P","K","O"],sun:[22,5,"Y"],clouds:[[6,4],[15,3]],mountains:"B",ground:"M",path:"E",fence:true,bush:"G",flower:"K"}, // 노을 햄스터
+    {sky:["L","L","E"],sun:[23,4,"Y"],clouds:[[14,3]],ground:"E",sea:true,prop:"lighthouse",hx:18}, // 바다 등대
+    {sky:["C","L","W"],clouds:[[20,3]],ground:"W",prop:"cabin",hx:18,bush:"G",flower:"W"}, // 눈밭 오두막
+    {sky:["L","L","E"],clouds:[[5,3],[22,4]],ground:"G",path:"E",prop:"tree",leaf:"K"}, // 벚꽃 길
+    {sky:["E","Z","O"],sun:[5,4,"O"],ground:"O",path:"E",prop:"tree",leaf:"R",bush:"O",flower:"Y"}, // 가을 단풍
+    {sky:["B","B","P"],moon:[23,4],stars:[[3,3],[8,2],[14,4],[19,2],[5,7],[25,8]],ground:"T",prop:"tent",hx:16}, // 밤하늘 캠핑
+    {sky:["L","L","E"],sun:[13.5,3.5,"Y"],clouds:[[4,4],[23,4]],ground:"G",prop:"sunflower"}, // 해바라기 들판
+    {sky:["C","C","L"],ground:"T",prop:"umbrella"}, // 비 오는 날
+    {sky:["L","L","E"],clouds:[[4,10],[23,10]],rainbow:true,ground:"G",path:"E"}, // 무지개 언덕
+    {sky:["B","B","C"],stars:[[3,3],[24,2],[14,3]],ground:"W",prop:"xmas",hx:17}, // 겨울 트리
+    {sky:["P","K","E"],ground:"E",path:"K",prop:"festival",crown:true,hy:14} // 모찌 축제 (100판 전용)
   ];
 /* 장면 데이터 구간별 지연 로딩 (PWA, 2026-12-24).
      scene_0/25/50/75.js 청크(25판씩)를 필요할 때 불러 SCENE_DATA에 등록한다.
@@ -462,7 +462,7 @@ const HP2 = (() => {
       if(SC.prop==="festival"){line(0,2,13.5,5,0,"N");line(27,2,13.5,5,0,"N");
         [[3,3,"R"],[7,4,"Y"],[11,4.6,"C"],[16,4.6,"G"],[20,4,"P"],[24,3,"O"]].forEach(([x,y,c])=>heart(x,y+1,1.1,c));
         [[2,8],[25,8],[5,12],[22,12]].forEach(([x,y],i)=>heart(x,y,1.2,["K","Y","C","O"][i]));}
-      // 주인공 햄스터 (흰 햄스터 + 헤드폰)
+      // 주인공 햄스터 (흰 햄스터)
       const hx=SC.hx||13.5, hy=SC.hy||14.5;
       ellipse(hx-4.4,hy-5.6,2.1,2,"W"); ellipse(hx+4.4,hy-5.6,2.1,2,"W");
       ellipse(hx-4.4,hy-5.6,1.1,1,"K"); ellipse(hx+4.4,hy-5.6,1.1,1,"K");
@@ -471,7 +471,6 @@ const HP2 = (() => {
       ellipse(hx-2.2,hy-0.8,0.8,1.05,"D"); ellipse(hx+2.2,hy-0.8,0.8,1.05,"D");
       ellipse(hx-4,hy+1.1,1.4,0.9,"K"); ellipse(hx+4,hy+1.1,1.4,0.9,"K");
       heart(hx,hy+0.6,1,"R");
-      ellipse(hx-6.1,hy-1,1.2,1.7,SC.headphone||"R"); ellipse(hx+6.1,hy-1,1.2,1.7,SC.headphone||"R");
       if(SC.crown){rect(hx-2.4,hy-7.6,hx+2.4,hy-6.4,"Y");heart(hx,hy-8.2,1.1,"Y");}
     }else{ // 케이크 (kind 5)
       rect(4,15,23,20,"N"); rect(4,15,23,16,"W");
@@ -2228,7 +2227,7 @@ function setup(){
 function setupNow(){
   clearPreview(); // 판 전환 시 미리보기 잔류 금지
   g=dailyDate?HP2.makeDaily(dailyDate):HP2.make(level); W=HP2.W;H=HP2.H;
-  applySceneColors(); // 장면 판 집·헤드폰 색을 로직 팔레트 색으로 (표시/로직 불일치 수정)
+  applySceneColors(); // 장면 판 집 색을 로직 팔레트 색으로 (표시/로직 불일치 수정)
   // v4.1: 울타리가 있는 모드에서는 보드 바깥 여백을 확보해 끝 픽셀을 가리지 않는다
   $("boardWrap").classList.toggle("fenceSides",g.mode!=="open");
   $("boardWrap").classList.toggle("fenceTop",g.mode==="bottom");
@@ -2280,13 +2279,10 @@ function hamSVG(color,cap,load,front,facing){
   const w=52*grow,h=34*grow,x=(56-w)/2,y=38-h;
   facing=facing<0?-1:1; // 캐릭터만 반전, 볼 개수 숫자는 항상 정방향
   const flip=(!front&&false)?` transform="translate(56 0) scale(-1 1)"`:"";
-  const ears=front?[[14.3,9.8],[41.7,9.8]]:[[23.3,10.6]];
-  const band=front?`M14.3 9.8 Q28 -6 41.7 9.8`:`M23.3 10.6 Q29.3 -3 34.3 6.5`;
-  const cups=ears.map(([ex,ey])=>`<ellipse cx="${ex}" cy="${ey}" rx="4.1" ry="5" fill="${c}" stroke="#fff" stroke-width="1.3"/><ellipse cx="${ex}" cy="${ey}" rx="2.1" ry="2.9" fill="#000" opacity=".28"/>`).join("");
   return `<svg viewBox="0 0 56 40"><ellipse cx="28" cy="37" rx="17" ry="2.6" fill="#000" opacity=".16"/><g class="runnerFacing" transform="translate(28 0) scale(${facing} 1) translate(-28 0)"><g class="charWobble">`
-    +`<path d="${band}" fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"/><path d="${band}" fill="none" stroke="${c}" stroke-width="3.1" stroke-linecap="round"/>`
     +`<g${flip}><image href="${img}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"/></g>`
-    +cups+`</g></g>`
+    +`</g></g>`
+    +`<g><circle cx="50" cy="32" r="5" fill="${c}" stroke="#fff" stroke-width="1.6"/><text x="50" y="35.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff" font-family="sans-serif">${SYMBOLS[color]||""}</text></g>`
     +(load>0?`<g><rect x="12" y="0.5" width="32" height="11.5" rx="5.75" fill="#fff8e7" stroke="#a9714b" stroke-width="1.2"/><text x="28" y="9.3" text-anchor="middle" font-size="8.6" font-weight="900" fill="#5a3423" font-family="sans-serif">🐹${load}/${cap}</text></g>`:"")
     +`</svg>`;
 }
@@ -2304,25 +2300,8 @@ function houseSVG(color,n,symbol,cap,compact){
       ?`<g><rect x="22" y="64" width="56" height="23" rx="11.5" fill="#fff8e7" stroke="#a9714b" stroke-width="2.4"/><text x="50" y="81.5" text-anchor="middle" font-size="19" font-weight="900" fill="#5a3423" font-family="sans-serif">${n}</text></g></svg>`
       :`<g><rect x="1" y="65" width="98" height="22" rx="11" fill="#fff8e7" stroke="#a9714b" stroke-width="2.2"/><text x="29" y="81.5" text-anchor="middle" font-size="17" font-weight="900" fill="#5a3423" font-family="sans-serif">${n}</text><line x1="50" y1="69" x2="50" y2="83" stroke="#d9b98a" stroke-width="2"/><text x="74" y="80.5" text-anchor="middle" font-size="13" font-weight="900" fill="#5a3423" font-family="sans-serif">🐹${cap||10}</text></g></svg>`);
 }
-// 모찌 기본형 헤드폰 (2026-12-26 오너 피드백 "이어폰 못생겼어" 재디자인):
-// 베이지 패딩 밴드가 머리 곡선을 따라 아치로 지나가고, 둥글고 통통한 베이지
-// 컵이 귀 위치(머리 위쪽 양옆)에 앉는다. 컵 안쪽은 연핑크 쿠션, 색 구분은
-// 링·기호 배지가 맡고 컵 바깥 작은 색 점만 액센트. 동굴/대기칸 공통 사용.
-function headphoneSVG(c,lx,ly,rx,ry,peakY,sc){
-  const mx=(lx+rx)/2,band=`M${lx} ${ly} Q${mx} ${peakY} ${rx} ${ry}`;
-  const cup=(cx,cy,dir)=>
-    `<ellipse cx="${cx}" cy="${cy}" rx="${6.4*sc}" ry="${7.6*sc}" fill="#e8c39a" stroke="#a97c50" stroke-width="${1.3*sc}"/>`
-    +`<ellipse cx="${cx-dir*1.6*sc}" cy="${cy}" rx="${2.8*sc}" ry="${4.2*sc}" fill="#f9e2d8"/>`
-    +`<ellipse cx="${cx-dir*2*sc}" cy="${cy}" rx="${1.6*sc}" ry="${2.8*sc}" fill="#f0c4c8" opacity=".75"/>`
-    +`<ellipse cx="${cx+dir*2.6*sc}" cy="${cy-3.8*sc}" rx="${1.5*sc}" ry="${2.3*sc}" fill="#fff" opacity=".55" transform="rotate(${dir*18} ${cx+dir*2.6*sc} ${cy-3.8*sc})"/>`
-    +`<circle cx="${cx+dir*4.9*sc}" cy="${cy+2.6*sc}" r="${2.1*sc}" fill="${c}" stroke="#fff" stroke-width="${1*sc}"/>`;
-  return `<path d="${band}" fill="none" stroke="#a97c50" stroke-width="${5.4*sc}" stroke-linecap="round"/>`
-    +`<path d="${band}" fill="none" stroke="#e8c39a" stroke-width="${4*sc}" stroke-linecap="round"/>`
-    +`<path d="${band}" fill="none" stroke="#f9e7cb" stroke-width="${1.3*sc}" stroke-linecap="round"/>`
-    +cup(lx,ly,-1)+cup(rx,ry,1);
-}
 // 땅굴 구멍 표시 (2026-12-23 사용자 아이디어: 집 모양 말고 구멍 안에 햄스터).
-// 색 구분은 구멍 테두리 링 색 + 기호 배지(+헤드폰 컵 색 점), 숫자(몫/용량)는
+// 색 구분은 구멍 테두리 링 색 + 기호 배지, 숫자(몫/용량)는
 // 구멍 아래 배지. 대기칸(slot)은 아래 얼굴 클로즈업으로 구분한다.
 function burrowSVG(color,n,symbol,cap,compact){
   const c=COLORS[color],clipId="burrowClip"+color+(compact?"c":"f");
@@ -2333,14 +2312,13 @@ function burrowSVG(color,n,symbol,cap,compact){
     +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="53" rx="32" ry="22"/></clipPath></defs>`
     +`<g clip-path="url(#${clipId})"><image href="${SPRITES.house}" x="26" y="18" width="48" height="54" preserveAspectRatio="xMidYMax meet"/></g>`
     +`<ellipse cx="50" cy="53" rx="34" ry="24" fill="none" stroke="${c}" stroke-width="4.5"/>`
-    +headphoneSVG(c,32,31,68,31,12,1)
     +`<g><circle cx="15" cy="28" r="10" fill="#fff"/><text x="15" y="33.5" text-anchor="middle" font-size="13" font-weight="900" fill="${c}" font-family="sans-serif">${symbol||""}</text></g>`
     +(compact
       ?`<g><rect x="24" y="65" width="52" height="21" rx="10.5" fill="${c}"/><text x="50" y="80.5" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" font-family="sans-serif">${n}</text></g></svg>`
       :`<g><rect x="2" y="66" width="96" height="20" rx="10" fill="#fffaf0"/><path d="M12 66 h36 v20 h-36 a10 10 0 0 1 -10 -10 a10 10 0 0 1 10 -10z" fill="${c}"/><text x="25" y="81" text-anchor="middle" font-size="16" font-weight="900" fill="#fff" font-family="sans-serif">${n}</text><text x="73" y="80" text-anchor="middle" font-size="12" font-weight="800" fill="#6b4a2f" font-family="sans-serif">볼 ${cap||10}</text></g></svg>`);
 }
 // 대기판 얼굴 클로즈업 (2026-12-23 사용자 제안: 하우스 모양 말고 클로즈된 얼굴).
-// 빈 칸은 연한 구멍 틀 + ＋, 출동한 칸은 헤드폰 색 링 안 햄스터 얼굴을 크게.
+// 빈 칸은 연한 구멍 틀 + ＋, 출동한 칸은 색 링 안 햄스터 얼굴을 크게.
 // 볼주머니가 가득 찬 러너가 있으면 볼빵빵 정면 스프라이트로 바뀐다.
 function slotFaceSVG(color,n,symbol,cap,cheekFull){
   const c=COLORS[color],clipId="slotFaceClip"+color+(cheekFull?"f":"n");
@@ -2350,7 +2328,6 @@ function slotFaceSVG(color,n,symbol,cap,cheekFull){
     +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="36" rx="36" ry="29"/></clipPath></defs>`
     +`<g clip-path="url(#${clipId})"><image href="${img}" x="8" y="-20" width="84" height="94" preserveAspectRatio="xMidYMid slice"/></g>`
     +`<ellipse cx="50" cy="36" rx="40" ry="33" fill="none" stroke="${c}" stroke-width="6"/>`
-    +headphoneSVG(c,18.5,13,81.5,13,-7,1.15)
     +`<g><circle cx="12" cy="42" r="11" fill="#fff" stroke="${c}" stroke-width="2.4"/><text x="12" y="48" text-anchor="middle" font-size="15" font-weight="900" fill="${c}" font-family="sans-serif">${symbol||""}</text></g>`
     +(cheekFull?`<g><rect x="31" y="1" width="38" height="15" rx="7.5" fill="#ff8fb3" stroke="#fff" stroke-width="2"/><text x="50" y="12.5" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fff" font-family="sans-serif">볼빵빵</text></g>`:"")
     +`<g><rect x="1" y="59" width="98" height="24" rx="12" fill="#fff8e7" stroke="#d9b98a" stroke-width="1.6"/><path d="M13 59 h37 v24 h-37 a12 12 0 0 1 -12 -12 a12 12 0 0 1 12 -12z" fill="${c}"/><text x="26" y="77.5" text-anchor="middle" font-size="20" font-weight="900" fill="#fff" font-family="sans-serif">${n}</text><text x="74" y="76.5" text-anchor="middle" font-size="15" font-weight="900" fill="#5a3423" font-family="sans-serif">🐹${cap||10}</text></g></svg>`;
@@ -2363,16 +2340,17 @@ function emptySlotSVG(){
     +`<text x="50" y="58" text-anchor="middle" font-size="34" font-weight="900" fill="#ffffffdd" font-family="sans-serif">＋</text></svg>`;
 }
 
-// 뒤집 전용 동굴 띠 (2026-12-24): 전체 동굴 그림을 잘라 쓰면 조잡해 보여서,
-// 작은 띠 안에 얼굴이 빼꼼 보이는 전용 그림으로 그린다.
+// 뒤집 전용 동굴 띠: 앞 햄스터처럼 얼굴 클로즈업 (2026-12-26 오너 지시
+// "뒤에 애들도 앞에 애들처럼 귀엽게 클로즈업"). 겹침으로 위쪽만 보여도
+// 귀·눈이 크게 읽히게 얼굴을 띠 가득 키우고, 색은 링+기호 배지로 구분.
 function behindBurrowSVG(color,symbol){
   const c=COLORS[color],clipId="behindClip"+color;
   return `<svg viewBox="0 0 100 34" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
-    +`<ellipse cx="50" cy="31" rx="33" ry="16" fill="#2e1c10"/>`
-    +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="31" rx="31" ry="14.5"/></clipPath></defs>`
-    +`<g clip-path="url(#${clipId})"><image href="${SPRITES.house}" x="34" y="-4" width="32" height="36" preserveAspectRatio="xMidYMin meet"/></g>`
-    +`<ellipse cx="50" cy="31" rx="33" ry="16" fill="none" stroke="${c}" stroke-width="3.5"/>`
-    +`<g><circle cx="14" cy="13" r="8" fill="#fff"/><text x="14" y="17.5" text-anchor="middle" font-size="10.5" font-weight="900" fill="${c}" font-family="sans-serif">${symbol||""}</text></g></svg>`;
+    +`<ellipse cx="50" cy="20" rx="42" ry="19" fill="#fff3df"/>`
+    +`<defs><clipPath id="${clipId}"><ellipse cx="50" cy="20" rx="40" ry="17"/></clipPath></defs>`
+    +`<g clip-path="url(#${clipId})"><image href="${SPRITES.house}" x="14" y="-30" width="72" height="80" preserveAspectRatio="xMidYMid slice"/></g>`
+    +`<ellipse cx="50" cy="20" rx="42" ry="19" fill="none" stroke="${c}" stroke-width="4"/>`
+    +`<g><circle cx="13" cy="12" r="8.5" fill="#fff" stroke="${c}" stroke-width="2"/><text x="13" y="16.5" text-anchor="middle" font-size="11" font-weight="900" fill="${c}" font-family="sans-serif">${symbol||""}</text></g></svg>`;
 }
 function behindMysterySVG(){
   return `<svg viewBox="0 0 100 34" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`
@@ -2585,7 +2563,7 @@ function drawObstacleCell(x,y){
 // 표시 40색을 그대로 그리면 로직 색과 hue가 60도 이상 다른 서브칸이 61판 기준 7%,
 // 집 색(고정 COLORS 문자) 기준으로는 20도 이상 다른 서브칸이 48.7%였다.
 // 그래서 (1) 서브칸 hue를 로직 색 hue ±25도 안으로 구속하고 명도/채도만 살리며,
-// (2) 장면 판에서는 집·헤드폰 색 자체를 로직 팔레트 색으로 맞춘다 (applySceneColors).
+// (2) 장면 판에서는 집 색 자체를 로직 팔레트 색으로 맞춘다 (applySceneColors).
 // 미리보기 하이라이트만으로는 상시 화면에서 다른 색으로 보이는 픽셀이 그대로 남는다.
 const displayPalCache=new WeakMap();
 function enhancedPalette(d){
@@ -2666,7 +2644,7 @@ function drawDisplayCell(x,y){
     }
   }
 }
-// 장면 판에서는 집·헤드폰 색을 로직 팔레트 실제 색으로 맞춘다.
+// 장면 판에서는 집 색을 로직 팔레트 실제 색으로 맞춘다.
 // 고정 COLORS 문자로 매핑하면 슬레이트색이 진보라 집이 되는 등 집 색과 그림이 어긋난다.
 // 비장면 판으로 돌아가면 원래 색으로 복원한다. 로직(문자 판정)은 불변.
 const ORIG_COLORS={...COLORS}, ORIG_NAMES={...NAMES};
@@ -3210,21 +3188,20 @@ function finishCheck(){
    대기 5칸은 만들지 않고, 동시 5마리 상한에 포함되며, 같은 색 1개씩
    기존 운반 속도(cheekSpeed)·애니메이션 그대로 움직인다. */
 let specialBusy=false,specialStuckSince=0,specialRecommend=false,specialRouletteTimer=null,lastSpecialCheck=0;
-// 모찌 기본형 얼굴: 흰색 날씬 + 베이지 헤드폰(귀 위치 머리 위) + 금빛 링·반짝이
+// 모찌 기본형 얼굴: 흰색 날씬 + 금빛 링·반짝이 (헤드셋 없음, 2026-12-26 오너 지시)
 function mochiFaceSVG(){
   return `<svg viewBox="0 0 100 84" aria-hidden="true">`
     +`<ellipse cx="50" cy="38" rx="41" ry="34" fill="#fff7d6"/>`
     +`<defs><clipPath id="mochiFaceClip"><ellipse cx="50" cy="38" rx="37" ry="30"/></clipPath></defs>`
     +`<g clip-path="url(#mochiFaceClip)"><image href="${SPRITES.house}" x="8" y="-18" width="84" height="94" preserveAspectRatio="xMidYMid slice"/></g>`
     +`<ellipse cx="50" cy="38" rx="41" ry="34" fill="none" stroke="#f0b429" stroke-width="5"/>`
-    +headphoneSVG("#f0b429",18.5,15,81.5,15,-5,1.15)
     +`<text x="8" y="18" font-size="15" fill="#f0b429" font-weight="900">✦</text>`
     +`<text x="84" y="30" font-size="12" fill="#f0b429" font-weight="900">✦</text>`
     +`<g><rect x="24" y="62" width="52" height="19" rx="9.5" fill="#fff8e7" stroke="#f0b429" stroke-width="2"/>`
     +`<text x="50" y="76" text-anchor="middle" font-size="12.5" font-weight="900" fill="#8a5a00" font-family="sans-serif">특별 모찌</text></g></svg>`;
 }
 // 특별 러너: 기존 달리기/볼빵빵 애니메이션 위에 금빛 아우라·반짝이 레이어만 얹는다.
-// 헤드폰은 베이지 기본형, 먹이 색은 컵 색 점+배지로 구분한다.
+// 먹이 색은 기호 배지로 구분한다.
 function specialHamSVG(color,cap,load,front,facing){
   const c=COLORS[color];cap=cap||10;load=load||0;
   const fill=Math.min(1,load/cap);
@@ -3232,13 +3209,11 @@ function specialHamSVG(color,cap,load,front,facing){
   const grow=front?1:0.92+fill*0.16;
   const w=52*grow,h=34*grow,x=(56-w)/2,y=38-h;
   facing=facing<0?-1:1;
-  const phones=front?headphoneSVG(c,14.3,9.8,41.7,9.8,-6,.72)
-    :headphoneSVG(c,19,12,36,9.5,-3,.62);
   return `<svg viewBox="0 0 56 40"><ellipse cx="28" cy="20" rx="26" ry="18" fill="#ffd23f" opacity=".28"/>`
     +`<ellipse cx="28" cy="37" rx="17" ry="2.6" fill="#000" opacity=".16"/>`
     +`<g class="runnerFacing" transform="translate(28 0) scale(${facing} 1) translate(-28 0)"><g class="charWobble">`
     +`<image href="${img}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="xMidYMax meet"/>`
-    +phones+`</g></g>`
+    +`</g></g>`
     +`<text x="1" y="10" font-size="9" fill="#f0b429" font-weight="900">✦</text>`
     +`<text x="47" y="16" font-size="8" fill="#f0b429" font-weight="900">✦</text>`
     +`<g><circle cx="50" cy="32" r="5" fill="${c}" stroke="#fff" stroke-width="1.6"/>`

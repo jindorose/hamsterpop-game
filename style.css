@@ -428,3 +428,9 @@ header{flex:0 0 24px}
 .specialSummary{font-size:14.5px;font-weight:800;line-height:1.55;color:#5a3423;margin:12px 0 4px}
 .specialWarn{font-size:13px;font-weight:900;color:#c91830;margin:4px 0 0}
 .newBadge.specialGrant{display:block;margin-top:8px;background:linear-gradient(180deg,#fff3b0,#ffd23f);color:#8a5a00;box-shadow:0 3px 10px #c9930a55}
+
+/* 뒤집 얼굴 클로즈업 (2026-12-26): 채도 죽이지 않고 앞처럼 귀엽게, 띠 높이 확대 */
+.col>.box.behind{height:36px;min-height:36px;filter:none;background:#8a5f3f}
+.col>.box.behind:nth-child(3){filter:brightness(.97)}
+.col>.box.behind:nth-child(4){filter:brightness(.94)}
+@media (max-width:380px){.col>.box.behind{height:34px;min-height:34px}}
