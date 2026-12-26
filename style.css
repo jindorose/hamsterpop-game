@@ -21,7 +21,7 @@ header h1{font-size:17px;margin:0;letter-spacing:.5px;color:#fff;text-shadow:0 2
 #fenceLeft{left:3px}#fenceRight{right:3px}
 .fence.top{left:19px;right:19px;top:3px;height:11px;background:repeating-linear-gradient(90deg,#b07a45 0 16px,#8a5a3d 16px 20px,#6e4525 20px 23px);box-shadow:inset 0 0 0 2px #5a3a1e66,0 2px 4px #0003}
 #modeLabel{text-align:center;font-size:12px;font-weight:800;color:#eaf4ff;text-shadow:0 1px 3px #0008;padding:2px}
-#itemBar{position:sticky;top:4px;z-index:8;display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:6px 0;padding:7px;background:#fffdf5e8;border-radius:16px;box-shadow:0 6px 16px #1d4e2e44,inset 0 0 0 2px #ffffff}
+#itemBar{position:sticky;top:4px;z-index:8;display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:6px 0;padding:7px;background:#fffdf5e8;border-radius:16px;box-shadow:0 6px 16px #1d4e2e44,inset 0 0 0 2px #ffffff}
 .itemBtn{border:0;border-radius:13px;padding:6px 2px 5px;min-height:60px;touch-action:manipulation;background:linear-gradient(180deg,#fff8e7,#ffe3ae);box-shadow:0 3px 0 #c99a55;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:0;font-family:inherit;color:#5a3423}
 .itemBtn .ic{font-size:22px;line-height:1.15}
 .itemBtn .nm{font-size:12.5px;font-weight:900;line-height:1.15}
@@ -406,3 +406,25 @@ header{flex:0 0 24px}
 .col>.box.behind:nth-child(4){filter:saturate(.66) brightness(.9)}
 .box .queueNum{border:0;background:#fffaf0;color:#6b4a2f;box-shadow:0 1px 3px #0003}
 .col>.box:not(.behind){filter:drop-shadow(0 3px 3px #0004)}
+
+/* ===== 특별 모찌 (2026-12-26) ===== */
+.itemBtn.special{background:linear-gradient(180deg,#fff3b0,#ffd23f);box-shadow:0 3px 0 #c9930a,inset 0 0 0 2px #fff8}
+.itemBtn.special .ic{font-size:15px;line-height:1;display:flex;align-items:center;justify-content:center;height:24px}
+.itemBtn.special .ic svg{width:34px;height:28px;display:block;overflow:visible}
+.itemBtn.special .ct{background:#8a5a00}
+.itemBtn.special.recommend{animation:specialRecommend .55s ease-in-out infinite alternate}
+@keyframes specialRecommend{from{box-shadow:0 3px 0 #c9930a,0 0 0 2px #fff8,0 0 6px #ffd23f}to{transform:translateY(-3px) scale(1.06);box-shadow:0 6px 0 #c9930a,0 0 0 3px #fff,0 0 22px #ffd23f}}
+#specialDim{position:fixed;inset:0;background:#1a1033;opacity:0;pointer-events:none;transition:opacity .35s;z-index:20}
+#specialDim.show{opacity:.38}
+.runner.specialMochi{z-index:7}
+.runner.specialMochi svg{filter:drop-shadow(0 0 7px #ffd23f) drop-shadow(0 0 15px #ffb703) drop-shadow(0 5px 5px #0009);animation:bodyBob .24s ease-in-out infinite alternate,specialAura .7s ease-in-out infinite alternate}
+@keyframes specialAura{from{filter:drop-shadow(0 0 5px #ffd23f) drop-shadow(0 5px 5px #0009)}to{filter:drop-shadow(0 0 14px #ffd23f) drop-shadow(0 0 24px #ffb703) drop-shadow(0 5px 5px #0009)}}
+.specialFace{width:132px;margin:2px auto}
+.specialFace svg{width:100%;height:auto;display:block;overflow:visible}
+.specialGrid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));max-height:42dvh;overflow:auto;padding:3px}
+.grid button.cell.specialCard{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:92px;background:#fffdf5}
+.grid button.cell.specialCard.selected{box-shadow:inset 0 0 0 3px #e01e37,0 4px 12px #e01e3733;background:#fff0f3}
+.specialDot{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:900;font-size:15px;box-shadow:inset 0 0 0 2px #fff,0 2px 5px #0003;text-shadow:0 1px 2px #0008}
+.specialSummary{font-size:14.5px;font-weight:800;line-height:1.55;color:#5a3423;margin:12px 0 4px}
+.specialWarn{font-size:13px;font-weight:900;color:#c91830;margin:4px 0 0}
+.newBadge.specialGrant{display:block;margin-top:8px;background:linear-gradient(180deg,#fff3b0,#ffd23f);color:#8a5a00;box-shadow:0 3px 10px #c9930a55}

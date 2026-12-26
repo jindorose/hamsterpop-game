@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=20261226-headphone">
+<link rel="stylesheet" href="style.css?v=20261226-special-mochi">
 </head>
 <body data-theme="meadow">
 <div id="themeDecor" aria-hidden="true"></div>
@@ -51,6 +51,7 @@
     <button class="itemBtn" id="speedBtn"><span class="ic">⏩</span><span class="nm">2배속</span><span class="ct" id="speedState">OFF</span></button>
     <button class="itemBtn" id="pickupBtn"><span class="ic">🏠</span><span class="nm">집어내기</span><span class="ct" id="pickupCount">1</span></button>
     <button class="itemBtn" id="shuffleBtn"><span class="ic">🔀</span><span class="nm">섞기</span><span class="ct" id="shuffleCount">1</span></button>
+    <button class="itemBtn special" id="specialBtn" aria-label="특별 모찌"><span class="ic" id="specialIcon">✨🐹</span><span class="nm">특별모찌</span><span class="ct" id="specialCount">0</span></button>
   </div>
   <div id="colsWrap"><div id="cols"></div><svg class="ribbonLinks" id="colLinks" aria-hidden="true"></svg></div>
   <div id="controls">
@@ -84,6 +85,7 @@
     <div class="bgmCredit">🎵 Music (CC0 1.0, via OpenGameArt.org): &quot;Banana Track&quot; by skrjablin · &quot;Happy Clappy Loop&quot; by OwlishMedia · &quot;Party Sector&quot; by Joth · &quot;Shopping Time!&quot; by SkyleTheFrench · &quot;Lasso Lady&quot; by congusbongus · &quot;Funked Up&quot;/&quot;Bossa Nova&quot; by Joth · &quot;Funky Disco Beats&quot; by Fupi · &quot;Funky House&quot; by Of Far Different Nature · &quot;Taking you to the Circus&quot; by Pro Sensory · &quot;Happy Ukelele Island Surfing&quot; by Tarush Singhal · &quot;Apple Cider&quot; by Zane Little Music</div>
   </div>
 </div>
+<div id="specialDim" aria-hidden="true"></div>
 <div id="loading" role="status" aria-live="polite"><div id="loadingCard"><div class="ham">🐹</div><div class="t">판 만드는 중…</div><div class="s">클리어할 수 있는 판인지 확인하고 있어요</div></div></div>
 <div id="overlay" role="dialog" aria-modal="true"><div id="overlayCard"></div></div>
 <div id="tutorial" role="dialog" aria-modal="true" aria-label="게임 방법 안내"><div id="tutorialCard">
@@ -142,6 +144,6 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
-<script src="game.js?v=20261226-headphone" defer></script>
+<script src="game.js?v=20261226-special-mochi" defer></script>
 </body>
 </html>
