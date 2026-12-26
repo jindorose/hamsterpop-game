@@ -2033,11 +2033,15 @@ function guideReady(){return !bonusMode||(benefitOn("guide")&&streakBlocks>=guid
 let streakBlocks=0,bonusMode=true;
 try{bonusMode=localStorage.getItem("hpDemoBonusMode")!=="test";}catch(e){}
 function benefitOn(key){if(!bonusMode)return true;const t=STREAK_TIERS.find(x=>x.key===key);return !!t&&streakBlocks>=tierAt(t);}
+/* 마스터(테스트) 모드: 특별 모찌 잠금해제 — 보유 수와 무관하게 무제한 사용, 차감 없음.
+   보너스 모드에서는 기존 25판 지급·보유 차감 규칙 그대로. */
+function specialMochiUnlimited(){return !bonusMode;}
+function specialMochiAvailable(){return specialMochiUnlimited()||(save.specialMochi||0)>0;}
 function drawStreak(){
   const el=$("streakText"),btn=$("bonusModeBtn");if(!el)return;
   if(btn){btn.textContent=bonusMode?"🎁 보너스 모드":"🧪 테스트 전부 켜기";btn.setAttribute("aria-pressed",bonusMode?"false":"true");
     btn.setAttribute("aria-label",bonusMode?"테스트 모드 전부 켜기로 전환":"보너스 모드 단계 해금으로 전환");}
-  if(!bonusMode){el.textContent=`🧪 테스트 모드 · 전부 켜짐 · 🔥 연속 귀환 ${streakBlocks}개`;return;}
+  if(!bonusMode){el.textContent=`🧪 테스트(마스터) 모드 · 전부 켜짐 · ✨ 특별 모찌 ∞ · 🔥 연속 귀환 ${streakBlocks}개`;return;}
   const next=STREAK_TIERS.find(t=>streakBlocks<tierAt(t));
   const on=STREAK_TIERS.filter(t=>streakBlocks>=tierAt(t)).map(t=>t.label);
   const rearm=benefitOn("guide")&&streakBlocks<guideNextStreak?` · 👇 추천은 연속 ${guideNextStreak}개부터 다시`:"";
@@ -3051,10 +3055,10 @@ function drawItems(){
   if(sb){
     const ic=$("specialIcon");
     if(ic&&!ic.dataset.done){ic.dataset.done="1";ic.innerHTML=mochiFaceSVG();}
-    $("specialCount").textContent=save.specialMochi||0;
+    $("specialCount").textContent=specialMochiUnlimited()?"∞":(save.specialMochi||0);
     sb.disabled=paused||specialBusy;
-    sb.classList.toggle("recommend",!!(specialRecommend&&(save.specialMochi||0)>0));
-    sb.setAttribute("aria-label",`특별 모찌 보유 ${save.specialMochi||0}마리. 뒤 카드 한 장을 내주고 랜덤 색 먹이를 가져와요`);
+    sb.classList.toggle("recommend",!!(specialRecommend&&specialMochiAvailable()));
+    sb.setAttribute("aria-label",specialMochiUnlimited()?"특별 모찌 마스터 모드 무제한. 뒤 카드 한 장을 내주고 랜덤 색 먹이를 가져와요":`특별 모찌 보유 ${save.specialMochi||0}마리. 뒤 카드 한 장을 내주고 랜덤 색 먹이를 가져와요`);
   }
 }
 function measureRects(){
@@ -3253,7 +3257,7 @@ function recoveryOptionIds(){
   if(history.length&&!runners.some(r=>r.phase!=="wait"))ids.push("undoBtn");
   const pickable=g.slots.some(box=>box&&box.left>0&&!box.pair&&!runners.some(r=>r.slotId===box.id));
   if(!paused&&items.pickup>0&&pickable)ids.push("pickupBtn");
-  const specialActivatable=!paused&&!specialBusy&&(save.specialMochi||0)>0
+  const specialActivatable=!paused&&!specialBusy&&specialMochiAvailable()
     &&runners.length<5&&!runners.some(r=>r.special)
     &&HP2.specialMochiCandidates(g).length
     &&HP2.reachableColors(g).some(color=>{
@@ -3365,7 +3369,7 @@ function checkSpecialRecommend(){
   const now=performance.now();
   if(now-lastSpecialCheck<500)return;
   lastSpecialCheck=now;
-  if(!g||finishState==="won"||!(save.specialMochi>0)){specialStuckSince=0;
+  if(!g||finishState==="won"||!specialMochiAvailable()){specialStuckSince=0;
     if(specialRecommend){specialRecommend=false;drawItems();}return;}
   const moving=runners.some(r=>r.phase==="go"||r.phase==="back");
   const cnt=accessibleCounts();
@@ -3388,7 +3392,7 @@ function showSpecialMochi(){
   if(specialBusy)return;
   if(paused){specialNotice("✨ 일시정지 중이에요. 계속을 눌러주세요");return;}
   if(!g||finishState==="won"){specialNotice("✨ 지금은 특별 모찌를 부를 수 없어요");return;}
-  if(!(save.specialMochi>0)){
+  if(!specialMochiAvailable()){
     specialNotice("✨ 보유한 특별 모찌가 없어요");
     openOverlay(`<h2>✨ 특별 모찌</h2><p class="sub">막혔을 때 뒤 카드 한 장을 내주고<br>반짝반짝 모찌가 랜덤 색 먹이를 가져와요</p>`
       +`<div class="specialFace">${mochiFaceSVG()}</div>`
@@ -3420,7 +3424,7 @@ function showSpecialMochi(){
       +`지금 닿는 색 중 <b>랜덤 한 가지</b> 먹이를 가져와요.`;
   };
   openOverlay(`<h2>✨ 특별 모찌 부르기</h2>`
-    +`<p class="sub">보유 ${save.specialMochi}마리 · 내줄 뒤 카드 한 장을 고르세요<br>기본 선택은 가장 뒤 카드예요</p>`
+    +`<p class="sub">${specialMochiUnlimited()?"🧪 마스터 모드 · 특별 모찌 ∞ (차감 없음)":`보유 ${save.specialMochi}마리`} · 내줄 뒤 카드 한 장을 고르세요<br>기본 선택은 가장 뒤 카드예요</p>`
     +`<div class="grid specialGrid">${cands.map(cardHtml).join("")}</div>`
     +`<p class="specialSummary" id="specialSummary">${summary()}</p>`
     +`<p class="specialWarn">⚠️ 고른 카드는 영구 삭제됩니다. 되돌리기로도 복구되지 않아요.<br>꼭 필요한 카드일 수도 있어요.</p>`
@@ -3449,7 +3453,7 @@ function activateSpecialMochi(boxId){
   specialBusy=true;
   try{
     if(paused||!g||finishState==="won"){specialNotice("✨ 지금은 특별 모찌를 부를 수 없어요");return;}
-    if(!(save.specialMochi>0)){specialNotice("✨ 보유한 특별 모찌가 없어요");return;}
+    if(!specialMochiAvailable()){specialNotice("✨ 보유한 특별 모찌가 없어요");return;}
     if(runners.some(r=>r.special)){specialNotice("✨ 특별 모찌가 이미 운반 중이에요");return;}
     if(runners.length>=5){specialNotice("✨ 지금은 햄스터가 가득해요 (동시 5마리)");return;}
     const cand=HP2.specialMochiCandidates(g).find(c=>c.box.id===boxId);
@@ -3465,10 +3469,10 @@ function activateSpecialMochi(boxId){
     // 러너 생성을 차감보다 먼저 해 생성 예외 시 재고·카드가 소모되지 않게 한다
     const runner=makeRunner("special-mochi-"+Date.now(),pick.color,pick.target,"go",0,path,cap,0,1,true);
     const removed=g.cols[cand.col].splice(cand.row,1)[0];
-    save.specialMochi--;
+    if(!specialMochiUnlimited())save.specialMochi--; // 마스터 모드는 차감 없음
     if(!persist()){ // 저장 실패: 카드·재고 원상 복구, 발동 취소
       g.cols[cand.col].splice(cand.row,0,removed);
-      save.specialMochi++;runner.el.remove();
+      if(!specialMochiUnlimited())save.specialMochi++;runner.el.remove();
       specialNotice("✨ 저장에 실패해 특별 모찌를 부르지 않았어요");
       drawAll();return;
     }
@@ -4277,8 +4281,8 @@ if(window.visualViewport)visualViewport.addEventListener("resize",()=>{rectCache
 const scw=$("shortcutWrap");if(scw)scw.addEventListener("toggle",()=>{rectCache=null;resize();drawBoard();drawRibbonLinks();});
 $("bonusModeBtn").onclick=()=>{bonusMode=!bonusMode;streakBlocks=0;guideNextStreak=tierAt(STREAK_TIERS[0]);showCombo();
   try{localStorage.setItem("hpDemoBonusMode",bonusMode?"bonus":"test");}catch(e){}
-  clearPreview();drawStreak();drawCols();
-  setStatus(bonusMode?"🎁 보너스 모드: 연속 귀환이 쌓이면 추천·가능 개수·미리보기·블랙처리가 차례로 열려요":"🧪 테스트 모드: 추천·가능 개수·미리보기·블랙처리 전부 켜짐",true);};
+  clearPreview();drawStreak();drawCols();drawItems();
+  setStatus(bonusMode?"🎁 보너스 모드: 연속 귀환이 쌓이면 추천·가능 개수·미리보기·블랙처리가 차례로 열려요":"🧪 테스트(마스터) 모드: 추천·가능 개수·미리보기·블랙처리 전부 켜짐 · ✨ 특별 모찌 ∞ 잠금해제",true);};
 window.__hpLevel=()=>level;window.__hpSetup=()=>setup();
 SoundFX.init();resize();
 loadSceneChunk(Math.floor(level/25)*25).then(()=>{
