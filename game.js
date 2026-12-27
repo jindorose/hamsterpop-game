@@ -2111,11 +2111,12 @@ let recoveryCoachIds=new Set(); // 막힘 상태에서 실제로 쓸 수 있는 
 let dailyDate=null,playCounted=false; // v3.6 오늘의 판 모드(레벨 진행과 분리), 판수 통계는 첫 출동 때 1회
 let pulledFrom=-1; // v3.2 열 당김 애니메이션 시작 열
 const canvas=$("board"),ctx=canvas.getContext("2d");
-function persist(){save.highestUnlocked=Math.max(99,HP2.unlockedLevel(save),level);save.level=level;save.speed=speed;
-  try{localStorage.setItem("hpFullDemoSave",JSON.stringify(save));
+function persist(){const snap={highestUnlocked:save.highestUnlocked,level:save.level,speed:save.speed};
+  try{save.highestUnlocked=Math.max(99,HP2.unlockedLevel(save),level);save.level=level;save.speed=speed;
+    localStorage.setItem("hpFullDemoSave",JSON.stringify(save));
     try{localStorage.setItem("hpSpecialMochiBackup",JSON.stringify({count:save.specialMochi||0,milestones:save.specialMochiMilestones||0}));}
     catch(e){try{localStorage.removeItem("hpSpecialMochiBackup");}catch(e2){}} // 낡은 백업으로 소모분이 되살아나지 않게
-    return true;}catch(e){return false;}}
+    return true;}catch(e){save.highestUnlocked=snap.highestUnlocked;save.level=snap.level;save.speed=snap.speed;return false;}}
 function drawMeta(){$("collectionCount").textContent=Object.keys(save.collection).length+"/"+HP2.PICTURES.length;
   const today=HP2.dailyKey();
   $("dailyBtn").textContent=save.daily[today]&&save.daily[today].cleared?"📅 오늘의 판 ✓":"📅 오늘의 판";}
@@ -3455,9 +3456,11 @@ function activateSpecialMochi(boxId){
     const runner=makeRunner("special-mochi-"+Date.now(),pick.color,pick.target,"go",0,path,cap,0,1,true);
     const removed=g.cols[cand.col].splice(cand.row,1)[0];
     if(!specialMochiUnlimited())save.specialMochi--; // 마스터 모드는 차감 없음
-    if(!persist()){ // 저장 실패: 카드·재고 원상 복구, 발동 취소
+    let savedOk=false;try{savedOk=persist();}catch(e){savedOk=false;}
+    if(!savedOk){ // 저장 실패/예외: 카드·재고·러너 DOM 원상 복구, 발동 취소 (마스터도 카드·DOM 복구, 재고는 원래 무차감)
       g.cols[cand.col].splice(cand.row,0,removed);
-      if(!specialMochiUnlimited())save.specialMochi++;runner.el.remove();
+      if(!specialMochiUnlimited())save.specialMochi++;
+      runner.el.remove();
       specialNotice("✨ 저장에 실패해 특별 모찌를 부르지 않았어요");
       drawAll();return;
     }
@@ -3503,7 +3506,24 @@ const SoundFX=(()=>{
   let pageActive=true; // 화면을 벗어나면 false: 스케줄러 정지 + resume 금지 (게임 꺼도 음악 계속 피드백)
   let bgmResumeAt=0,bgmResumeTrack=null,bgmSuppressed=false; // 이탈 시 위치 저장+오디오 해제, 중복 인스턴스 억제
   const instanceId=Math.random().toString(36).slice(2);let bgmChannel=null;
-  let noiseBuf=null,voices=0,duckTimer=null,duckUntil=0,demoGen=0,demoTimers=[],pickupStreak=0,lastStreakAt=0,lastLaunchAt=0,lastIceAt=0,lastRevealAt=0,lastDeniedAt=0;
+  let noiseBuf=null,duckTimer=null,duckUntil=0,demoGen=0,demoTimers=[],pickupStreak=0,lastStreakAt=0,lastLaunchAt=0,lastIceAt=0,lastRevealAt=0,lastDeniedAt=0;
+  const activeVoices=new Set(); // 예약 포함 살아있는 보이스 레지스트리. voices 수는 집합 크기로만 센다(음수/중복 감소 불가)
+  function registerVoice(node,gainNode){
+    const v={node,gainNode,released:false};
+    v.release=()=>{if(v.released)return;v.released=true;activeVoices.delete(v);};
+    activeVoices.add(v);
+    node.onended=()=>v.release();
+    return v;
+  }
+  let sfxGen=0; // OFF마다 증가: setTimeout으로 미뤄둔 소리가 다시 켠 뒤 새지 않게 한다
+  function cancelAllVoices(){ // OFF 즉시: 예약된 미래 보이스까지 끊는다
+    sfxGen++;
+    [...activeVoices].forEach(v=>{
+      v.release(); // 먼저 해제 표시: 뒤늦은 onended가 다시 세지 않는다
+      try{v.gainNode.disconnect();}catch(e){}
+      try{v.node.stop();}catch(e){}
+    });
+  }
   let prefs={bgm:true,sfx:true,sfxStyle:"v3",bgmTrack:"notgangsters",bgmShuffle:false};
   try{prefs={...prefs,...JSON.parse(localStorage.getItem("hpSoundPrefs")||"{}")};}catch(e){}
   prefs.bgm=!!prefs.bgm;prefs.sfx=!!prefs.sfx;
@@ -3547,7 +3567,7 @@ const SoundFX=(()=>{
     return sfxGain;
   }
   function tone(freq,dur=.12,type="sine",vol=.16,delay=0,slideTo=null,dest=null,pan=0){
-    if(!ctx||voices>=24)return; // Codex: 보이스 예산 축소(42→24, 실기기 조정 전제)
+    if(!ctx||activeVoices.size>=24)return; // Codex: 보이스 예산 축소(42→24, 실기기 조정 전제)
     const t=ctx.currentTime+delay,o=ctx.createOscillator(),g=ctx.createGain();
     o.type=type;o.frequency.setValueAtTime(Math.max(30,freq),t);
     if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),t+dur);
@@ -3555,11 +3575,11 @@ const SoundFX=(()=>{
     g.gain.exponentialRampToValueAtTime(vol,t+.008); // 빠른 어택 = 액션감
     g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
     o.connect(g);g.connect(dest||out(pan));
-    voices++;o.onended=()=>{voices--;};
-    o.start(t);o.stop(t+dur+.03);
+    const v=registerVoice(o,g);
+    try{o.start(t);o.stop(t+dur+.03);}catch(e){v.release();}
   }
   function noiseHit(dur,vol,delay=0,type="bandpass",freq=1200,q=1,pan=0,slideFreq=null,dest=null){
-    if(!ctx||!noiseBuf||voices>=24)return;
+    if(!ctx||!noiseBuf||activeVoices.size>=24)return;
     const t=ctx.currentTime+delay,src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain();
     src.buffer=noiseBuf;src.loop=true;
     f.type=type;f.frequency.setValueAtTime(freq,t);f.Q.value=q;
@@ -3568,8 +3588,8 @@ const SoundFX=(()=>{
     g.gain.exponentialRampToValueAtTime(vol,t+.01);
     g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
     src.connect(f);f.connect(g);g.connect(dest||out(pan));
-    voices++;src.onended=()=>{voices--;};
-    src.start(t,Math.random()*.5);src.stop(t+dur+.03);
+    const v=registerVoice(src,g);
+    try{src.start(t,Math.random()*.5);src.stop(t+dur+.03);}catch(e){v.release();}
   }
   const SCALE=[0,2,4,7,9]; // 펜타토닉 — 어떻게 겹쳐도 안 부딪힌다
   const semi=n=>Math.pow(2,n/12);
@@ -3762,7 +3782,7 @@ const SoundFX=(()=>{
       [1046,1319,1568,2093,2637].forEach((f,i)=>{tone(f,.26,"sine",.15,i*.07,null,null,pan);
         instrument("bell",f,.08,pan,i*.07);});
       noiseHit(.65,.07,.02,"highpass",4600,.7,pan,9200);
-      squeak(pan,.07);setTimeout(()=>squeak(pan,.06),240);
+      squeak(pan,.07);{const g0=sfxGen;setTimeout(()=>{if(g0===sfxGen&&prefs.sfx)squeak(pan,.06);},240);}
       [523,659,784,1046].forEach((f,i)=>tone(f,.34,"triangle",.13,.38+i*.06,null,null,pan));
       if(v3)coinShower(pan,5,2093);
     }else if(name==="specialReturn"){
@@ -3942,7 +3962,7 @@ const SoundFX=(()=>{
   function toggle(kind){
     prefs[kind]=!prefs[kind];savePrefs();refresh();
     if(kind==="bgm"){if(prefs.bgm)startBgm();else stopBgm();}
-    if(kind==="sfx"&&!prefs.sfx){cancelDemo();
+    if(kind==="sfx"&&!prefs.sfx){cancelDemo();cancelAllVoices(); // 예약 보이스까지 취소: 다시 켜도 옛 소리가 새지 않는다
       if(ctx&&sfxGain){const t=ctx.currentTime;sfxGain.gain.cancelScheduledValues(t);sfxGain.gain.setTargetAtTime(0,t,0.01);}
     }
     if(kind==="sfx"&&prefs.sfx){ensure();restoreSfxGain();play("path");}
@@ -4016,7 +4036,7 @@ const SoundFX=(()=>{
     // 이벤트를 놓치는 경우(안드로이드 PWA 종료 등) 대비 감시: 숨김인데 재생 중이면 해제
     if(typeof setInterval==="function")setInterval(()=>{if(pageHidden()&&bgmAudio)suspendAudio();},1000);
   }
-  return {init,play,get prefs(){return {...prefs};},debug(){return {ctxState:ctx?ctx.state:null,bgmVolume:bgmAudio?bgmAudio.volume:null,bgmPlaying:!!(bgmAudio&&!bgmAudio.paused),bgmTrack:prefs.bgmTrack,bgmAudioTrackId,bgmLoop:bgmAudio?bgmAudio.loop:null,pageActive,voices};}};
+  return {init,play,get prefs(){return {...prefs};},debug(){return {ctxState:ctx?ctx.state:null,bgmVolume:bgmAudio?bgmAudio.volume:null,bgmPlaying:!!(bgmAudio&&!bgmAudio.paused),bgmTrack:prefs.bgmTrack,bgmAudioTrackId,bgmLoop:bgmAudio?bgmAudio.loop:null,pageActive,voices:activeVoices.size};}};
 })();
 function frame(ts){
   requestAnimationFrame(frame);
