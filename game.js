@@ -3379,7 +3379,7 @@ function mochiFaceSVG(){
     +`<text x="50" y="76" text-anchor="middle" font-size="12.5" font-weight="900" fill="#8a5a00" font-family="sans-serif">특별 모찌</text></g></svg>`;
 }
 // 특별 러너: 흰 모찌 옆모습/볼빵빵 + 무지개 동선 (2026-12-27 오너 지시).
-// 먹이 색은 기호 배지로 구분한다.
+// 먹이 색은 기호 배지로 구분한다. 개수 글씨는 발밑에 둬 돌아오는 볼빵빵 얼굴을 가리지 않는다 (2026-12-27).
 function specialHamSVG(color,cap,load,front,facing){
   const c=COLORS[color];cap=cap||10;load=load||0;
   const fill=Math.min(1,load/cap);
@@ -3399,7 +3399,7 @@ function specialHamSVG(color,cap,load,front,facing){
     +`</g></g>`
     +`<g><circle cx="50" cy="32" r="5" fill="${c}" stroke="#fff" stroke-width="1.6"/>`
     +`<text x="50" y="35.5" text-anchor="middle" font-size="7.5" font-weight="900" fill="#fff" font-family="sans-serif">${SYMBOLS[color]||""}</text></g>`
-    +(load>0?`<g><rect x="12" y="0.5" width="32" height="11.5" rx="5.75" fill="#fff8e7" stroke="#ff6b9d" stroke-width="1.4"/><text x="28" y="9.3" text-anchor="middle" font-size="8.6" font-weight="900" fill="#5a3423" font-family="sans-serif">🌈${load}/${cap}</text></g>`:"")
+    +(load>0?`<g><rect x="12" y="41" width="32" height="11.5" rx="5.75" fill="#fff8e7" stroke="#ff6b9d" stroke-width="1.4"/><text x="28" y="49.8" text-anchor="middle" font-size="8.6" font-weight="900" fill="#5a3423" font-family="sans-serif">🌈${load}/${cap}</text></g>`:"")
     +`</svg>`;
 }
 function specialNotice(t){
