@@ -3601,12 +3601,26 @@ const SoundFX=(()=>{
   const instanceId=Math.random().toString(36).slice(2);let bgmChannel=null;
   let noiseBuf=null,duckTimer=null,duckUntil=0,demoGen=0,demoTimers=[],pickupStreak=0,lastStreakAt=0,lastLaunchAt=0,lastIceAt=0,lastRevealAt=0,lastDeniedAt=0;
   const activeVoices=new Set(); // 예약 포함 살아있는 보이스 레지스트리. voices 수는 집합 크기로만 센다(음수/중복 감소 불가)
-  function registerVoice(node,gainNode){
-    const v={node,gainNode,released:false};
+  function registerVoice(node,gainNode,extraNodes){
+    const v={node,gainNode,extraNodes:extraNodes||[],released:false};
     v.release=()=>{if(v.released)return;v.released=true;activeVoices.delete(v);};
     activeVoices.add(v);
     node.onended=()=>v.release();
     return v;
+  }
+  function failVoice(v){ // start/예약 stop 실패 공통 정리: 소리 경로 분리 + 즉시 stop 재시도 + 해제
+    try{v.gainNode.disconnect();}catch(e){}
+    v.extraNodes.forEach(n=>{try{n.disconnect();}catch(e){}});
+    try{v.node.disconnect();}catch(e){}
+    try{v.node.stop();}catch(e){}
+    v.release();
+  }
+  function startVoice(v,t,stopAt,offset){ // start와 예약 stop 분리: 한쪽 실패가 다른 쪽 정리를 막지 않는다
+    try{if(offset===undefined)v.node.start(t);else v.node.start(t,offset);}
+    catch(e){failVoice(v);return false;}
+    try{v.node.stop(stopAt);}
+    catch(e){failVoice(v);return false;}
+    return true;
   }
   let sfxGen=0; // OFF마다 증가: setTimeout으로 미뤄둔 소리가 다시 켠 뒤 새지 않게 한다
   function cancelAllVoices(){ // OFF 즉시: 예약된 미래 보이스까지 끊는다
@@ -3614,6 +3628,8 @@ const SoundFX=(()=>{
     [...activeVoices].forEach(v=>{
       v.release(); // 먼저 해제 표시: 뒤늦은 onended가 다시 세지 않는다
       try{v.gainNode.disconnect();}catch(e){}
+      (v.extraNodes||[]).forEach(n=>{try{n.disconnect();}catch(e){}});
+      try{v.node.disconnect();}catch(e){}
       try{v.node.stop();}catch(e){}
     });
   }
@@ -3669,7 +3685,7 @@ const SoundFX=(()=>{
     g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
     o.connect(g);g.connect(dest||out(pan));
     const v=registerVoice(o,g);
-    try{o.start(t);o.stop(t+dur+.03);}catch(e){v.release();}
+    startVoice(v,t,t+dur+.03);
   }
   function noiseHit(dur,vol,delay=0,type="bandpass",freq=1200,q=1,pan=0,slideFreq=null,dest=null){
     if(!ctx||!noiseBuf||activeVoices.size>=24)return;
@@ -3681,8 +3697,8 @@ const SoundFX=(()=>{
     g.gain.exponentialRampToValueAtTime(vol,t+.01);
     g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
     src.connect(f);f.connect(g);g.connect(dest||out(pan));
-    const v=registerVoice(src,g);
-    try{src.start(t,Math.random()*.5);src.stop(t+dur+.03);}catch(e){v.release();}
+    const v=registerVoice(src,g,[f]);
+    startVoice(v,t,t+dur+.03,Math.random()*.5);
   }
   const SCALE=[0,2,4,7,9]; // 펜타토닉 — 어떻게 겹쳐도 안 부딪힌다
   const semi=n=>Math.pow(2,n/12);
