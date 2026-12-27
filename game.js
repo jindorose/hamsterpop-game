@@ -3109,16 +3109,17 @@ function rainbowTrail(x,y,dx,dy,r){
   const segLen=Math.hypot(px-r.trailX,py-r.trailY);
   if(segLen<3)return;
   if(particles.length>=110){r.trailX=px;r.trailY=py;return;}
-  r.rainbowHue=((r.rainbowHue||0)+14)%360;
+  r.rainbowHue=((r.rainbowHue||0)+6)%360;
   const h=r.rainbowHue,ang=Math.atan2(py-r.trailY,px-r.trailX);
   const el=document.createElement("div");el.className="ambientLine";
   el.style.left=r.trailX+"px";el.style.top=r.trailY+"px";
-  el.style.width=(segLen+12)+"px";
+  el.style.width=(segLen+6)+"px";
   el.style.transform=`rotate(${ang}rad)`;
+  // 흰 코어(명도 84%)+screen 블렌딩은 구간이 겹치며 색이 날아가 흰 줄로 보였다
+  // (2026-12-27 오너 피드백). 코어까지 채도 높은 무지개색으로, 블렌딩 없이 남긴다.
   el.style.background=
-    `linear-gradient(180deg,transparent 0%,hsla(${h},95%,62%,.45) 28%,hsla(${(h+40)%360},100%,84%,.95) 50%,hsla(${(h+80)%360},95%,62%,.45) 72%,transparent 100%),`
-    +`linear-gradient(90deg,hsl(${h} 95% 60%),hsl(${(h+70)%360} 95% 60%))`;
-  el.style.boxShadow=`0 0 14px 3px hsla(${h},95%,65%,.55),0 0 30px 8px hsla(${(h+60)%360},95%,65%,.28)`;
+    `linear-gradient(180deg,transparent 0%,hsla(${h},100%,55%,.55) 25%,hsl(${(h+25)%360} 100% 52%) 50%,hsla(${(h+50)%360},100%,55%,.55) 75%,transparent 100%)`;
+  el.style.boxShadow=`0 0 12px 2px hsla(${h},100%,55%,.45)`;
   $("fx").appendChild(el);
   particles.push({el,x:r.trailX,y:r.trailY,vx:0,vy:0,life:2,grav:0,fade:2,line:true});
   r.trailX=px;r.trailY=py;
