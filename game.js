@@ -1914,6 +1914,70 @@ const HP2 = (() => {
     if(!cands||!cands.length)return null;
     return [...cands].sort((a,b)=>b.row-a.row||b.col-a.col)[0]; // 가장 뒤 카드
   }
+  // ===== 특별 모찌 카드 삭제 정산 (2026-12-27 레벨81 98%·남은25 오류 수정) =====
+  // 카드를 삭제만 하면 그 카드 몫(n개)만큼 같은 색 블록이 고아가 되고,
+  // 모찌가 다른 색을 먹으면 먹은 색 집 몫까지 어긋나 끝에서 막힌다.
+  // 그래서 삭제한 카드 몫은 같은 색 다른 카드/대기 집으로 옮기고,
+  // 모찌가 실제로 먹은 만큼은 먹은 색 수요에서 차감해 색별 총량을 맞춘다.
+  function specialDemandSources(state,color,excludeId){
+    const out=[];
+    (state.cols||[]).forEach((col,ci)=>(col||[]).forEach((box,row)=>{
+      if(box&&box.c===color&&box.id!==excludeId&&box.n>0)
+        out.push({kind:"col",col:ci,row,box,amount:box.n});
+    }));
+    (state.slots||[]).forEach((box,si)=>{
+      if(box&&box.c===color&&box.id!==excludeId&&box.left>0)
+        out.push({kind:"slot",slot:si,row:-1,box,amount:box.left});
+    });
+    return out;
+  }
+  function specialSourceRank(s){
+    // 뒤 카드(짝꿍 아님·잠금 아님·미스터리 아님) → 앞 카드 → 대기 집 → 짝꿍 순
+    let rank=s.kind==="slot"?4:(s.row>=1?0:1);
+    if(s.box.lockUntil!==undefined)rank+=2;
+    if(s.box.mystery)rank+=1;
+    if(s.box.pair)rank+=5;
+    return rank;
+  }
+  function specialSacrificeEligible(state,cand){
+    return !!(cand&&cand.box&&specialDemandSources(state,cand.box.c,cand.box.id).length);
+  }
+  function transferSpecialSacrifice(state,removed){
+    if(!removed)return null;
+    const target=specialDemandSources(state,removed.c,removed.id)
+      .sort((a,b)=>specialSourceRank(a)-specialSourceRank(b)||b.row-a.row||b.col-a.col)[0];
+    if(!target)return null;
+    if(target.kind==="slot")target.box.left+=removed.n;else target.box.n+=removed.n;
+    return target;
+  }
+  function reduceSpecialColorDemand(state,color,amount){
+    let remaining=Math.max(0,amount|0);
+    const total=remaining;
+    while(remaining>0){
+      const src=specialDemandSources(state,color,null)
+        .sort((a,b)=>((b.amount>remaining)-(a.amount>remaining))
+          ||specialSourceRank(a)-specialSourceRank(b)||b.row-a.row||b.col-a.col)[0];
+      if(!src)break;
+      const take=Math.min(remaining,src.amount);
+      if(src.kind==="slot"){src.box.left-=take; // 0이 돼도 러너 정리 전까지 슬롯 유지
+        if(src.box.left<=0&&src.box.pair){
+          const partner=[...(state.cols||[]).flat(),...(state.slots||[])].find(b=>b&&b.id===src.box.partner);
+          if(partner){delete partner.pair;delete partner.partner;}
+        }}
+      else{
+        src.box.n-=take;
+        if(src.box.n<=0){
+          if(src.box.pair){ // 짝꿍 한쪽이 사라지면 남은 쪽은 일반 카드로 전환 (출동 불가 방지)
+            const partner=[...(state.cols||[]).flat(),...(state.slots||[])].find(b=>b&&b.id===src.box.partner);
+            if(partner){delete partner.pair;delete partner.partner;}
+          }
+          state.cols[src.col].splice(src.row,1);collapseCol(state,src.col);
+        }
+      }
+      remaining-=take;
+    }
+    return total-remaining;
+  }
   function reachableColors(state){
     const acc=accessible(state.board,state.mode,state.obstacles),set=new Set();
     acc.forEach(i=>{if(state.board[i])set.add(state.board[i]);});
@@ -1938,7 +2002,7 @@ const HP2 = (() => {
     }
     return {save:s,granted,capped,earned};
   }
-  return {get W(){return W;},get H(){return H;},COLORS,NAMES,SYMBOLS,PICTURES,THEMES,ACCESSORIES,defaultSave,sanitizeSave,recordClear,specialMochiCapRange,rollSpecialMochiCap,specialMochiCandidates,defaultSpecialCandidate,reachableColors,rollSpecialMochiColor,grantSpecialMochi,SPECIAL_MOCHI_MAX,unlockedLevel,unlockedAccessories,dailyKey,makeDaily,recordDailyClear,bumpStat,paint,pictureForLevel,pictureIndex,themeForLevel,cycleLevel,tierForLevel,modeForLevel,outsidePassable,accessible,reachableEmpty,findPath,findPathBetween,findPathToHole,cheekSpeed,cheekScale,cheekSize,pickSafeCell,make,makeOnce,PROVEN_SEEDS,DIFF_WINDOWS,diffWindowFor,clearVerified,dispatchSim,settle,status,pickup,shuffleFronts,clearBySolution,clearConcurrent,clearWave,clearGreedy,clearRealPlay,randomWinRate,policyWinRate,collapseCol,chooseHint,dispatchableFronts,pathOpenedCandidates,isLocked,remainingBlocks,obstaclePlan,placeObstacles,onCellCleared,refreshQuestion,applyLockVerified,sceneData,sceneThumb,holeCols,loadSceneChunk,sceneChunkReady};
+  return {get W(){return W;},get H(){return H;},COLORS,NAMES,SYMBOLS,PICTURES,THEMES,ACCESSORIES,defaultSave,sanitizeSave,recordClear,specialMochiCapRange,rollSpecialMochiCap,specialMochiCandidates,defaultSpecialCandidate,specialDemandSources,specialSacrificeEligible,transferSpecialSacrifice,reduceSpecialColorDemand,reachableColors,rollSpecialMochiColor,grantSpecialMochi,SPECIAL_MOCHI_MAX,unlockedLevel,unlockedAccessories,dailyKey,makeDaily,recordDailyClear,bumpStat,paint,pictureForLevel,pictureIndex,themeForLevel,cycleLevel,tierForLevel,modeForLevel,outsidePassable,accessible,reachableEmpty,findPath,findPathBetween,findPathToHole,cheekSpeed,cheekScale,cheekSize,pickSafeCell,make,makeOnce,PROVEN_SEEDS,DIFF_WINDOWS,diffWindowFor,clearVerified,dispatchSim,settle,status,pickup,shuffleFronts,clearBySolution,clearConcurrent,clearWave,clearGreedy,clearRealPlay,randomWinRate,policyWinRate,collapseCol,chooseHint,dispatchableFronts,pathOpenedCandidates,isLocked,remainingBlocks,obstaclePlan,placeObstacles,onCellCleared,refreshQuestion,applyLockVerified,sceneData,sceneThumb,holeCols,loadSceneChunk,sceneChunkReady};
 })();
 if(typeof module!=="undefined")module.exports=HP2;
 
@@ -3291,7 +3355,7 @@ function recoveryOptionIds(){
   if(!paused&&items.pickup>0&&pickable)ids.push("pickupBtn");
   const specialActivatable=!paused&&!specialBusy&&specialMochiAvailable()
     &&runners.length<5&&!runners.some(r=>r.special)
-    &&HP2.specialMochiCandidates(g).length
+    &&HP2.specialMochiCandidates(g).some(c=>HP2.specialSacrificeEligible(g,c))
     &&HP2.reachableColors(g).some(color=>{
       const target=HP2.pickSafeCell(g.board,g.layers,color,g.mode,reserved,null,g.obstacles);
       return target>=0&&HP2.findPath(g.board,target,g.mode);
@@ -3420,7 +3484,7 @@ function checkSpecialRecommend(){
   const reachableFront=HP2.dispatchableFronts(g).some(f=>(cnt[f.box.c]||0)>0
     ||(f.partner&&(cnt[f.partner.c]||0)>0));
   const activatable=runners.length<5&&!runners.some(r=>r.special)
-    &&HP2.specialMochiCandidates(g).length>0&&HP2.reachableColors(g).length>0;
+    &&HP2.specialMochiCandidates(g).some(c=>HP2.specialSacrificeEligible(g,c))&&HP2.reachableColors(g).length>0;
   const noAction=activatable&&!moving&&!slotCanEat&&!reachableFront&&HP2.status(g)!=="won";
   if(noAction){
     if(!specialStuckSince)specialStuckSince=now;
@@ -3441,12 +3505,15 @@ function launchSpecialMochi(){
   }
   if(runners.some(r=>r.special)){specialNotice("✨ 특별 모찌가 이미 운반 중이에요");return;}
   if(runners.length>=5){specialNotice("✨ 지금은 햄스터가 가득해요 (동시 5마리)");return;}
-  const cands=HP2.specialMochiCandidates(g);
+  const cands=HP2.specialMochiCandidates(g).filter(c=>HP2.specialSacrificeEligible(g,c));
   if(!cands.length){specialNotice("✨ 내줄 뒤 카드가 없어요");return;}
   if(!HP2.reachableColors(g).length){specialNotice("✨ 지금 닿을 수 있는 먹이가 없어요");return;}
   // 팝업·카드 선택 없이 클릭 즉시 발동: 희생 카드는 후보 중 랜덤 한 장
   // (2026-12-27 오너 지시: 팝업이 올라오면 흐름이 끊긴다)
-  const cand=cands[Math.floor(Math.random()*cands.length)];
+  // 삭제가 눈에 보이게 화면에 보이는 뒤 카드(앞 4장 안)를 먼저 고른다.
+  const visible=cands.filter(c=>c.row<=3);
+  const pool=visible.length?visible:cands;
+  const cand=pool[Math.floor(Math.random()*pool.length)];
   activateSpecialMochi(cand.box.id);
 }
 // 원자적 발동: 클릭 시점에 전부 다시 검사하고, 통과할 때만 카드 삭제와
@@ -3460,7 +3527,7 @@ function activateSpecialMochi(boxId){
     if(runners.some(r=>r.special)){specialNotice("✨ 특별 모찌가 이미 운반 중이에요");return;}
     if(runners.length>=5){specialNotice("✨ 지금은 햄스터가 가득해요 (동시 5마리)");return;}
     const cand=HP2.specialMochiCandidates(g).find(c=>c.box.id===boxId);
-    if(!cand){specialNotice("✨ 카드 위치가 바뀌었어요. 다시 눌러주세요");return;}
+    if(!cand||!HP2.specialSacrificeEligible(g,cand)){specialNotice("✨ 카드 위치가 바뀌었어요. 다시 눌러주세요");return;}
     // 닿는 색 중 실제로 집을 수 있는 칸이 있는 색만 후보 (예약·경로 포함)
     const options=HP2.reachableColors(g).map(color=>({
       color,target:HP2.pickSafeCell(g.board,g.layers,color,g.mode,reserved,null,g.obstacles)
@@ -3472,9 +3539,18 @@ function activateSpecialMochi(boxId){
     // 러너 생성을 차감보다 먼저 해 생성 예외 시 재고·카드가 소모되지 않게 한다
     const runner=makeRunner("special-mochi-"+Date.now(),pick.color,pick.target,"go",0,path,cap,0,1,true);
     const removed=g.cols[cand.col].splice(cand.row,1)[0];
+    // 삭제한 카드 몫은 같은 색 다른 카드/대기 집으로 옮겨 고아 블록을 만들지 않는다
+    const transferred=HP2.transferSpecialSacrifice(g,removed);
+    if(!transferred){ // 이전 대상이 사라졌으면 삭제하지 않고 취소 (고아 방지)
+      g.cols[cand.col].splice(cand.row,0,removed);
+      runner.el.remove();
+      specialNotice("✨ 카드 위치가 바뀌었어요. 다시 눌러주세요");
+      drawAll();return;
+    }
     if(!specialMochiUnlimited())save.specialMochi--; // 마스터 모드는 차감 없음
     let savedOk=false;try{savedOk=persist();}catch(e){savedOk=false;}
     if(!savedOk){ // 저장 실패/예외: 카드·재고·러너 DOM 원상 복구, 발동 취소 (마스터도 카드·DOM 복구, 재고는 원래 무차감)
+      if(transferred){if(transferred.kind==="slot")transferred.box.left-=removed.n;else transferred.box.n-=removed.n;}
       g.cols[cand.col].splice(cand.row,0,removed);
       if(!specialMochiUnlimited())save.specialMochi++;
       runner.el.remove();
@@ -3500,7 +3576,7 @@ function activateSpecialMochi(boxId){
       tick++;
       if(g!==gameRef||tick>8){
         clearInterval(specialRouletteTimer);specialRouletteTimer=null;
-        if(g===gameRef)setStatus(`✨ 특별 모찌! ${NAMES[pick.color]} 먹이를 볼주머니 ${cap}개로 가져와요`,true);
+        if(g===gameRef)setStatus(`✨ 특별 모찌! ${NAMES[removed.c]} 카드 삭제 · ${NAMES[pick.color]} 먹이를 볼주머니 ${cap}개로 가져와요`,true);
         return;
       }
       setStatus(`🎲 ${names[tick%names.length]}…`,true);
@@ -4168,7 +4244,8 @@ function frame(ts){
       }else{
         r.el.remove();runners=runners.filter(x=>x!==r);changed=true;
         addStreak(r.load); // 구멍으로 귀환한 블록 수 — 팝업과 카운터가 같은 숫자를 쓴다
-        if(r.special){SoundFX.play("specialReturn");banner("✨ 특별 모찌, 고마워!");
+        if(r.special){HP2.reduceSpecialColorDemand(g,r.color,r.load); // 먹은 만큼 그 색 수요 차감 (고아/부족 방지)
+          SoundFX.play("specialReturn");banner("✨ 특별 모찌, 고마워!");
           const hh=holePos();rainbowBurst(hh.x,hh.y,28);popRing(hh.x,hh.y,"#ff6b9d");}
         else SoundFX.play("return",{combo:Math.ceil(streakBlocks/15),load:r.load});
         // 연속 귀환 블록 수 최고 기록 저장
