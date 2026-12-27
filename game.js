@@ -263,6 +263,8 @@ const HP2 = (() => {
       if(window.__hpBooted&&window.__hpLevel&&Math.floor(window.__hpLevel()/25)*25===start)window.__hpSetup();
     };
   }
+  let __sceneErrorHandler=null;
+  function setSceneErrorHandler(fn){__sceneErrorHandler=(typeof fn==="function")?fn:null;}
   function loadSceneChunk(start){
     if(__sceneLoaded.has(start))return Promise.resolve(true);
     if(__sceneLoading[start])return __sceneLoading[start];
@@ -270,8 +272,8 @@ const HP2 = (() => {
     __sceneLoading[start]=new Promise(resolve=>{
       const s=document.createElement("script");
       s.src="scene_"+start+".js";s.async=true;
-      s.onload=()=>resolve(__sceneLoaded.has(start));
-      s.onerror=()=>{delete __sceneLoading[start];if(typeof setStatus==="function")setStatus("⚠️ 이 구간 그림을 불러오지 못했어요. 연결을 확인하고 다시 열어 주세요");resolve(false);};
+      s.onload=()=>{const ok=__sceneLoaded.has(start);if(!ok)delete __sceneLoading[start];resolve(ok);};
+      s.onerror=()=>{delete __sceneLoading[start];if(__sceneErrorHandler){try{__sceneErrorHandler(start);}catch(e){}}resolve(false);};
       document.head.appendChild(s);
     });
     return __sceneLoading[start];
@@ -1257,6 +1259,8 @@ const HP2 = (() => {
     while(moved&&guard++<10000){
       moved=false;
       for(let s=0;s<5;s++){
+    if(runners.length>=(g.tier?g.tier.cap:100))break;
+    if(runners.some(r=>r.special)&&runners.length>=5)break; // 스폰 중에도 특별 포함 5마리 상한 유지
         const box=state.slots[s]; if(!box)continue;
         if(box.left<=0){state.slots[s]=null;moved=true;continue;}
         const acc=accessible(state.board,state.mode,state.obstacles);
@@ -2002,7 +2006,7 @@ const HP2 = (() => {
     }
     return {save:s,granted,capped,earned};
   }
-  return {get W(){return W;},get H(){return H;},COLORS,NAMES,SYMBOLS,PICTURES,THEMES,ACCESSORIES,defaultSave,sanitizeSave,recordClear,specialMochiCapRange,rollSpecialMochiCap,specialMochiCandidates,defaultSpecialCandidate,specialDemandSources,specialSacrificeEligible,transferSpecialSacrifice,reduceSpecialColorDemand,reachableColors,rollSpecialMochiColor,grantSpecialMochi,SPECIAL_MOCHI_MAX,unlockedLevel,unlockedAccessories,dailyKey,makeDaily,recordDailyClear,bumpStat,paint,pictureForLevel,pictureIndex,themeForLevel,cycleLevel,tierForLevel,modeForLevel,outsidePassable,accessible,reachableEmpty,findPath,findPathBetween,findPathToHole,cheekSpeed,cheekScale,cheekSize,pickSafeCell,make,makeOnce,PROVEN_SEEDS,DIFF_WINDOWS,diffWindowFor,clearVerified,dispatchSim,settle,status,pickup,shuffleFronts,clearBySolution,clearConcurrent,clearWave,clearGreedy,clearRealPlay,randomWinRate,policyWinRate,collapseCol,chooseHint,dispatchableFronts,pathOpenedCandidates,isLocked,remainingBlocks,obstaclePlan,placeObstacles,onCellCleared,refreshQuestion,applyLockVerified,sceneData,sceneThumb,holeCols,loadSceneChunk,sceneChunkReady};
+  return {get W(){return W;},get H(){return H;},COLORS,NAMES,SYMBOLS,PICTURES,THEMES,ACCESSORIES,defaultSave,sanitizeSave,recordClear,specialMochiCapRange,rollSpecialMochiCap,specialMochiCandidates,defaultSpecialCandidate,specialDemandSources,specialSacrificeEligible,transferSpecialSacrifice,reduceSpecialColorDemand,reachableColors,rollSpecialMochiColor,grantSpecialMochi,SPECIAL_MOCHI_MAX,unlockedLevel,unlockedAccessories,dailyKey,makeDaily,recordDailyClear,bumpStat,paint,pictureForLevel,pictureIndex,themeForLevel,cycleLevel,tierForLevel,modeForLevel,outsidePassable,accessible,reachableEmpty,findPath,findPathBetween,findPathToHole,cheekSpeed,cheekScale,cheekSize,pickSafeCell,make,makeOnce,PROVEN_SEEDS,DIFF_WINDOWS,diffWindowFor,clearVerified,dispatchSim,settle,status,pickup,shuffleFronts,clearBySolution,clearConcurrent,clearWave,clearGreedy,clearRealPlay,randomWinRate,policyWinRate,collapseCol,chooseHint,dispatchableFronts,pathOpenedCandidates,isLocked,remainingBlocks,obstaclePlan,placeObstacles,onCellCleared,refreshQuestion,applyLockVerified,sceneData,sceneThumb,holeCols,loadSceneChunk,sceneChunkReady,setSceneErrorHandler};
 })();
 if(typeof module!=="undefined")module.exports=HP2;
 
@@ -2014,14 +2018,14 @@ let level=0,speed=1,paused=false;
 let save=HP2.defaultSave(),pendingSpecialGrant=null;
 try{ // v3.5 저장(hp35save), 없으면 구 hp21save에서 마이그레이션
   const raw=JSON.parse(localStorage.getItem("hpFullDemoSave")||"null");
-  save=HP2.sanitizeSave(raw);save.highestUnlocked=Math.max(save.highestUnlocked,99);level=(raw&&Number.isInteger(raw.level))?Math.max(0,Math.min(99,raw.level)):60;speed=save.speed;
+  save=HP2.sanitizeSave(raw);save.highestUnlocked=Math.max(save.highestUnlocked,99);level=(raw&&Number.isInteger(raw.level))?Math.max(0,Math.min(999,raw.level)):60;speed=save.speed;
   if(!raw){ // 본 저장이 없으면 특별 모찌 백업에서 보유 수만 복구 (0 초기화 방지)
     const bk=JSON.parse(localStorage.getItem("hpSpecialMochiBackup")||"null");
-    if(bk){save.specialMochi=Math.max(0,Math.min(99,bk.count|0));save.specialMochiMilestones=Math.max(0,bk.milestones|0);}
+    if(bk){save.specialMochi=Math.max(0,Math.min(99,bk.count|0));save.specialMochiMilestones=0;}
   }
 }catch(e){
   try{const bk=JSON.parse(localStorage.getItem("hpSpecialMochiBackup")||"null");
-    if(bk){save.specialMochi=Math.max(0,Math.min(99,bk.count|0));save.specialMochiMilestones=Math.max(0,bk.milestones|0);}}catch(e2){}
+    if(bk){save.specialMochi=Math.max(0,Math.min(99,bk.count|0));save.specialMochiMilestones=0;}}catch(e2){}
 }
 { // 기능 도입 전 이미 25판 단위를 깬 경우 소급 지급 (첫 판에서 안내)
   const gr=HP2.grantSpecialMochi(save);
@@ -2317,8 +2321,9 @@ let setupBusy=false;
 // v4.7 판 전환 로딩: 생성(특히 61판 이후/오늘의 판 검증 탐색)이 동기 작업이라
 // 로딩 표시를 먼저 그린 뒤 다음 프레임에 생성한다. 표시 없이 멈춘 것처럼 보이지 않게.
 function setup(){
+  if(dailyDate&&!sceneChunkReady(0)){paused=true;setStatus("🐹 그림 불러오는 중…",true);loadSceneChunk(0).then(ok=>{if(!dailyDate)return;if(ok)setup();else setStatus("⚠️ 그림을 불러오지 못했어요. 연결을 확인해 주세요",true);});return;}
   if(!dailyDate&&level>=0&&level<100&&!sceneChunkReady(level)){
-    setStatus("🐹 그림 불러오는 중…",true);loadSceneChunk(Math.floor(level/25)*25);return;}
+    paused=true;setStatus("🐹 그림 불러오는 중…",true);const __start=Math.floor(level/25)*25,__lv=level;loadSceneChunk(__start).then(ok=>{if(dailyDate||level!==__lv)return;if(ok)setup();else setStatus("⚠️ 이 구간 그림을 불러오지 못했어요. 연결을 확인하고 다시 열어 주세요",true);});return;}
   if(setupBusy)return;
   setupBusy=true;paused=true;
   const el=$("loading");if(el)el.classList.add("show");
@@ -2368,6 +2373,8 @@ function setupNow(){
     else setStatus("✨ 특별 모찌 보유 상한(99마리)이라 이번 지급은 받지 못했어요",true);}
 }
 function setStatus(t,force){if(!force&&performance.now()<hintStatusUntil)return;$("status").textContent=t;}
+// 장면 청크 실패 안내는 UI 범위에서 등록한다(HP2 범위에는 setStatus가 없음). 현재 레벨 구간만 안내.
+HP2.setSceneErrorHandler(start=>{if(!dailyDate&&Math.floor(level/25)*25===start)setStatus("⚠️ 이 구간 그림을 불러오지 못했어요. 연결을 확인하고 다시 열어 주세요",true);});
 function banner(t){const b=$("banner");b.textContent=t;b.classList.add("show");clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>b.classList.remove("show"),1400);}
 // 스냅샷은 왕복 중인 운반 상태까지 포함한다. 안 그러면 마지막 햄스터가
 // 왕복 중일 때 찍힌 left=0 상자가 복원 후 러너 없이 되살아나 대기칸을 영구 점유한다.
@@ -3998,7 +4005,7 @@ const SoundFX=(()=>{
       const audio=new Audio(dataUri);
       bgmAudio=audio;bgmAudioTrackId=tr.id;
       audio.loop=!prefs.bgmShuffle; // 랜덤 재생일 때만 loop 끄고 ended로 전환
-      if(bgmResumeTrack===tr.id&&bgmResumeAt>0){try{audio.currentTime=bgmResumeAt;}catch(e){}} // 이탈 전 위치에서 재개
+      if(bgmResumeTrack===tr.id&&bgmResumeAt>0){try{audio.currentTime=bgmResumeAt;}catch(e){}bgmResumeAt=0;bgmResumeTrack=null;} // 이탈 전 위치에서 재개
       audio.volume=tr.volume*(Date.now()<duckUntil?0.45:1);
       audio.preload="auto";
       audio.onended=()=>{ // 랜덤 재생: 다른 곡으로 자동 전환
@@ -4033,7 +4040,7 @@ const SoundFX=(()=>{
   // 다른 탭/PWA 인스턴스와 겹쳐 어디서 나는지 알 수 없어, 위치만 저장하고
   // 오디오 요소와 미디어 세션을 완전히 해제한다. 복귀 시 같은 위치에서 새로 만든다.
   function suspendAudio(){
-    pageActive=false;bgmGen++;cancelDemo();
+    pageActive=false;bgmGen++;cancelDemo();cancelAllVoices(); // 예약 SFX가 복귀 때 몰려 나오지 않게
     if(bgmAudio){bgmResumeAt=bgmAudio.currentTime||0;bgmResumeTrack=bgmAudioTrackId;}
     disposeBgmAudio();clearMediaSession();
     if(ctx&&ctx.state!=="suspended"&&ctx.state!=="closed"){const r=ctx.suspend();if(r&&r.catch)r.catch(()=>{});}
@@ -4045,11 +4052,12 @@ const SoundFX=(()=>{
   // 복귀(보임/pageshow/focus): 사용자가 켜둔 경우에만, 멈췄던 위치에서 재개한다.
   function resumeAudio(){
     if(pageHidden())return;
-    pageActive=true;
+    pageActive=true;claimBgmInstance();
     if(prefs.bgm)startBgm();
     else if(prefs.sfx)ensure();
   }
   function playTrack(id){
+    claimBgmInstance();bgmResumeAt=0;bgmResumeTrack=null;
     prefs.bgmTrack=trackById(id).id;
     if(!prefs.bgm)prefs.bgm=true;
     savePrefs();refresh();startBgm();
@@ -4104,7 +4112,7 @@ const SoundFX=(()=>{
       savePrefs();refresh();if(prefs.bgm)startBgm();preloadBgm();
       setStatus(prefs.bgmShuffle?"🔀 랜덤 재생을 켰어요. 곡이 끝나면 다음 곡이 나와요":"🔀 랜덤 재생을 껐어요. 지금 곡이 반복돼요");
     };
-    const cb=$("bgmCloseBtn");if(cb)cb.onclick=()=>{if(panel)panel.hidden=true;};
+    const cb=$("bgmCloseBtn");if(cb)cb.onclick=()=>{if(panel)panel.hidden=true;};document.addEventListener&&document.addEventListener("keydown",e=>{if(e.key==="Escape"&&panel&&!panel.hidden)panel.hidden=true;});
     $("sfxBtn").onclick=()=>toggle("sfx");
     const t=$("sfxStyleBtn");if(t)t.onclick=toggleStyle;
     // 버튼 클릭음 (힌트/출동은 전용 소리가 있어 제외)
@@ -4154,7 +4162,7 @@ function frame(ts){
   if(lastTs===null)lastTs=ts;
   const dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;
   if(previewColors&&previewExpiresAt&&performance.now()>previewExpiresAt)clearPreview(); // 일시정지/changed와 무관하게 만료
-  if(paused||!g){specialStuckSince=0;return;}
+  if(paused||!g){specialStuckSince=0;for(const r of runners)if(r.phase==="wait"&&r.waitSince)r.waitSince+=dt*1000;return;}
   checkSpecialRecommend();
   spawnTimer-=dt;
   if(spawnTimer<=0){spawnStep();spawnTimer=((g.tier?g.tier.spawnMs:90)/1000)/speed;drawItems();}
@@ -4242,7 +4250,7 @@ function frame(ts){
         const next=nextTargetFor(r);
         if(next==="wait"){
           r.phase="wait";r.waitSince=Date.now();r.dist=r.len;r.px=pos.x;r.py=pos.y;refreshRunnerSVG(r);
-          setStatus(`볼이 덜 찼어요. ${NAMES[r.color]} 햄스터가 길이 열리길 기다려요 🐹`);
+          setStatus(`볼이 덜 찼어요. ${NAMES[r.color]} 햄스터가 길이 열리길 기다려요 🐹`);finishCheck();
         }else if(next){
           reserved.add(next.cell);
           r.target=next.cell;r.path=next.path;r.to=arenaPos(next.cell);
@@ -4391,7 +4399,7 @@ function resetPointers(){activePointers.forEach(en=>{if(en.timer)clearTimeout(en
   activePointers.clear();pointerIsDown=false;suppressClickCols.clear();clearPreview();}
 window.addEventListener("blur",resetPointers);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)resetPointers();});
-document.querySelectorAll("[data-shortcut]").forEach(b=>{b.onclick=()=>{level=+b.dataset.shortcut;dailyDate=null;paused=false;persist();setup();};});
+document.querySelectorAll("[data-shortcut]").forEach(b=>{b.onclick=()=>{level=+b.dataset.shortcut;dailyDate=null;paused=false;const w=$("shortcutWrap");if(w)w.open=false;persist();setup();};});
 function markShortcut(){document.querySelectorAll("[data-shortcut]").forEach(b=>b.classList.toggle("cur",+b.dataset.shortcut===level&&!dailyDate));}
 window.addEventListener("resize",()=>{rectCache=null;resize();drawBoard();drawRibbonLinks();});
 if(window.visualViewport)visualViewport.addEventListener("resize",()=>{rectCache=null;resize();drawBoard();drawRibbonLinks();});
@@ -4400,7 +4408,7 @@ $("bonusModeBtn").onclick=()=>{bonusMode=!bonusMode;streakBlocks=0;guideNextStre
   try{localStorage.setItem("hpDemoBonusMode",bonusMode?"bonus":"test");}catch(e){}
   clearPreview();drawStreak();drawItems();drawCols();
   setStatus(bonusMode?"🎁 보너스 모드: 연속 귀환이 쌓이면 추천·가능 개수·미리보기·블랙처리가 차례로 열려요":"🧪 마스터 모드 켜짐: 추천·가능 개수·미리보기 켜짐 · 블랙처리는 일반 규칙대로 · ✨ 특별 모찌 ∞ 잠금해제",true);};
-window.__hpLevel=()=>level;window.__hpSetup=()=>setup();
+window.__hpLevel=()=>level;window.__hpSetup=()=>{if(!dailyDate)setup();}; // 오늘의 판 진행 중 늦은 청크가 리셋 금지
 SoundFX.init();resize();
 loadSceneChunk(Math.floor(level/25)*25).then(()=>{
   window.__hpBooted=true;setup();resize();drawBoard();

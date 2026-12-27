@@ -1,8 +1,8 @@
 /* HAMSTER POP service worker — 오프라인 캐시 + 업데이트 감지 */
-const VERSION = "20261227-voice-stopfail";
+const VERSION = "20261228-bughunt";
 const CACHE = "hamster-pop-" + VERSION;
 const PRECACHE = [
-  "./", "./index.html", "./style.css?v=20261227-voice-stopfail", "./game.js?v=20261227-voice-stopfail",
+  "./", "./index.html", "./style.css?v=20261228-bughunt", "./game.js?v=20261228-bughunt",
   "./manifest.webmanifest",
   "./icons/icon.svg", // PNG 실파일은 커넥터 바이너리 제한으로 배포 불가 — manifest data URI PNG + svg precache로 SW 설치 보장 (HP-SFX)
 ];
@@ -15,7 +15,7 @@ self.addEventListener("activate", e => {
       .then(async keys => {
         const keep = /\/(scene_\d+\.js|bgm\/[^/]+\.js)$/;
         const dest = await caches.open(CACHE);
-        for (const k of keys.filter(k => k.startsWith("hamster-pop-") && k !== CACHE)) {
+        for (const k of keys.filter(k => k.startsWith("hamster-pop-") && k !== CACHE).reverse()) {
           let failed = false;
           try {
             const old = await caches.open(k);
@@ -55,7 +55,7 @@ self.addEventListener("fetch", e => {
   }
   // 장면 청크/BGM/정적 자산: 캐시 우선, 없으면 네트워크 후 캐시 (지연 로딩 + 오프라인 재사용)
   e.respondWith(
-    caches.match(e.request).then(hit => {
+    caches.open(CACHE).then(c => c.match(e.request)).then(hit => {
       const net = fetch(e.request).then(r => {
         if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); }
         return r;
