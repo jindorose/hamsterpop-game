@@ -3499,7 +3499,7 @@ function activateSpecialMochi(boxId){
    2026-12-26 오너 지시 "협업으로 좀 더 끌리는 효과음": 해씨 크런치+서브 팝,
    귀환 코인 샤워, 연쇄 고조, 막힘은 부드럽게. A/B/C 토글:
    prefs.sfxStyle "v3"(기본) / "new"(v2) / "old"(기존 단음 5종 그대로).
-   BGM은 인트로곡 1곡+CC0 12곡(아래 TRACKS, Ogg Opus 임베드). 효과음만 합성이다. */
+   BGM은 인트로곡+하이원 크리스마스+CC0 12곡(아래 TRACKS, Ogg Opus 임베드). 효과음만 합성이다. */
 const SoundFX=(()=>{
   let ctx=null,sfxGain=null,bgmAudio=null,bgmAudioTrackId=null,lastPickupAt=0;
   let bgmGen=0;const bgmLoadPromises={}; // 곡 전환 경합 방지 세대 + base64 곡 파일 로딩 캐시
@@ -3533,7 +3533,7 @@ const SoundFX=(()=>{
   // 옛 절차적 곡/3종 설정 마이그레이션: 비슷한 분위기의 CC0 곡으로 잇는다
   const oldTrackMap={kickoff:"banana",house:"party",hiphop:"happy",drive:"lasso"};
   if(oldTrackMap[prefs.bgmTrack])prefs.bgmTrack=oldTrackMap[prefs.bgmTrack];
-  else if(!["notgangsters","banana","happy","party","shopping","lasso","funked","bossa","circus","disco","ukelele","funkyhouse","applecider"].includes(prefs.bgmTrack))prefs.bgmTrack="notgangsters";
+  else if(!["notgangsters","high1","banana","happy","party","shopping","lasso","funked","bossa","circus","disco","ukelele","funkyhouse","applecider"].includes(prefs.bgmTrack))prefs.bgmTrack="notgangsters";
   delete prefs.bgmStyle;
   prefs.bgmShuffle=!!prefs.bgmShuffle;
   if(!prefs.introTrackSeen){prefs.bgmTrack="notgangsters";prefs.introTrackSeen=true;savePrefs();} // 인트로곡 도입: 기존 사용자도 첫 시작은 인트로곡, 이후 선택 유지
@@ -3814,7 +3814,7 @@ const SoundFX=(()=>{
     if(prefs.sfxStyle==="old")playOld(name,opt);
     else playNew(name,opt,prefs.sfxStyle==="v3");
   }
-  /* ===== BGM: 인트로곡 + CC0 12곡 (2026-12-27 인트로곡 첫 곡, 오너 제공) =====
+  /* ===== BGM: 인트로곡 + 하이원 크리스마스 + CC0 12곡 (2026-12-27 오너 제공 2곡) =====
      OpenGameArt CC0 1.0 곡을 마디 단위 루프 구간으로 줄이고 Opus 저비트레이트로
      압축해 base64 임베드했다 (2026-12-24 크기 최적화, bgm_cc0/LICENSES.md).
      전곡 -18 LUFS 정규화, Shopping Time!만 구간 음량 차가 커서 볼륨을 낮게 잡았다.
@@ -3823,6 +3823,7 @@ const SoundFX=(()=>{
      (loop=true면 ended 이벤트가 오지 않는다). */
   const TRACKS=[
    {id:"notgangsters",title:"🐹 NOT GANGSTERS (인트로)",artist:"jindorose",genre:"인트로 송",mood:"We're not gangsters, we're hamsters",volume:.55,src:"bgm/not_gangsters.js"},
+   {id:"high1",title:"🎄 하이원 크리스마스",artist:"jindorose",genre:"크리스마스 송",mood:"High1 Christmas",volume:.55,src:"bgm/high1_christmas.js"},
    {id:"banana",title:"🍌 Banana Track",artist:"skrjablin",genre:"펀 재즈",mood:"웃기고 신나는 레벨곡",volume:.55,src:"bgm/banana_track.js"},
    {id:"happy",title:"👏 Happy Clappy Loop",artist:"OwlishMedia",genre:"핸드클랩 팝",mood:"귀엽고 가벼운 루프",volume:.55,src:"bgm/happy_clappy_loop.js"},
    {id:"party",title:"🪩 Party Sector",artist:"Joth",genre:"댄스 일렉트로닉",mood:"신나는 파티 무드",volume:.55,src:"bgm/party_sector.js"},
