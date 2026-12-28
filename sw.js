@@ -1,8 +1,9 @@
 /* HAMSTER POP service worker — 오프라인 캐시 + 업데이트 감지 */
-const VERSION = "20261228-bughunt";
+const VERSION = "20261228-graphics6";
 const CACHE = "hamster-pop-" + VERSION;
 const PRECACHE = [
-  "./", "./index.html", "./style.css?v=20261228-bughunt", "./game.js?v=20261228-bughunt",
+  "./", "./index.html", "./style.css?v=20261228-graphics6", "./game.js?v=20261228-graphics6",
+  "./graphics6.js?v=20261228-graphics6",
   "./manifest.webmanifest",
   "./icons/icon.svg", // PNG 실파일은 커넥터 바이너리 제한으로 배포 불가 — manifest data URI PNG + svg precache로 SW 설치 보장 (HP-SFX)
 ];
@@ -44,7 +45,7 @@ self.addEventListener("fetch", e => {
   // 페이지 이동 + 핵심 파일(game.js/style.css): 네트워크 우선.
   // index만 새것이고 game.js가 옛 캐시면 곡 버튼 6번부터 클릭이 안 되는
   // 버전 불일치가 생긴다 (2026-12-25 실기기 보고). 실패 시 캐시로 오프라인 실행.
-  const core = e.request.mode === "navigate" || /\/(game\.js|style\.css|index\.html)$/.test(url.pathname);
+  const core = e.request.mode === "navigate" || /\/(game\.js|graphics6\.js|style\.css|index\.html)$/.test(url.pathname);
   if (core) {
     e.respondWith(
       fetch(e.request)

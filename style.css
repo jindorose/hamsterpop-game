@@ -503,3 +503,43 @@ header{flex:0 0 24px}
 #slotsWrap.full{outline:3px solid #ff5c8a;outline-offset:2px;border-radius:16px}
 @keyframes slotPressure{from{box-shadow:0 0 0 #ffb70300}to{box-shadow:0 0 16px #ffb703aa}}
 @media (prefers-reduced-motion:reduce){.itemBtn.coach,#slotsWrap.pressure{animation:none}}
+
+/* ===== Graphics 6 (2026-12-28): 2D 우회 적용 =====
+   TOP3 발광 오버레이 · 스테이지 톤 색보정 · 파티클 밀도 우선.
+   오버레이는 전부 pointer-events:none이라 터치/판정에 영향 없음. */
+.gfx6-layer{position:absolute;z-index:2;pointer-events:none;border-radius:12px;overflow:hidden}
+.gfx6-reflection{mix-blend-mode:screen;opacity:.92}
+.gfx6-webgl{mix-blend-mode:screen;opacity:.96}
+.gfx6-grade{
+  mix-blend-mode:soft-light;opacity:.72;
+  background:
+    radial-gradient(ellipse at 18% 0%,rgba(255,190,92,.62),rgba(255,190,92,0) 46%),
+    radial-gradient(ellipse at 86% 100%,rgba(64,116,255,.42),rgba(64,116,255,0) 52%),
+    linear-gradient(180deg,rgba(255,226,160,.34),rgba(255,255,255,0) 38%,rgba(35,64,140,.30) 100%);
+}
+/* Color grading: 판정 hue를 바꾸지 않는 범위에서만 채도/대비 살짝 */
+body.gfx6-on canvas#board{filter:saturate(1.055) contrast(1.028) brightness(1.012)}
+/* PBR textures (procedural CSS): 나무 프레임 결 + roughness 차이처럼 보이는 광택 */
+body.gfx6-on #boardWrap{
+  background:
+    repeating-linear-gradient(93deg,rgba(122,72,34,.16) 0 2px,rgba(255,225,170,.10) 2px 5px,rgba(122,72,34,.05) 5px 9px),
+    linear-gradient(145deg,#ffe9bd 0%,#f3c98b 34%,#c98d54 72%,#9a6538 100%);
+  box-shadow:inset 0 2px 0 #fff8,inset 0 -10px 18px #6e452555,inset 8px 0 18px #ffffff22,0 18px 36px #041f4477,0 0 0 1px #ffe2a866;
+}
+body.gfx6-on .slot,body.gfx6-on .itemBtn,body.gfx6-on #itemBar{
+  box-shadow:inset 0 1px 0 #ffffffcc,inset 0 -8px 14px #7a4a2b22,0 5px 12px #062a5533;
+}
+/* Emissive bloom: 발광 요소 주변 번짐 강화 */
+body.gfx6-on .box.hinted,body.gfx6-on .box.pathGlow,body.gfx6-on .box.guide{
+  filter:brightness(1.13) saturate(1.22) drop-shadow(0 0 10px #fff3b0) drop-shadow(0 0 22px #ffd23f) drop-shadow(0 0 38px #ff9d2e99) drop-shadow(0 5px 4px #1d4e2e44);
+}
+body.gfx6-on .itemBtn.special{box-shadow:0 3px 0 #d16a9a,inset 0 0 0 2px #fff9,0 0 18px #ff8fb388,0 0 30px #4dc3ff55}
+body.gfx6-on #progressBar{box-shadow:0 0 12px #ffb84dcc,0 0 24px #ff7a5988}
+body.gfx6-on #banner.show{box-shadow:0 8px 22px #0004,0 0 26px #ffd23f88}
+body.gfx6-on .runner.specialMochi svg{filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 16px #ff6b9d) drop-shadow(0 0 28px #4dc3ff) drop-shadow(0 5px 5px #0009)}
+/* Volumetric light 보조: 화면 상단 광원 번짐 (보드 WebGL 광선과 연결) */
+body.gfx6-on{background:
+  radial-gradient(ellipse at 16% -8%,rgba(255,220,150,.42),rgba(255,220,150,0) 42%),
+  radial-gradient(ellipse at 92% 108%,rgba(72,130,255,.28),rgba(72,130,255,0) 48%),
+  linear-gradient(180deg,#2378d8 0%,#155bb4 45%,#0d448f 100%)}
+@media (prefers-reduced-motion:reduce){.gfx6-webgl{opacity:.82}}
