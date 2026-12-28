@@ -104,7 +104,6 @@ canvas#board{display:block;width:100%;height:auto;border-radius:12px}
 @keyframes ringpop{to{transform:scale(3.2);opacity:0}}
 .runner .cube{position:absolute;left:50%;top:-7px;width:11px;height:11px;margin-left:-5px;border-radius:3px;box-shadow:inset 0 0 0 2px #fff8}
 .particle{position:absolute;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:6}
-.particle.rainbow{width:10px;height:10px;margin:-5px 0 0 -5px;filter:blur(.5px);box-shadow:0 0 6px #fff8}
 .ambientLine{position:absolute;height:16px;margin-top:-8px;border-radius:999px;pointer-events:none;z-index:4;transform-origin:0 50%;filter:blur(1px) saturate(1.4)}
 .runner.cheekpop svg{animation:cheekPop .45s ease-out}
 @keyframes cheekPop{35%{transform:scale(1.28)}65%{transform:scale(.94)}}
